@@ -1,0 +1,208 @@
+FallGuard Edge 模型训练过程
+===========================
+
+一、训练目标
+------------
+
+训练一个适合端侧部署的五分类图像复检模型。CPU 初筛只负责寻找疑似事件，分类模型负责区分：
+
+0 standing  站立、行走、起立、跳跃等直立活动
+1 bending   跪下、跪姿、下蹲、蹲姿
+2 sitting   坐下过程和坐姿
+3 lying     主动躺下和躺姿
+4 falling   跌倒过程和跌倒后状态
+
+模型输出顺序不能修改。
+
+
+二、训练硬件与软件
+------------------
+
+本次训练机器：
+
+CPU：AMD Ryzen AI 7 H 350
+训练 GPU：NVIDIA GeForce RTX 5060 Laptop GPU，8GB 显存
+PyTorch：2.11.0+cu128
+CUDA：12.8
+Python：3.11
+
+NPU 不参与训练。训练使用 CUDA GPU，NPU 用于目标机推理和性能测试。
+
+
+三、数据集
+----------
+
+数据来源：OmniFall OF-Syn
+Hugging Face 仓库：simplexsigil2/omnifall
+原始合成视频：12000 个
+原始归档大小：9716480000 字节
+
+使用官方 random train/val/test 视频划分，先按视频划分再抽帧，避免同一视频同时进入训练集和测试集。
+
+抽帧时间来自官方片段标注：
+
+动态动作通常在片段约 60% 位置采样。
+静态状态通常在片段中点采样。
+图片最长边压缩到 720 像素并保存为 JPEG。
+
+最终数量：
+
+训练 3439
+验证 666
+测试 667
+
+bending 数据不足，官方划分中只有 239/26/27 个片段。训练时使用 WeightedRandomSampler 按类别逆频率过采样，每个 epoch 约采样 4000 张，使五类曝光次数接近一致。验证和测试数据不进行虚增。
+
+
+四、数据增强和预处理
+--------------------
+
+训练增强：
+
+RandomResizedCrop，输出 224x224
+随机水平翻转
+亮度、对比度、饱和度和色相扰动
+随机灰度化
+转换为张量
+ImageNet mean/std 归一化
+
+验证、测试和应用推理：
+
+直接缩放到 224x224
+转换为 RGB
+缩放至 0 到 1
+ImageNet mean/std 归一化
+转换为 NCHW float32
+
+训练评估预处理已经和应用 preprocess_review_roi 保持一致。
+
+
+五、模型结构
+------------
+
+骨干网络：MobileNetV3-Small
+预训练权重：ImageNet
+最终分类数量：5
+参数量：1522981，约 1.523M
+FP32 参数估算：5.81MB
+
+选择该模型的原因：
+
+1. 参数量和内存占用较小。
+2. 适合 224x224 图像分类。
+3. ONNX 导出成熟。
+4. 多数 NPU 工具链支持卷积和 MobileNet 类网络。
+
+
+六、训练参数
+------------
+
+epoch：8
+batch size：128
+训练 DataLoader workers：8
+输入尺寸：224x224
+初始学习率：0.0003
+优化器：AdamW
+weight decay：0.0001
+学习率策略：CosineAnnealingLR
+损失函数：CrossEntropyLoss
+label smoothing：0.05
+随机种子：42
+CUDA AMP：启用
+cuDNN benchmark：启用
+
+模型以验证集 macro F1 作为 best.pt 保存条件。
+
+
+七、完整训练命令
+----------------
+
+1. 准备数据：
+
+cd D:\learning\NPU_test
+python -B -m training.prepare_omnifall --download-archive --workers 6
+
+如果归档已经存在，可以去掉 --download-archive。
+
+2. 开始训练：
+
+python -B -m training.train_classifier --output models\fall_mobilenetv3_small_v1 --batch-size 128 --workers 8
+
+3. 导出 ONNX 和执行量化对照：
+
+python -B -m training.export_quantize --checkpoint models\fall_mobilenetv3_small_v1\best.pt --output models\fall_mobilenetv3_small_v1
+
+
+八、训练结果
+------------
+
+最佳 checkpoint：第 8 轮
+
+验证集：
+
+accuracy  0.62462
+macro F1  0.55257
+
+独立测试集：
+
+accuracy  0.66117
+macro F1  0.57901
+
+逐类测试指标：
+
+standing
+  precision 0.60345
+  recall    0.87500
+  F1        0.71429
+
+bending
+  precision 0.17241
+  recall    0.18519
+  F1        0.17857
+
+sitting
+  precision 0.66906
+  recall    0.58125
+  F1        0.62207
+
+lying
+  precision 0.78322
+  recall    0.70000
+  F1        0.73927
+
+falling
+  precision 0.73387
+  recall    0.56875
+  F1        0.64085
+
+
+九、ONNX 导出结果
+-----------------
+
+正式模型：fall_classifier_fp32.onnx
+文件大小：5.819MB
+400 张测试子集准确率：0.6475
+CPU 平均推理延迟：约 3.44ms
+CPU P95 推理延迟：约 4.97ms
+
+通用 INT8 实验：
+
+文件：fall_classifier_int8_rejected.onnx
+文件大小：1.799MB
+准确率：0.27
+准确率下降：0.3775
+接受阈值：最大下降 0.03
+结论：拒绝部署
+
+目标 NPU 要求 INT8 时，必须使用目标厂商量化工具重新校准和验证，不能使用被拒绝的实验模型。
+
+
+十、结果解读
+------------
+
+1. falling 测试 F1 为 0.64085，说明模型已学到一定跌倒姿态特征，但召回率仍只有 56.88%，存在漏报风险。
+2. bending F1 很低，根因包括数据数量不足、蹲跪动作定义宽泛，以及合成场景差异。
+3. 训练图片是完整视频帧，而应用复检输入是人物 ROI，仍存在训练和部署域差异。
+4. OmniFall 是合成数据，测试结果不能直接代表学校、宿舍、医院等真实摄像头场景。
+5. 当前模型适合作为工程基线，不应宣称达到生产级安全监控精度。
+

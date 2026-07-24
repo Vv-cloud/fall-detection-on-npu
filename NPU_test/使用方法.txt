@@ -1,0 +1,375 @@
+FallGuard Edge 使用与测试方法
+============================
+
+一、最快测试方法
+----------------
+
+1. 确认检测服务已经启动。
+
+   当前访问地址：
+   http://127.0.0.1:8000
+
+2. 使用 Edge、Chrome 等浏览器打开上述地址。
+
+3. 在“视频输入”区域拖入一个视频，也可以点击该区域选择视频。
+
+   支持格式：MP4、MOV、AVI、MKV、WebM、M4V
+   最大文件大小：500MB
+
+4. 视频选择成功后，左侧会显示原视频预览，右侧“开始检测”按钮会变为可用状态。
+
+5. 点击“开始检测”。
+
+6. 等待检测流程依次运行：
+
+   上传与解码
+     -> CPU 行为初筛
+     -> 候选事件复检
+     -> 事件级判断
+
+7. 进度达到 100% 后，页面会自动切换到“检测结果”。
+
+8. 查看页面下方的“事件时间线”。
+
+   CONFIRMED：确认检测到跌倒事件
+   DISMISSED：产生过疑似事件，但复检后排除
+   没有事件：视频中没有触发疑似跌倒阈值
+
+9. 点击事件行，可以直接跳转到标注视频中的事件时刻。
+
+10. 点击视频区域右上角的下载按钮，可以下载标注后的视频。
+
+
+二、建议使用什么视频测试
+--------------------------
+
+第一组：跌倒正样本
+
+1. 人体先保持站立或正常行走 3～5 秒。
+2. 随后完成前跌、后跌或侧跌动作。
+3. 跌倒后在地面保持 2～3 秒。
+4. 视频总时长建议在 10～30 秒之间。
+
+第二组：容易误报的负样本
+
+1. 快速坐到椅子上。
+2. 弯腰捡东西。
+3. 下蹲后重新站起。
+4. 主动躺到床上或沙发上。
+5. 坐下后身体前倾。
+
+第三组：复杂场景
+
+1. 夜间红外视频。
+2. 光线较暗的视频。
+3. 身体被家具部分遮挡的视频。
+4. 不同摄像机高度和拍摄角度的视频。
+5. 多人同时出现在画面中的视频。
+
+注意：测试真实跌倒动作时应做好软垫、防护和人员协助，不要进行危险的无保护跌倒。
+
+
+三、如何判断测试是否成功
+--------------------------
+
+页面完成检测后，应至少满足以下条件：
+
+1. 进度显示为 100%。
+2. “检测结果”标签可以点击。
+3. 标注视频可以播放。
+4. 页面显示视频分辨率和时长。
+5. 页面显示检测事件数量、最高置信度和分析速度。
+6. 如果检测到候选事件，事件时间线中会出现对应记录。
+7. 点击事件右侧按钮可以打开该事件的 JSON 详情。
+
+事件 JSON 中的重要字段：
+
+final_state
+  CONFIRMED 表示确认跌倒。
+  COOLDOWN 表示候选被排除或事件结束。
+
+event_confidence
+  事件级置信度，范围为 0～1。
+
+frame_count
+  该事件缓存的候选图像数量，最大不超过 21。
+
+reviewed_frame_count
+  完成复检的候选图像数量。
+
+transitions
+  状态机变化过程，例如：
+  SUSPECTED -> PRE_ALARM -> CONFIRMED
+
+
+四、命令行自测
+--------------
+
+请在 PowerShell 中执行以下命令：
+
+1. 进入工程目录：
+
+   cd D:\learning\NPU_test
+
+2. 检查检测算法核心：
+
+   python -B fall_detection_mvp.py --self-test
+
+   成功时会看到：
+
+   SELF-TEST PASS
+
+3. 运行完整视频处理烟雾测试：
+
+   $env:PYTHONPATH="D:\learning\NPU_test"
+   python -B tests\smoke_test.py
+
+   该测试会自动生成一段“站立到跌倒”的合成视频，并执行完整检测流程。
+
+   成功时会看到：
+
+   SMOKE TEST PASS
+   confirmed_falls: 1
+
+4. 检查 Web 服务健康状态：
+
+   Invoke-RestMethod http://127.0.0.1:8000/api/health
+
+   正常结果：
+
+   status
+   ------
+   ok
+
+
+五、服务未启动时如何启动
+------------------------
+
+1. 打开 PowerShell。
+
+2. 进入工程目录：
+
+   cd D:\learning\NPU_test
+
+3. 安装依赖：
+
+   python -m pip install -r requirements.txt
+
+4. 启动服务：
+
+   python app.py
+
+5. 当终端出现以下内容时表示启动成功：
+
+   Uvicorn running on http://127.0.0.1:8000
+
+6. 保持该 PowerShell 窗口运行，然后在浏览器打开：
+
+   http://127.0.0.1:8000
+
+7. 停止服务：
+
+   在运行服务的 PowerShell 窗口中按 Ctrl+C。
+
+
+六、使用自己的视频进行命令行检测
+--------------------------------
+
+不打开网页也可以直接处理视频：
+
+python fall_detection_mvp.py --source "D:\视频\test.mp4" --no-display --output "D:\视频\result.mp4"
+
+参数说明：
+
+--source
+  输入视频路径，也可以使用 0 表示默认摄像头。
+
+--no-display
+  不弹出 OpenCV 实时预览窗口。
+
+--output
+  保存带检测标注的视频。
+
+--ir
+  将输入转换为三通道灰度图，用于模拟红外输入流程。
+
+--model
+  指定五分类 ONNX 复检模型。
+
+示例：
+
+python fall_detection_mvp.py --source "test.mp4" --model "fall_classifier.onnx" --output "result.mp4"
+
+
+七、当前版本需要注意的事项
+--------------------------
+
+1. 当前默认模式为“运动框姿态 + 启发式复检”。
+
+2. 默认模式主要用于验证视频上传、CPU 初筛、21 帧缓存、状态机、标注视频和事件记录是否能够完整运行。
+
+3. 默认模式不是最终比赛精度模型，在真实复杂视频中可能产生误报或漏报。
+
+4. 正式测试精度前，应接入：
+
+   CPU 关键点模型，例如 MediaPipe 或其他轻量姿态模型；
+   训练后的五分类 ONNX 跌倒复检模型；
+   最终目标海思或瑞芯微 NPU 后端。
+
+5. ONNX 模型输出类别顺序必须为：
+
+   standing
+   bending
+   sitting
+   lying
+   falling
+
+
+八、常见问题
+------------
+
+问题 1：浏览器打不开 http://127.0.0.1:8000
+
+处理方法：
+  检查运行服务的 PowerShell 是否仍然打开；
+  执行 python app.py 重新启动；
+  检查 8000 端口是否被其他程序占用。
+
+问题 2：上传后提示 OpenCV 无法解码视频
+
+处理方法：
+  将视频转换为常见的 MP4 格式；
+  优先使用 H.264、MPEG-4 等常用编码；
+  确认视频文件本身可以正常播放。
+
+问题 3：检测结果中没有事件
+
+处理方法：
+  确保视频中人体在跌倒前有数秒清晰的站立过程；
+  确保人体完整出现在画面中；
+  尽量使用固定摄像机；
+  先使用明显的侧倒或前倒视频验证流程。
+
+问题 4：正常坐下被识别为跌倒
+
+处理方法：
+  当前启发式后端只用于流程验证；
+  使用坐下、弯腰、主动躺卧等困难负样本训练正式复检模型；
+  调整 CPU 触发阈值和确认状态持续时间。
+
+问题 5：视频分析速度较慢
+
+处理方法：
+  使用分辨率较低、时长较短的视频进行初次测试；
+  关闭其他占用 CPU 的程序；
+  接入 ONNX、MediaPipe 或目标 NPU 后重新测试性能。
+
+
+工程目录：D:\learning\NPU_test
+Web 地址：http://127.0.0.1:8000
+接口文档：http://127.0.0.1:8000/docs
+
+
+九、使用已训练模型
+------------------
+
+本工程已完成一次干净的 8 轮训练，最终模型为：
+
+D:\learning\NPU_test\models\fall_mobilenetv3_small_v1\fall_classifier_fp32.onnx
+
+测试集结果：
+
+总体准确率：66.12%
+宏平均 F1：57.90%
+falling 精确率：73.39%
+falling 召回率：56.88%
+falling F1：64.09%
+
+注意：bending 类在官方数据划分中只有 239 个训练样本、26 个验证样本、27 个测试样本，因此该类效果较弱。当前结果只代表 OmniFall 合成数据，不代表真实摄像头现场准确率。
+
+在当前普通 Python 环境中使用训练模型（CPU 复检）：
+
+cd D:\learning\NPU_test
+$env:FALL_ONNX_MODEL="D:\learning\NPU_test\models\fall_mobilenetv3_small_v1\fall_classifier_fp32.onnx"
+$env:FALL_REVIEW_DEVICE="cpu"
+python app.py
+
+浏览器打开：
+
+http://127.0.0.1:8000
+
+
+十、使用当前电脑 AMD NPU
+------------------------
+
+本节只用于当前开发机验证，不代表最终比赛或部署平台。其他 NPU 的统一测试方法见第十一节。
+
+当前电脑是 Ryzen AI 7 H 350（Krackan Point），NPU 驱动为 32.0.203.314，满足 1.8.0 的最低要求；AMD 当前推荐生产驱动为 32.0.203.376，建议升级。
+
+1. 打开 AMD 官方下载页面并接受 EULA，下载 ryzen-ai-1.8.0.exe：
+
+https://account.amd.com/en/forms/downloads/ryzenai-eula-public-xef.html?filename=ryzen-ai-1.8.0.exe
+
+2. 安装 Ryzen AI Software 1.8.0。该步骤会创建 conda 环境 ryzen-ai-1.8.0。
+
+3. 打开新的 PowerShell，执行 NPU 基准：
+
+conda activate ryzen-ai-1.8.0
+cd D:\learning\NPU_test
+python training\benchmark_npu.py
+
+成功时，输出中的 providers 应包含 VitisAIExecutionProvider，precision 应为 bf16-auto-from-fp32，同时任务管理器中的 NPU 利用率会上升。结果写入：
+
+D:\learning\NPU_test\models\npu_benchmark.json
+
+4. 强制 Web 应用使用 NPU：
+
+$env:FALL_ONNX_MODEL="D:\learning\NPU_test\models\fall_mobilenetv3_small_v1\fall_classifier_fp32.onnx"
+$env:FALL_REVIEW_DEVICE="npu"
+python app.py
+
+如果 SDK 没有正确安装，强制 NPU 模式会直接报错，不会静默冒充 NPU。
+
+说明：AMD Ryzen AI 1.8 会把 FP32 CNN 自动编译为 BF16 后在 NPU 执行。通用 ONNX Runtime INT8 量化实验准确率下降 37.75 个百分点，文件已命名为 fall_classifier_int8_rejected.onnx，禁止用于部署。
+
+
+十一、在其他 NPU 电脑上测试
+--------------------------
+
+最终交付模型是标准 FP32 ONNX：
+
+D:\learning\NPU_test\models\fall_mobilenetv3_small_v1\fall_classifier_fp32.onnx
+
+目标电脑必须先安装对应厂商驱动、SDK 和 ONNX Runtime Execution Provider。然后使用以下统一命令测试：
+
+AMD Ryzen AI：
+python training\benchmark_npu.py --provider amd
+
+Intel NPU / OpenVINO：
+python training\benchmark_npu.py --provider intel
+
+华为昇腾 / CANN：
+python training\benchmark_npu.py --provider ascend
+
+Qualcomm / QNN HTP：
+python training\benchmark_npu.py --provider qualcomm
+
+也可以直接传完整 Provider 名称，例如：
+
+python training\benchmark_npu.py --provider OpenVINOExecutionProvider
+
+基准脚本默认禁止 CPU 回退。只有目标 Provider 能独立加载并运行模型时测试才会通过。开发排错时可临时添加 --allow-cpu-fallback，但该结果不能作为 NPU 验收成绩。
+
+Web 应用在目标 NPU 上的统一启动方式：
+
+$env:FALL_ONNX_MODEL="D:\learning\NPU_test\models\fall_mobilenetv3_small_v1\fall_classifier_fp32.onnx"
+$env:FALL_REVIEW_DEVICE="npu"
+$env:FALL_NPU_PROVIDER="intel"
+$env:FALL_NPU_STRICT="1"
+python app.py
+
+把 intel 替换为 amd、ascend 或 qualcomm 即可。厂商特殊参数可以通过 JSON 设置，例如：
+
+$env:FALL_NPU_PROVIDER_OPTIONS='{"device_type":"NPU"}'
+
+不同 NPU 不一定直接接受相同精度。FP32 ONNX 是统一源模型；目标平台需要 INT8、FP16、BF16、OM 或其他格式时，应使用该厂商工具单独编译，并保持输入为 1x3x224x224、输出类别顺序为 standing、bending、sitting、lying、falling。

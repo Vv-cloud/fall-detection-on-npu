@@ -1,0 +1,84 @@
+{
+  "checkpoint_epoch": 8,
+  "parameters": 1522981,
+  "model_size_fp32_mb": 5.81,
+  "test_loss": 1.017847,
+  "test": {
+    "accuracy": 0.66117,
+    "macro_f1": 0.57901,
+    "classes": [
+      {
+        "class": "standing",
+        "precision": 0.60345,
+        "recall": 0.875,
+        "f1": 0.71429,
+        "support": 160
+      },
+      {
+        "class": "bending",
+        "precision": 0.17241,
+        "recall": 0.18519,
+        "f1": 0.17857,
+        "support": 27
+      },
+      {
+        "class": "sitting",
+        "precision": 0.66906,
+        "recall": 0.58125,
+        "f1": 0.62207,
+        "support": 160
+      },
+      {
+        "class": "lying",
+        "precision": 0.78322,
+        "recall": 0.7,
+        "f1": 0.73927,
+        "support": 160
+      },
+      {
+        "class": "falling",
+        "precision": 0.73387,
+        "recall": 0.56875,
+        "f1": 0.64085,
+        "support": 160
+      }
+    ],
+    "confusion_matrix": [
+      [
+        140,
+        7,
+        8,
+        1,
+        4
+      ],
+      [
+        12,
+        5,
+        7,
+        1,
+        2
+      ],
+      [
+        55,
+        5,
+        93,
+        6,
+        1
+      ],
+      [
+        5,
+        2,
+        15,
+        112,
+        26
+      ],
+      [
+        20,
+        10,
+        16,
+        23,
+        91
+      ]
+    ]
+  }
+}

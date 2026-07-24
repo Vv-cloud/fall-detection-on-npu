@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light" />
+    <title>FallGuard Edge</title>
+    <link rel="stylesheet" href="/static/styles.css" />
+  </head>
+  <body>
+    <header class="app-header">
+      <div class="brand-block">
+        <div class="brand-mark" aria-hidden="true"><i data-lucide="scan-line"></i></div>
+        <div>
+          <h1>FallGuard Edge</h1>
+          <p>端侧视觉跌倒检测工作台</p>
+        </div>
+      </div>
+      <div class="system-status" id="systemStatus">
+        <span class="status-dot"></span>
+        <span>检测服务在线</span>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <section class="viewer-section" aria-label="视频检测视图">
+        <div class="viewer-toolbar">
+          <div class="segmented-control" role="tablist" aria-label="视频视图">
+            <button class="segment active" id="sourceTab" type="button" role="tab" aria-selected="true">
+              原始视频
+            </button>
+            <button class="segment" id="resultTab" type="button" role="tab" aria-selected="false" disabled>
+              检测结果
+            </button>
+          </div>
+          <div class="viewer-actions">
+            <span class="state-chip normal" id="detectorState">NORMAL</span>
+            <a class="icon-button hidden" id="downloadResult" href="#" download title="下载标注视频" aria-label="下载标注视频">
+              <i data-lucide="download"></i>
+            </a>
+          </div>
+        </div>
+
+        <div class="video-stage" id="videoStage">
+          <video id="videoPlayer" controls playsinline></video>
+          <div class="empty-state" id="emptyState">
+            <div class="empty-icon" aria-hidden="true"><i data-lucide="video"></i></div>
+            <strong>选择一段待检测视频</strong>
+            <span>MP4、MOV、AVI、MKV 或 WebM，最大 500MB</span>
+          </div>
+          <div class="processing-overlay hidden" id="processingOverlay" aria-live="polite">
+            <div class="scan-frame" aria-hidden="true"><span></span></div>
+            <strong id="overlayTitle">正在分析视频</strong>
+            <span id="overlayDetail">CPU 初筛运行中</span>
+          </div>
+        </div>
+
+        <div class="metric-strip" aria-label="视频与检测指标">
+          <div class="metric-item">
+            <span>分辨率</span>
+            <strong id="resolutionMetric">—</strong>
+          </div>
+          <div class="metric-item">
+            <span>时长</span>
+            <strong id="durationMetric">—</strong>
+          </div>
+          <div class="metric-item">
+            <span>检测事件</span>
+            <strong id="eventsMetric">—</strong>
+          </div>
+          <div class="metric-item">
+            <span>最高置信度</span>
+            <strong id="confidenceMetric">—</strong>
+          </div>
+          <div class="metric-item">
+            <span>分析速度</span>
+            <strong id="speedMetric">—</strong>
+          </div>
+        </div>
+      </section>
+
+      <aside class="control-panel" aria-label="检测控制">
+        <div class="panel-section upload-section">
+          <div class="section-heading">
+            <div>
+              <span class="section-index">01</span>
+              <h2>视频输入</h2>
+            </div>
+            <button class="icon-button hidden" id="removeFile" type="button" title="移除视频" aria-label="移除视频">
+              <i data-lucide="x"></i>
+            </button>
+          </div>
+
+          <label class="drop-zone" id="dropZone" for="fileInput">
+            <input id="fileInput" type="file" accept="video/mp4,video/quicktime,video/x-msvideo,video/x-matroska,video/webm,.m4v" />
+            <i data-lucide="upload-cloud" aria-hidden="true"></i>
+            <strong>拖放视频或点击选择</strong>
+            <span>文件仅在本机分析</span>
+          </label>
+
+          <div class="file-summary hidden" id="fileSummary">
+            <div class="file-icon" aria-hidden="true"><i data-lucide="file-video"></i></div>
+            <div class="file-copy">
+              <strong id="fileName">—</strong>
+              <span id="fileSize">—</span>
+            </div>
+            <i data-lucide="check-circle-2" class="file-check" aria-hidden="true"></i>
+          </div>
+        </div>
+
+        <div class="panel-section">
+          <div class="section-heading">
+            <div>
+              <span class="section-index">02</span>
+              <h2>检测流程</h2>
+            </div>
+            <span class="mode-label" id="runtimeMode">待运行</span>
+          </div>
+
+          <div class="pipeline" id="pipeline">
+            <div class="pipeline-step" data-step="upload">
+              <div class="step-marker"><i data-lucide="hard-drive-upload"></i></div>
+              <div><strong>上传与解码</strong><span>等待视频</span></div>
+            </div>
+            <div class="pipeline-step" data-step="screening">
+              <div class="step-marker"><i data-lucide="cpu"></i></div>
+              <div><strong>CPU 行为初筛</strong><span>关键点、姿态与阈值</span></div>
+            </div>
+            <div class="pipeline-step" data-step="review">
+              <div class="step-marker"><i data-lucide="microchip"></i></div>
+              <div><strong>候选事件复检</strong><span>21 帧窗口与时序聚合</span></div>
+            </div>
+            <div class="pipeline-step" data-step="result">
+              <div class="step-marker"><i data-lucide="shield-check"></i></div>
+              <div><strong>事件级判断</strong><span>预警、确认与归档</span></div>
+            </div>
+          </div>
+
+          <div class="progress-block">
+            <div class="progress-copy">
+              <span id="progressMessage">等待开始</span>
+              <strong id="progressPercent">0%</strong>
+            </div>
+            <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progressTrack">
+              <span id="progressBar"></span>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel-actions">
+          <button class="primary-button" id="startButton" type="button" disabled>
+            <i data-lucide="play"></i>
+            <span>开始检测</span>
+          </button>
+          <button class="secondary-button hidden" id="cancelButton" type="button">
+            <i data-lucide="square"></i>
+            <span>停止任务</span>
+          </button>
+          <button class="secondary-button hidden" id="newButton" type="button">
+            <i data-lucide="rotate-ccw"></i>
+            <span>检测新视频</span>
+          </button>
+        </div>
+      </aside>
+
+      <section class="events-section" aria-labelledby="eventsTitle">
+        <div class="events-header">
+          <div>
+            <span class="section-index">03</span>
+            <h2 id="eventsTitle">事件时间线</h2>
+          </div>
+          <span id="eventSummary">尚无检测结果</span>
+        </div>
+        <div class="events-list" id="eventsList">
+          <div class="events-empty">
+            <i data-lucide="activity" aria-hidden="true"></i>
+            <span>完成视频检测后，候选事件会显示在这里</span>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <div class="toast hidden" id="toast" role="status">
+      <i data-lucide="circle-alert"></i>
+      <span id="toastMessage"></span>
+    </div>
+
+    <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
+    <script src="/static/app.js"></script>
+  </body>
+</html>
+

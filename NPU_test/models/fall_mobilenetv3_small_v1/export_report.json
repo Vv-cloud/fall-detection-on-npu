@@ -1,0 +1,46 @@
+{
+  "classes": [
+    "standing",
+    "bending",
+    "sitting",
+    "lying",
+    "falling"
+  ],
+  "input_shape": [
+    1,
+    3,
+    224,
+    224
+  ],
+  "normalization": {
+    "mean": [
+      0.485,
+      0.456,
+      0.406
+    ],
+    "std": [
+      0.229,
+      0.224,
+      0.225
+    ]
+  },
+  "fp32": {
+    "path": "D:\\learning\\NPU_test\\models\\fall_mobilenetv3_small_v1\\fall_classifier_fp32.onnx",
+    "size_mb": 5.819,
+    "accuracy": 0.6475,
+    "latency_mean_ms": 3.439,
+    "latency_p95_ms": 4.974
+  },
+  "int8": {
+    "path": "D:\\learning\\NPU_test\\models\\fall_mobilenetv3_small_v1\\fall_classifier_int8_rejected.onnx",
+    "size_mb": 1.799,
+    "accuracy": 0.27,
+    "latency_mean_ms": 9.135,
+    "latency_p95_ms": 13.284,
+    "accepted": false,
+    "max_accuracy_drop": 0.03
+  },
+  "accuracy_drop": 0.3775,
+  "deployment_model": "D:\\learning\\NPU_test\\models\\fall_mobilenetv3_small_v1\\fall_classifier_fp32.onnx",
+  "deployment_precision": "FP32 input / automatic BF16 on Ryzen AI NPU"
+}

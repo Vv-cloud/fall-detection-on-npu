@@ -1,0 +1,23 @@
+__pycache__/
+*.py[cod]
+.venv/
+
+# Runtime uploads, annotated videos, event logs, and caches
+runtime/
+events/
+
+# Local datasets and extracted frames (about 12.5 GiB)
+data/
+
+# Downloaded FFmpeg archives and binaries (about 400 MiB)
+tools/
+
+# Generated models and training artifacts
+models/*.json
+models/**/*.pt
+models/**/training_log.jsonl
+models/npu_cache/
+
+# Ignore generated ONNX files, but keep the small deployment model in Git
+*.onnx
+!models/fall_mobilenetv3_small_v1/fall_classifier_fp32.onnx

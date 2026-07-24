@@ -1,0 +1,192 @@
+FallGuard Edge 文件结构说明
+===========================
+
+项目根目录：D:\learning\NPU_test
+
+
+一、总体目录树
+--------------
+
+NPU_test
+├─ app.py                         Web 服务入口
+├─ fall_detection_mvp.py          跌倒检测核心、状态机和推理后端
+├─ requirements.txt               Web 运行依赖
+├─ README.md                      项目概要
+├─ 使用方法.txt                   原始综合使用说明
+├─ NPU多平台测试.md               多 NPU Provider 测试规范
+├─ docs
+│  ├─ 01_使用手册.txt
+│  ├─ 02_文件结构.txt
+│  ├─ 03_训练过程.txt
+│  ├─ 04_项目构建.txt
+│  ├─ 05_待完成部分.txt
+│  └─ 06_GitHub大文件说明.txt       GitHub 忽略规则与克隆后资源恢复说明
+├─ fallguard
+│  ├─ jobs.py                     Web 任务状态与文件管理
+│  └─ processor.py                视频处理和核心引擎封装
+├─ web
+│  ├─ index.html                  可视化应用页面
+│  └─ static
+│     ├─ app.js                   上传、轮询、结果展示逻辑
+│     └─ styles.css               页面样式
+├─ training
+│  ├─ prepare_omnifall.py         下载、划分、抽帧
+│  ├─ train_classifier.py         MobileNetV3-Small 训练
+│  ├─ export_quantize.py          ONNX 导出和量化评估
+│  ├─ benchmark_npu.py            多平台 NPU 严格基准
+│  └─ README.md                   训练简要说明
+├─ tests
+│  ├─ smoke_test.py               完整视频处理测试
+│  └─ visual_test.cjs             浏览器视觉测试
+├─ data
+│  └─ omnifall                    数据集和抽帧结果
+├─ models
+│  └─ fall_mobilenetv3_small_v1  最终模型和报告
+├─ runtime                        上传视频、任务和标注结果
+└─ tools                          本地辅助工具
+
+
+二、核心源码
+------------
+
+app.py
+  提供 FastAPI 接口、视频上传、任务查询、媒体下载和静态网页。
+
+fall_detection_mvp.py
+  包含 CPU 姿态或运动框后端、特征提取、阈值触发、21 帧缓冲、五分类复检、事件状态机、ONNX Runtime 多 NPU Provider 和命令行入口。
+
+fallguard/jobs.py
+  创建任务 ID，保存任务进度，管理 runtime/jobs 下的输入和输出。
+
+fallguard/processor.py
+  将视频逐帧送入核心引擎，生成标注视频，并整理 summary、events 和 runtime 信息。
+
+
+三、训练数据结构
+----------------
+
+data\omnifall
+├─ data_files
+│  └─ omnifall-synthetic_av1.tar   原始约 9.7GB 归档
+├─ labels
+│  └─ of-syn.csv                   官方时间段标签
+├─ splits\syn\random
+│  ├─ train.csv                    官方训练视频划分
+│  ├─ val.csv                      官方验证视频划分
+│  └─ test.csv                     官方测试视频划分
+├─ selected_videos                 被抽中的原视频
+├─ frames
+│  ├─ train
+│  │  ├─ standing
+│  │  ├─ bending
+│  │  ├─ sitting
+│  │  ├─ lying
+│  │  └─ falling
+│  ├─ val
+│  │  └─ 五个类别目录
+│  └─ test
+│     └─ 五个类别目录
+├─ train_manifest.csv
+├─ val_manifest.csv
+└─ test_manifest.csv
+
+实际数量：
+
+训练集 3439 张
+  standing 800
+  bending 239
+  sitting 800
+  lying 800
+  falling 800
+
+验证集 666 张
+  standing 160
+  bending 26
+  sitting 160
+  lying 160
+  falling 160
+
+测试集 667 张
+  standing 160
+  bending 27
+  sitting 160
+  lying 160
+  falling 160
+
+CSV 清单记录图片相对路径、类别、原标签、来源视频和采样时间。训练器以清单为准读取图片。
+
+
+四、模型目录
+------------
+
+models\fall_mobilenetv3_small_v1
+
+best.pt
+  验证宏 F1 最佳的 PyTorch checkpoint。
+
+last.pt
+  第 8 轮训练结束时的 checkpoint。
+
+training_log.jsonl
+  每个 epoch 的损失、准确率、宏 F1、逐类指标和混淆矩阵。
+
+test_report.json
+  最佳 checkpoint 在独立测试集上的完整报告。
+
+fall_classifier_fp32.onnx
+  当前正式使用的标准源模型，约 5.82MB。
+
+fall_classifier_fp32_preprocessed.onnx
+  ONNX 量化预处理后的中间模型。
+
+fall_classifier_int8_rejected.onnx
+  被拒绝的通用 INT8 实验模型。准确率下降过大，禁止部署。
+
+export_report.json
+  FP32 和 INT8 的体积、准确率、CPU 延迟及接受状态。
+
+
+五、运行时目录
+--------------
+
+runtime\jobs\任务ID
+
+input.mp4 或其他扩展名
+  用户上传的原视频。
+
+annotated.webm 或 annotated.mp4
+  带检测标注的结果视频。
+
+events\事件ID\event.json
+  事件状态、置信度、采样数量、状态转换和延迟。
+
+runtime 中的数据是运行结果，可以在不需要历史任务时清理。不要误删 data 和 models。
+
+
+六、哪些文件不会出现在 Git 变更中
+----------------------------------
+
+.gitignore 忽略了以下大文件或生成内容：
+
+data\
+runtime\
+events\
+*.onnx
+models 下的 checkpoint 和训练日志
+Python __pycache__
+
+这些文件仍然真实存在于磁盘，只是不适合提交到普通 Git 仓库。交付模型时需要另外复制 models 目录或使用大文件存储。
+
+
+七、不可改变的模型契约
+----------------------
+
+输入名称：由 ONNX 模型读取
+输入形状：1x3x224x224
+输入类型：float32
+色彩顺序：RGB
+归一化：ImageNet mean/std
+输出数量：5
+输出顺序：standing、bending、sitting、lying、falling
+
+更换 NPU 编译产物时必须保持该契约，否则应用会错误解释检测结果。
