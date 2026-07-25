@@ -42,6 +42,9 @@
 - 多份使用文档仍引用会失败的 `python -B tests\smoke_test.py` 命令。
 - 当前分类模型测试集准确率约为 66.1%，`falling` 召回率约为 56.9%。
 - 通用 ONNX INT8 量化准确率下降明显，不应作为最终量化路线。
+- FP32 ONNX 文件为 6,101,539 字节，SHA256 为 `73ad72b48d73a464c0edd97cab45dc4a1ddda4a2fb735d7a49cc179a98eb5f8a`。
+- `test_report.json` 与 `export_report.json` 的 FP32 Accuracy 相差 1.37 个百分点，现有报告未统一记录两次评测范围，文档必须分别引用。
+- `training/report_baseline.py` 可以从模型和报告自动生成中文基线摘要，并使用 `--check` 检查文档是否过期。
 - OpenCV 在当前 Windows 环境会输出 VP80/WebM 兼容性警告，但测试仍能生成有效结果；视频编码兼容性应在封板前单独处理。
 
 ## 技术决策

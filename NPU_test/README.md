@@ -118,6 +118,12 @@ python -B tests/model_integration_test.py
 
 模型集成测试会强制使用 OpenCV DNN 加载仓库中的 FP32 ONNX 模型，并验证真实模型参与了候选窗口复核。由于输入是合成矩形，该测试不要求模型确认跌倒，也不能作为准确率结论。
 
+检查竞赛文档引用的基线摘要是否与模型和 JSON 报告一致：
+
+```powershell
+python -m training.report_baseline --check
+```
+
 ## 6. 项目文档
 
 - [使用手册](docs/01_使用手册.txt)
@@ -127,6 +133,7 @@ python -B tests/model_integration_test.py
 - [待完成部分](docs/05_待完成部分.txt)
 - [GitHub 大文件说明](docs/06_GitHub大文件说明.txt)
 - [竞赛路线与实现对照](docs/07_竞赛路线与实现对照.md)
+- [单帧分类基线摘要](docs/08_基线指标摘要.md)
 - [训练说明](training/README.md)
 
 ## 7. 协作要求

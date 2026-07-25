@@ -34,19 +34,27 @@
 
 ### 阶段 3：工程基线修复
 
-- **状态：** 进行中
+- **状态：** 已完成
 - 已完成：
   - 修复 `tests/smoke_test.py` 直接运行时无法导入 `fallguard` 的问题。
   - 将冒烟测试的运行提示改为中文。
   - 新增真实加载 FP32 ONNX 模型的集成测试入口。
   - 将运行依赖与训练依赖拆分，避免基础部署环境安装完整训练工具链。
   - 将训练 README 改写为中文，补充模型定位、数据限制和 NPU 严格验收要求。
+  - 新增基线摘要生成工具，自动计算模型大小、SHA256、测试指标和量化结论。
+  - 生成可供解题文档引用的中文基线摘要，并提供过期检查命令。
 - 修改文件：
   - `NPU_test/tests/smoke_test.py`
   - `NPU_test/tests/model_integration_test.py`
   - `NPU_test/README.md`
   - `NPU_test/requirements-training.txt`
   - `NPU_test/training/README.md`
+  - `NPU_test/training/report_baseline.py`
+  - `NPU_test/docs/08_基线指标摘要.md`
+
+### 阶段 4：竞赛核心功能推进
+
+- **状态：** 进行中
 
 ## 测试结果
 
@@ -58,6 +66,8 @@
 | 直接脚本冒烟测试 | `python -B tests/smoke_test.py` | 能导入项目包并确认一个合成跌倒事件 | 450 帧、1 个确认事件 | 通过 |
 | 模块方式冒烟测试 | `python -B -m tests.smoke_test` | 保持原有模块运行方式可用 | 450 帧、1 个确认事件 | 通过 |
 | ONNX 模型集成测试 | `python -B tests/model_integration_test.py` | OpenCV DNN 加载真实 FP32 ONNX 并参与候选复核 | 450 帧、1 个候选事件、16 帧完成模型复核 | 通过 |
+| 基线摘要生成 | `python -m training.report_baseline` | 根据模型和 JSON 报告生成中文摘要 | 生成 `docs/08_基线指标摘要.md` | 通过 |
+| 基线摘要一致性 | `python -m training.report_baseline --check` | 检查摘要与模型、报告一致 | 输出“基线摘要检查通过” | 通过 |
 
 ## 错误日志
 
@@ -66,6 +76,7 @@
 | 2026-07-25 | `git diff --no-index` 因发现差异返回状态码 1 | 1 | 识别为正常差异状态，后续使用普通 `git diff` |
 | 2026-07-25 | 首次更新阶段状态时补丁上下文顺序不匹配 | 1 | 重新读取文件并按实际上下文应用补丁 |
 | 2026-07-25 | 在 `NPU_test` 中误用 `.\.venv_review` 路径 | 1 | 改用仓库根目录下的 `..\.venv_review\Scripts\python.exe` |
+| 2026-07-25 | 在 `NPU_test` 中暂存时使用了仓库根目录路径前缀 | 1 | 返回仓库根目录后按根目录相对路径暂存 |
 
 ## 五问恢复检查
 

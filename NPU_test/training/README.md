@@ -120,3 +120,14 @@ Provider 别名：
 - 尚无目标 NPU 板端性能和内存证据。
 
 这些限制应作为下一阶段的数据、时序模型和端侧验证任务，不得在竞赛文档中写成已解决问题。
+
+## 8. 生成基线摘要
+
+执行：
+
+```powershell
+python -m training.report_baseline
+python -m training.report_baseline --check
+```
+
+第一条命令根据模型、`test_report.json` 和 `export_report.json` 生成 `docs/08_基线指标摘要.md`；第二条命令用于检查文档是否因模型或报告更新而过期。
