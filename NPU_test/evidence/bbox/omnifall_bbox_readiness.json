@@ -1,0 +1,66 @@
+{
+  "schema_version": "omnifall-bbox-readiness-v1",
+  "source": "local_official_metadata",
+  "labels": {
+    "file": "labels/of-syn.csv",
+    "sha256": "c2b92c08a388fcd54e19fbe6236c38fc976c5c25701c44f178d9f30ca985ed7a",
+    "columns": [
+      "path",
+      "label",
+      "start",
+      "end",
+      "subject",
+      "cam",
+      "dataset",
+      "age_group",
+      "gender_presentation",
+      "monk_skin_tone",
+      "race_ethnicity_omb",
+      "bmi_band",
+      "height_band",
+      "environment_category",
+      "camera_shot",
+      "speed",
+      "camera_elevation",
+      "camera_azimuth",
+      "camera_distance"
+    ],
+    "segment_count": 19228,
+    "video_count": 12000,
+    "bbox_coordinate_fields_present": false
+  },
+  "splits": {
+    "train": {
+      "file": "splits/syn/random/train.csv",
+      "sha256": "d7c53856c81c6c86524b280fd6cdf1f6f4c6b8a58e37ca0f8ea1abce36e3567b",
+      "video_count": 9600
+    },
+    "val": {
+      "file": "splits/syn/random/val.csv",
+      "sha256": "ed194f857f6dd2481657ee516ae6bb8a09531f9dee0a5b9272144285897dbe5f",
+      "video_count": 1200
+    },
+    "test": {
+      "file": "splits/syn/random/test.csv",
+      "sha256": "3b7a96450d613ffdb1ea7e3a7ab4c98e72ad7372a09d5af9709ec2f571638703",
+      "video_count": 1200
+    }
+  },
+  "split_integrity": {
+    "overlap_video_counts": {
+      "train_val": 0,
+      "train_test": 0,
+      "val_test": 0
+    },
+    "videos_missing_from_splits": 0,
+    "unknown_split_videos": 0
+  },
+  "sampled_frame_manifest_counts": {},
+  "can_generate_ground_truth_bbox_from_metadata": false,
+  "detector_conversion_ready": false,
+  "reason_codes": [
+    "official_segment_labels_have_no_spatial_coordinates",
+    "sampled_frame_manifests_not_available"
+  ],
+  "boundary": "该审计只判断官方本地元数据是否含真实空间标注；外部人体检测器输出属于检测派生框，不属于 OmniFall ground truth。"
+}

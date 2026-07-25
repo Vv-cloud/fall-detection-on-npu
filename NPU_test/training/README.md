@@ -153,7 +153,29 @@ python -m training.report_baseline --check
 
 ## 9. 生成统一人体 ROI 数据
 
-准备与图片路径对应的归一化 bbox 清单后执行：
+官方 OF-Syn metadata 只有时间片段标签，没有人体空间坐标。先保存审计证据：
+
+```powershell
+python -m training.omnifall_bbox_manifest audit `
+  --root data/omnifall `
+  --output evidence/bbox/omnifall_bbox_readiness.json
+```
+
+完整帧清单生成后，使用固定版本的人体检测器输出像素级 `pixel_xyxy` 清单，
+再转换成可追溯的归一化 bbox：
+
+```powershell
+python -m training.omnifall_bbox_manifest convert `
+  --data-root data/omnifall `
+  --detector-manifest data/omnifall/person_detections.csv `
+  --output data/omnifall/person_boxes.csv `
+  --min-confidence 0.35
+```
+
+这些框属于 `detector-derived bbox`，不是 OmniFall ground truth。转换报告
+必须保留检测器版本、模型 SHA-256、源清单哈希和覆盖率。
+
+随后执行：
 
 ```powershell
 python -m training.prepare_roi_dataset `
@@ -163,3 +185,5 @@ python -m training.prepare_roi_dataset `
 ```
 
 转换器调用与应用运行时相同的 `fallguard-roi-v1` 裁剪规则。详细格式和验收要求见 `../docs/10_ROI数据对齐规范.md`。
+官方标注缺口、检测输出格式和人工抽查要求见
+`../docs/19_OmniFall人体框标注缺口与格式契约.md`。

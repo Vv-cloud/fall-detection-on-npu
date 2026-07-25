@@ -190,6 +190,7 @@ python -m evaluation.run_dataset `
 - [外部真实数据压力测试](docs/16_外部真实数据压力测试.md)
 - [短时序特征契约](docs/17_短时序特征契约.md)
 - [OF-Syn 可复现准备规范](docs/18_OF-Syn可复现准备规范.md)
+- [OmniFall 人体框标注缺口与格式契约](docs/19_OmniFall人体框标注缺口与格式契约.md)
 - [训练说明](training/README.md)
 
 初赛交付物位于 `submission/`。解题文档可使用内置文档运行时重新生成：
