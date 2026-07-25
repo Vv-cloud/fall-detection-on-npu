@@ -189,3 +189,43 @@
   34 项提交一致性审计和 22 项全量单元测试。
 - 本阶段把官方 OF-Syn 五分类同清单复测作为第一优先级；下载期间并行核查
   官方标注、真实人体前端和固定窗口短时序接口，避免网络等待阻塞工程推进。
+
+## 阶段 7 错误记录
+
+| 时间 | 错误 | 尝试 | 处理 |
+|---|---|---:|---|
+| 2026-07-25 | Windows 下 `Path('/frames/...').is_absolute()` 为假，根目录相对路径未被 bbox 工具拒绝 | 1 | 增加前导 `/` 显式检查，并保留绝对路径、drive 和 `..` 三类校验 |
+| 2026-07-25 | 首次把 bbox 证据放入 `evidence/data/`，被项目 `data/` 忽略规则匹配 | 1 | 改用可跟踪的 `evidence/bbox/`，避免强制暂存被忽略文件 |
+
+## 2026-07-25 阶段 7 第一批实施结果
+
+- 加固 OF-Syn 准备流程：归档大小/TAR 结构/SHA-256 校验、官方划分互斥检查、
+  稳定抽样与清单排序、严格失败保护，以及
+  `phasefall-omnifall-preparation-v1` 数据准备报告。
+- 分类准确率工具现可在推理前核对 preparation report、目标 split manifest
+  哈希、样本完整性和 archive 哈希，避免被替换或不完整数据进入正式复测。
+- 完成本地 OmniFall 元数据审计：12,000 个视频、19,228 个片段、19 个字段
+  均无人体空间坐标；因此后续只能生成并明确标记
+  `detector_derived_not_ground_truth` 的人体框。
+- 建立 `fallguard-person-frontend-v1`：正式人体前端必须记录模型 SHA-256，
+  运动框必须标记为 fallback；输入图像、bbox、关键点、track_id 和概率均有
+  严格边界校验。
+- 建立 `fallguard-temporal-v1` 与事件适配器：固定
+  `float32[1,T,10]`、预分配窗口和可插拔后端；默认状态机行为不变，只有
+  显式注入的非 fallback 后端才能覆盖事件置信度。
+- 阶段 7 全量单元测试 58/58 通过；核心 self-test、合成视频 smoke test、
+  真实 ONNX 集成测试、基线摘要检查、`compileall`、提交清单检查均通过，
+  提交材料一致性审计保持 34/34 通过。
+- OF-Syn 候选文件已安全停止在 1,806,799,606 / 9,716,480,000 bytes
+  （18.595207%），SHA-256 为
+  `37aa0823481411b79a54e1b206d76dee520b363e6c567e7f48e2d47c30baba4d`；
+  5 秒双采样长度一致，下载进程为 0。未解包，也未生成五分类指标。
+- 下次从同一候选继续：
+
+  ```powershell
+  curl.exe --silent --show-error --fail --location --retry 100 `
+    --retry-all-errors --retry-delay 5 --connect-timeout 20 `
+    --continue-at - `
+    --output "$env:LOCALAPPDATA\Temp\omnifall_candidate\omnifall-synthetic_av1.tar.candidate" `
+    "https://huggingface.co/datasets/simplexsigil2/omnifall/resolve/main/data_files/omnifall-synthetic_av1.tar?download=true"
+  ```

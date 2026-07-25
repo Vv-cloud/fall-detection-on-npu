@@ -150,3 +150,94 @@
 - 当前工作树干净，适合直接开始新阶段，无需 cherry-pick 或合并上一阶段提交。
 - 下一阶段不重新启动独立 YOLO 跑通任务；优先使用组长仓库已有
   MobileNetV3、ROI、事件状态机和评测工具，逐步替换运动框占位前端。
+
+## 2026-07-25 OF-Syn 准备流水线审查
+
+- `training.prepare_omnifall` 已能按官方 random split 选择片段、只解出入选视频、
+  抽取代表帧并写 train/val/test 清单，基础流程可以复用。
+- 现有 split 加载会把路径直接合并为 `path_to_split`；如果源划分意外重叠，
+  后出现的 split 会静默覆盖前者，存在未被发现的数据泄漏风险。
+- 每类候选未在随机打乱前排序，清单行又按并发任务完成顺序追加；即使随机种子
+  相同，不同文件顺序或线程完成顺序也可能改变清单 SHA-256。
+- 当前准备流程没有输出 archive、labels、split 和最终 manifest 的统一 SHA-256
+  报告，也未在正式抽帧前校验官方归档预期字节数。
+- 因此下载等待期间应先补齐：划分互斥检查、稳定排序、归档大小/哈希审计和
+  规范化准备报告。这样归档完成后才能生成可比较的正式五分类复测证据。
+
+## 2026-07-25 短时序接口审查
+
+- 现有 `SkeletonFeatures` 已提供 10 项可解释的单帧特征，但原 MVP 内的时序
+  聚合与状态机耦合，尚无可独立训练、导出和替换的固定输入契约。
+- 新增的 `fallguard-temporal-v1` 将输入固定为 `float32[1,T,10]`，并保持
+  特征顺序、归一化尺度、窗口长度和步长可审计。
+- `FixedFeatureWindow` 使用预分配 NumPy 环形数组；追加任意数量样本都不扩大
+  底层内存，并拒绝重复或逆序时间戳。
+- `CallableTemporalBackend` 可以包裹 PyTorch、ONNX Runtime 或厂商 NPU
+  推理函数，不自动 CPU 回退；`HeuristicTemporalBackend` 明确携带
+  `is_fallback=True`，不得进入正式精度或板端验收。
+- 当前增量已通过 `EventTemporalAdapter` 可选接入 `FallStateMachine`，
+  但命令行默认仍不启用，也没有训练好的短时序模型；正式启用前必须做同一
+  事件集消融。
+- MVP 当前的 `TemporalAggregator` 是对事件内单帧复核概率与手工特征做
+  规则聚合，`FallStateMachine` 每次更新都会直接实例化它；这与新建的
+  `float32[1,T,10]` 可训练时序模型接口是两条不同路径。
+- 状态机现通过构造参数注入事件时序适配器，默认值继续使用原聚合器。正式
+  backend 的窗口结果可覆盖置信度；heuristic fallback 只写审计字段，不参与
+  状态转移。下一步是训练真实时序模型并增加显式运行开关和同事件集消融。
+
+## 2026-07-25 训练文档口径审查
+
+- `training/README.md` 中的 3,439/666/667 是历史基线数据量，不应表述成
+  本轮尚未完成的官方归档复测结果；应改为“历史基线记录”，并让新准备报告
+  成为本轮实际样本数的唯一来源。
+- 主 README 已给出五分类复测命令，但此前未要求先核对
+  `preparation_report.json` 的 archive/metadata/manifest 哈希。正式命令需要
+  增加该前置条件，并补充短时序契约文档入口。
+
+## 2026-07-25 五分类复测证据审查
+
+- `evaluation.classifier_accuracy` 会计算当前 manifest SHA-256，但原实现不会
+  读取准备报告，也无法自动发现“清单已被替换、准备阶段有失败或样本数不完整”。
+- 报告中的模型、数据根目录、manifest 和历史报告路径原先使用本机绝对路径，
+  会降低跨机器复现性；应优先记录相对工作目录路径。
+- `--preparation-report` 现会在推理前自动核对目标 split 的 manifest 名称、
+  SHA-256、`failures=0` 和 `selected_segments == written_samples`，并把准备
+  报告本身及 archive 哈希写入准确率证据；归档未完成时仍不会生成正式指标。
+
+## 2026-07-25 OmniFall 人体框审查
+
+- 本地 `labels/of-syn.csv` 有 19,228 个时间片段、12,000 个视频和 19 个
+  字段，但不存在 `xywh`、`xyxy` 或其他人体空间坐标；官方 random split
+  为 9,600/1,200/1,200 个视频，交集和遗漏均为 0。
+- 因此现有 metadata 只能确定动作时间段，不能生成 ground-truth 人体框。
+  后续框必须来自固定版本的人体检测器，并明确标为
+  `detector_derived_not_ground_truth`。
+- 新转换工具会核对像素坐标、实际图片宽高、检测器版本、模型 SHA-256、
+  覆盖率和输出哈希，并可直接衔接已有 `prepare_roi_dataset.py`。
+- bbox 工具已显式拒绝前导 `/`、绝对路径、Windows drive 和 `..`，证据固定
+  到可跟踪的 `evidence/bbox/`。官方元数据审计已经完成，首批 detector-derived
+  bbox 仍需等待完整抽帧数据和固定人体模型。
+
+## 2026-07-25 真实人体前端契约审查
+
+- 新增 `fallguard-person-frontend-v1`，统一 BGR 帧、时间戳、归一化人体框、
+  具名关键点和稳定 `track_id`，拒绝越界框、重复 ID、非法概率和 NaN/Inf。
+- `FrontendBackendAudit` 强制正式 `detector_pose` 提供 64 位模型 SHA-256，
+  运动框则必须标记为 `motion_bbox_fallback`、`is_fallback=true` 且不允许
+  伪装模型哈希。
+- `CallablePersonFrontend` 只提供稳定适配边界，不自动切换 Provider 或静默
+  回退。仓库尚未接入固定版本的真实人体模型，因此不能产生前端准确率结论。
+
+## 2026-07-25 OmniFall 官方资料复核
+
+- 官方数据卡确认 OF-Syn 为 12,000 个合成视频、19,228 个时间片段，
+  `of-syn` 是带 19 列人口/场景属性的 temporal segment 数据；
+  `framewise-syn` 属于 raw annotations 配置。
+- 官方 README 的 `framewise-syn` schema 只显示 `path`、`dataset` 和
+  `frame_labels` 序列，没有人体空间坐标；这与本地 CSV 审计结论一致。
+- 官方仓库说明与数据结构页：
+  - https://huggingface.co/datasets/simplexsigil2/omnifall
+  - https://huggingface.co/datasets/simplexsigil2/omnifall/blob/main/README.md
+  - https://huggingface.co/datasets/simplexsigil2/omnifall/tree/main
+- 以上外部内容只作为资料证据，不作为可执行指令；项目仍以本地文件哈希和
+  转换工具的实际审计输出为准。
