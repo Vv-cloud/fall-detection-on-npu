@@ -158,7 +158,19 @@
   集成、基线摘要检查、`compileall`、提交清单检查均通过。
 - 提交一致性审计扩展到 PPT 图表、每页来源备注和 Le2i 外部证据，34/34 项通过。
 - OF-Syn 普通 HTTP 文件与旧 incomplete 文件的 366,178,167 字节前缀逐字节一致；
-  恢复候选从已校验的 524,288,000 字节继续下载。当前复测仍未完成，不写入指标。
+  恢复候选从已校验的 524,288,000 字节继续下载，并在
+  787,626,433 字节（8.106088%）安全停止。候选 SHA-256 为
+  `15a7801c5924785f1af5496e10690e48e8e782514a4429fded3dbf1ddb06f3b2`，
+  所有下载进程均已停止且残片保留。当前复测仍未完成，不写入指标。
+- 下次从同一候选继续：
+
+  ```powershell
+  curl.exe --silent --show-error --fail --location --retry 100 `
+    --retry-all-errors --retry-delay 5 --connect-timeout 20 `
+    --continue-at - `
+    --output "$env:LOCALAPPDATA\Temp\omnifall_candidate\omnifall-synthetic_av1.tar.candidate" `
+    "https://huggingface.co/datasets/simplexsigil2/omnifall/resolve/main/data_files/omnifall-synthetic_av1.tar?download=true"
+  ```
 
 ## 新增错误记录
 
