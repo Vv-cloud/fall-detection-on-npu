@@ -469,3 +469,7 @@ class TemporalJudge:
             return None
         return self.backend.infer(self.window.tensor(), self.spec)
 
+    def reset(self) -> None:
+        """开始新的独立事件前清空窗口状态。"""
+
+        self.window.clear()

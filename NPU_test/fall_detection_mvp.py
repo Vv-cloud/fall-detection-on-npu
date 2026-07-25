@@ -37,6 +37,7 @@ import cv2
 import numpy as np
 
 from fallguard.roi import BBox, DEFAULT_ROI_MARGIN, crop_person_roi
+from fallguard.temporal_adapter import EventTemporalAdapter
 
 
 LOG = logging.getLogger("fall-mvp")
@@ -155,6 +156,7 @@ class CandidateEvent:
     capture_complete: bool = False
     alarm_sent: bool = False
     transitions: List[Dict[str, Union[str, float]]] = field(default_factory=list)
+    temporal_decision: Optional[Dict[str, Union[str, float, bool]]] = None
 
     def transition(self, state: EventState, now_s: float, reason: str) -> bool:
         if self.state == state:
@@ -822,14 +824,44 @@ class TemporalAggregator:
 
 
 class FallStateMachine:
-    def __init__(self, config: Config) -> None:
+    def __init__(
+        self,
+        config: Config,
+        temporal_adapter: Optional[EventTemporalAdapter] = None,
+    ) -> None:
         self.config = config
+        self.temporal_adapter = temporal_adapter
+        self.legacy_aggregator = TemporalAggregator()
+
+    def _compute_confidence(self, event: CandidateEvent) -> float:
+        """按显式策略融合原聚合器与可选时序后端。
+
+        未注入适配器、窗口未就绪或后端属于 heuristic fallback 时，继续
+        使用原有事件聚合结果。只有显式标记为非回退的后端能够覆盖置信度。
+        """
+
+        legacy_confidence = self.legacy_aggregator.compute(event)
+        if self.temporal_adapter is None:
+            return legacy_confidence
+
+        decision = self.temporal_adapter.evaluate(event)
+        if decision is None:
+            return legacy_confidence
+
+        applied = not decision.is_fallback
+        event.temporal_decision = {
+            "backend_name": decision.backend_name,
+            "is_fallback": decision.is_fallback,
+            "fall_probability": round(decision.fall_probability, 6),
+            "applied_to_state_machine": applied,
+        }
+        return decision.fall_probability if applied else legacy_confidence
 
     def update(self, event: CandidateEvent, now_s: float) -> List[EventState]:
         changes: List[EventState] = []
         elapsed = now_s - event.trigger_time_s
         reviewed = len(event.results)
-        event.confidence = TemporalAggregator().compute(event)
+        event.confidence = self._compute_confidence(event)
 
         if (
             event.state == EventState.SUSPECTED
@@ -905,6 +937,8 @@ class EventLogger:
             "transitions": event.transitions,
             "frames": frame_records,
         }
+        if event.temporal_decision is not None:
+            payload["temporal_decision"] = event.temporal_decision
         path = event_dir / "event.json"
         path.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
         return path
@@ -917,6 +951,7 @@ class FallDetectionEngine:
         pose_backend: PoseBackend,
         review_backend: ReviewBackend,
         event_logger: EventLogger,
+        temporal_adapter: Optional[EventTemporalAdapter] = None,
     ) -> None:
         self.config = config
         self.pose_backend = pose_backend
@@ -925,7 +960,7 @@ class FallDetectionEngine:
         self.trigger = TriggerHysteresis(config)
         self.ring = EventRingBuffer(config)
         self.review_worker = NpuWorker(review_backend)
-        self.state_machine = FallStateMachine(config)
+        self.state_machine = FallStateMachine(config, temporal_adapter)
         self.event_logger = event_logger
         self.active_event: Optional[CandidateEvent] = None
         self.cooldown_until_s = -1e9
