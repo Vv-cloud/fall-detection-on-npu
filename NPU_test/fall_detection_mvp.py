@@ -36,6 +36,8 @@ from typing import Deque, Dict, Iterable, List, Optional, Sequence, Tuple, Union
 import cv2
 import numpy as np
 
+from fallguard.roi import BBox, DEFAULT_ROI_MARGIN, crop_person_roi
+
 
 LOG = logging.getLogger("fall-mvp")
 
@@ -67,6 +69,7 @@ class EventState(str, Enum):
 @dataclass(slots=True)
 class Config:
     roi_size: int = 256
+    roi_margin: float = DEFAULT_ROI_MARGIN
     pose_fps: float = 10.0
     buffer_fps: float = 2.0
     buffer_slots: int = 21
@@ -83,59 +86,6 @@ class Config:
     event_end_s: float = 10.0
     cooldown_s: float = 5.0
     max_tracks: int = 1
-
-
-@dataclass(slots=True)
-class BBox:
-    x: float
-    y: float
-    w: float
-    h: float
-
-    @property
-    def center_x(self) -> float:
-        return self.x + self.w * 0.5
-
-    @property
-    def center_y(self) -> float:
-        return self.y + self.h * 0.5
-
-    @property
-    def aspect_ratio(self) -> float:
-        return self.w / max(self.h, 1e-6)
-
-    @property
-    def area(self) -> float:
-        return max(0.0, self.w) * max(0.0, self.h)
-
-    def contains_center_of(self, other: "BBox", margin: float = 0.15) -> bool:
-        return (
-            self.x - margin * self.w <= other.center_x <= self.x + (1.0 + margin) * self.w
-            and self.y - margin * self.h <= other.center_y <= self.y + (1.0 + margin) * self.h
-        )
-
-    def clipped(self) -> "BBox":
-        x1 = float(np.clip(self.x, 0.0, 1.0))
-        y1 = float(np.clip(self.y, 0.0, 1.0))
-        x2 = float(np.clip(self.x + self.w, 0.0, 1.0))
-        y2 = float(np.clip(self.y + self.h, 0.0, 1.0))
-        return BBox(x1, y1, max(1e-6, x2 - x1), max(1e-6, y2 - y1))
-
-    def pixels(self, frame: np.ndarray, margin: float = 0.10) -> Tuple[int, int, int, int]:
-        height, width = frame.shape[:2]
-        margin_x = self.w * margin
-        margin_y = self.h * margin
-        expanded = BBox(
-            self.x - margin_x,
-            self.y - margin_y,
-            self.w + 2.0 * margin_x,
-            self.h + 2.0 * margin_y,
-        ).clipped()
-        x1 = int(expanded.x * width)
-        y1 = int(expanded.y * height)
-        x2 = max(x1 + 1, int((expanded.x + expanded.w) * width))
-        y2 = max(y1 + 1, int((expanded.y + expanded.h) * height))
-        return x1, y1, min(width, x2), min(height, y2)
 
 
 @dataclass(slots=True)
@@ -229,14 +179,6 @@ def softmax(values: Sequence[float]) -> np.ndarray:
     array = array - float(np.max(array))
     exp = np.exp(array)
     return exp / max(float(np.sum(exp)), 1e-9)
-
-
-def crop_roi(frame: np.ndarray, bbox: BBox, size: int) -> np.ndarray:
-    x1, y1, x2, y2 = bbox.pixels(frame)
-    crop = frame[y1:y2, x1:x2]
-    if crop.size == 0:
-        return np.zeros((size, size, 3), dtype=np.uint8)
-    return cv2.resize(crop, (size, size), interpolation=cv2.INTER_AREA)
 
 
 class PoseBackend(ABC):
@@ -569,7 +511,12 @@ class EventRingBuffer:
             return None
         sample = BufferedSample(
             timestamp_s=timestamp_s,
-            roi=crop_roi(frame, detection.bbox, self.config.roi_size).copy(),
+            roi=crop_person_roi(
+                frame,
+                detection.bbox,
+                self.config.roi_size,
+                self.config.roi_margin,
+            ).copy(),
             features=features,
         )
         self.samples.append(sample)
@@ -1033,7 +980,12 @@ class FallDetectionEngine:
             if elapsed >= target:
                 sample = BufferedSample(
                     timestamp_s=timestamp_s,
-                    roi=crop_roi(frame, detection.bbox, self.config.roi_size).copy(),
+                    roi=crop_person_roi(
+                        frame,
+                        detection.bbox,
+                        self.config.roi_size,
+                        self.config.roi_margin,
+                    ).copy(),
                     features=features,
                 )
                 self._submit_sample(event, sample)

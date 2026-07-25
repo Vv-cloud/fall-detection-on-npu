@@ -28,6 +28,11 @@
 - 当前训练模型为五分类 MobileNetV3-Small 单帧分类器。
 - 已存在 ONNX/NPU Provider 选择代码，但缺少真实 NPU 板端日志和编译模型。
 - 当前默认前端在没有 MediaPipe 时使用运动框伪关键点，仅适合作为工程占位方案。
+- 运行时人体 ROI 当前由 `fall_detection_mvp.py` 内部的 `BBox.pixels` 和 `crop_roi` 生成：归一化人体框按宽高各扩展 10%，裁剪到画面范围后直接缩放为正方形。
+- OmniFall 数据准备脚本目前将代表帧缩放后整帧保存，未调用运行时 ROI 规则，形成明确的训练—部署分布差异。
+- 当前运行时在多个人体候选中只选择面积最大的检测框，因此训练 ROI 转换器也应先采用“最大面积优先”的一致选择规则。
+- `fallguard/roi.py` 现已成为运行时统一 ROI 契约：`fallguard-roi-v1`、归一化 bbox、宽高各扩展 10%、画面边界裁剪、正方形缩放。
+- 将原 `BBox` 移到共享模块后，`fall_detection_mvp.py` 仍通过导入保留同名符号，现有调用方无需迁移。
 
 ## 已验证事实
 
@@ -66,6 +71,7 @@
 | 原仓库提交历史主要是大批量 `ok` 提交 | 新工作采用小步、可审查的约定式提交 |
 | 当前本地检出为 detached HEAD | 创建 `codex/competition-roadmap` 工作分支 |
 | 独立 YOLO 仓库与组长仓库存在重复方向 | 冻结独立仓库，在组长仓库中只保留后续接口规划 |
+| 会话恢复时仓库被切到同提交的重复分支 `competition-roadmap` | 保留重复分支不删除，切回规范分支 `codex/competition-roadmap` 继续 |
 
 ## 资源
 

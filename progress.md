@@ -59,6 +59,13 @@
   - 新增视频事件级评测模块，统一计算 TP、FP、FN、Precision、Recall、F1、FA/h 和 TTD。
   - 支持同一人物冷却期重复报警合并、多人 track_id 检查和 RGB/IR 分域统计。
   - 新增事件级评测单元测试和中文数据格式说明。
+  - 恢复任务上下文并确认工作树干净。
+  - 发现仓库被切到同提交的重复分支后，保留该分支并切回 `codex/competition-roadmap`。
+  - 核对运行时 ROI 与训练帧提取逻辑，确认当前训练使用整帧、部署使用扩边人体 ROI。
+  - 将人体框与 ROI 裁剪规则从单文件 MVP 抽取到 `fallguard/roi.py`。
+  - 为 ROI 规则增加版本号、默认 10% 扩边配置和边界检查。
+  - 运行时事件缓存与事件后采样改为调用同一共享裁剪函数。
+  - 新增 ROI 坐标、像素边界、图像一致性和异常参数单元测试。
 - 新增文件：
   - `NPU_test/evaluation/__init__.py`
   - `NPU_test/evaluation/event_metrics.py`
@@ -78,6 +85,7 @@
 | 基线摘要生成 | `python -m training.report_baseline` | 根据模型和 JSON 报告生成中文摘要 | 生成 `docs/08_基线指标摘要.md` | 通过 |
 | 基线摘要一致性 | `python -m training.report_baseline --check` | 检查摘要与模型、报告一致 | 输出“基线摘要检查通过” | 通过 |
 | 事件级评测单元测试 | `python -B tests/test_event_metrics.py` | 验证事件匹配、冷却去重、多人 ID 和错误输入 | 3 个测试全部通过 | 通过 |
+| ROI 单元测试 | `python -B tests/test_roi.py` | 验证共享 ROI 的扩边、像素边界、裁剪结果和异常参数 | 4 个测试全部通过 | 通过 |
 
 ## 错误日志
 
@@ -87,6 +95,7 @@
 | 2026-07-25 | 首次更新阶段状态时补丁上下文顺序不匹配 | 1 | 重新读取文件并按实际上下文应用补丁 |
 | 2026-07-25 | 在 `NPU_test` 中误用 `.\.venv_review` 路径 | 1 | 改用仓库根目录下的 `..\.venv_review\Scripts\python.exe` |
 | 2026-07-25 | 在 `NPU_test` 中暂存时使用了仓库根目录路径前缀 | 1 | 返回仓库根目录后按根目录相对路径暂存 |
+| 2026-07-25 | 首次更新 ROI 进度时使用了错误文件上下文 | 1 | 用 `rg` 定位实际表格后拆分补丁 |
 
 ## 五问恢复检查
 
