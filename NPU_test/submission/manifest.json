@@ -19,8 +19,8 @@
   "files": [
     {
       "path": "README.md",
-      "size_bytes": 8893,
-      "sha256": "539ad543bf9f65b2045923066af83d2d041ff24520e114a671a1f8ec7e277fa1"
+      "size_bytes": 8971,
+      "sha256": "91cd93fa01e1eb7586a6ca4cf218e5d065586c7d70ea96d08a445b3c83f6b2bb"
     },
     {
       "path": "docs/12_分类准确率复测规范.md",
@@ -44,8 +44,8 @@
     },
     {
       "path": "docs/17_短时序特征契约.md",
-      "size_bytes": 2358,
-      "sha256": "73126b7397a52f13fbe4bd2770e1ab67a1d11a5b7b7c6b5bee9736249ac5ba48"
+      "size_bytes": 3922,
+      "sha256": "aeffef4e78d005df9936b6c12a1e11e3ecd213b35560b04587299b1bfc859214"
     },
     {
       "path": "docs/18_OF-Syn可复现准备规范.md",
@@ -56,6 +56,11 @@
       "path": "docs/19_OmniFall人体框标注缺口与格式契约.md",
       "size_bytes": 4696,
       "sha256": "b87e9b8edccc677f7134183548f6bd920613bc753805adac7b3731638a2c10bb"
+    },
+    {
+      "path": "docs/20_真实人体前端稳定契约.md",
+      "size_bytes": 3750,
+      "sha256": "08e0f83a463cc8d2e517db7a37d50b7048e19171cbff87e3b400f0ebe7adc128"
     },
     {
       "path": "evaluation/binary_fall_accuracy.py",
@@ -78,9 +83,24 @@
       "sha256": "bcd760b23b231cd9fd3dda21cb46d437f00948f09a4ec9b42fdc4ad1ad6bf8a5"
     },
     {
+      "path": "fall_detection_mvp.py",
+      "size_bytes": 58800,
+      "sha256": "49c38f87e98bb6378f9d847a544728d9035a142e93094ec6d2dcb49e356856a1"
+    },
+    {
+      "path": "fallguard/person_frontend.py",
+      "size_bytes": 18477,
+      "sha256": "1736bf59e4caffc137e19654ee5d385346fd073a4210ef6bb431706af2e4f7d7"
+    },
+    {
       "path": "fallguard/temporal.py",
-      "size_bytes": 16138,
-      "sha256": "c9f730be46759430ae6220dcf71ef5dee893afb9742b74995bd7f81c0762b031"
+      "size_bytes": 16259,
+      "sha256": "32d72f75483ade7a52362b443bc46b662c52ce3de9c2cb8f2a771c6693342bc2"
+    },
+    {
+      "path": "fallguard/temporal_adapter.py",
+      "size_bytes": 3385,
+      "sha256": "127e21114caa9db4b40e316a096e671c9cb7d61668e1eb6b7b38e81a9203df56"
     },
     {
       "path": "submission/PhaseFall_初赛解题文档.docx",
@@ -128,6 +148,11 @@
       "sha256": "eaeeec76a1c12a5066274e042af85e0fc191ede3806755366da8eb3d45759c55"
     },
     {
+      "path": "tests/test_person_frontend.py",
+      "size_bytes": 8762,
+      "sha256": "287869b9b82086ab1661d56c2bb990a9602a94482cce8cf994eea83654b6c5c7"
+    },
+    {
       "path": "tests/test_prepare_omnifall.py",
       "size_bytes": 4041,
       "sha256": "b4e2a8904ba4d826f91baf8f9847cc826d18688aa6e18752e72ad3f8d551ddd8"
@@ -141,6 +166,11 @@
       "path": "tests/test_temporal.py",
       "size_bytes": 7786,
       "sha256": "8f74dc796ef0fc077965d92ad8454f4f42618f5697b4c361a7e1fd30dcbc9770"
+    },
+    {
+      "path": "tests/test_temporal_integration.py",
+      "size_bytes": 6890,
+      "sha256": "42c15bbe9ab4070fd3c5e69e2d299cb2b5c1438eb1bec6b875e1ce5ed95be1b1"
     },
     {
       "path": "training/omnifall_bbox_manifest.py",
