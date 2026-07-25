@@ -225,8 +225,8 @@ function addConstraints(presentation) {
     ),
   ];
   const cards = [
-    ["01", "边缘运行", "主链路必须可导出、可部署、可剖析，CPU 回退不能冒充 NPU。"],
-    ["02", "实时视频", "以连续帧、事件延迟和 1080P 稳定性验收，而非只测单张图片。"],
+    ["01", "边缘运行", "总参数≤20M；FP32≤80MB；NPU 存储≤20MB。CPU 回退不能冒充 NPU。"],
+    ["02", "实时视频", "相机输入≥1080P；赛题要求端侧推理≤100ms，团队额外验收端到端 p95。"],
     ["03", "复杂场景", "弯腰、坐下、躺床、遮挡与多人场景都要进入负样本与事件测试。"],
     ["04", "弱光扩展", "RGB 为当前主线；IR 仅作为可选模态，未采集真实数据前不宣称收益。"],
   ];
@@ -255,7 +255,7 @@ function addConstraints(presentation) {
 
 function addArchitecture(presentation) {
   const elements = [
-    ...pageChrome("端到端架构：轻量前端 + 四路证据 + 事件输出", 4),
+    ...pageChrome("目标架构：轻量前端 + 四路证据 + 事件输出", 4),
     t(
       "arch-lead",
       "数据只沿一个主链路流动；每一层都能单独测试、替换和产生验收证据。",
@@ -349,7 +349,7 @@ function addRouteChoice(presentation) {
 
 function addSignals(presentation) {
   const elements = [
-    ...pageChrome("四路证据共同回答“是否真的跌倒”", 6),
+    ...pageChrome("目标融合：四路证据共同回答“是否真的跌倒”", 6),
     t(
       "signals-lead",
       "同一人体轨迹内汇总证据；任何一路都不是绝对裁决器。",
@@ -398,7 +398,7 @@ function addSignals(presentation) {
 
 function addTemporal(presentation) {
   const elements = [
-    ...pageChrome("固定内存时序：从候选帧到可报警事件", 7),
+    ...pageChrome("目标时序：从候选帧到可报警事件", 7),
     t(
       "temporal-lead",
       "每个轨迹只保存短窗口特征，不缓存完整视频；延迟和内存均可界定。",
@@ -451,7 +451,7 @@ function addRgbIr(presentation) {
     ...pageChrome("RGB 是当前主线，IR 是有条件的增强项", 8),
     t(
       "rgbir-lead",
-      "架构允许双模态，但评审材料只报告已验证的 RGB 结果。",
+      "架构允许双模态；当前仅展示历史 RGB 单帧基线与工程验证，尚无真实 RGB 事件级结论。",
       42,
       158,
       1050,
@@ -563,13 +563,24 @@ function addMetrics(presentation) {
       24,
       { bold: true },
     ),
+    box("metric-real-banner", 42, 576, 1196, 62, COLORS.amberLight, true, COLORS.amber),
+    t(
+      "metric-real-text",
+      "真实外部 Le2i 压力集（130 视频，任一帧 argmax=falling）：Accuracy 68.46% · F1 76.30% · Recall 66.67%（仅三帧摘要）",
+      65,
+      594,
+      1150,
+      30,
+      17,
+      { color: COLORS.amber, bold: true },
+    ),
   ], "historic-metrics");
   slide.charts.add("bar", {
-    position: { left: 42, top: 268, width: 555, height: 355 },
+    position: { left: 42, top: 268, width: 555, height: 292 },
     categories: ["standing", "bending", "sitting", "lying", "falling"],
     series: [{
       name: "F1",
-      values: [0.764, 0.179, 0.603, 0.708, 0.641],
+      values: [0.71429, 0.17857, 0.62207, 0.73927, 0.64085],
       fill: COLORS.blue,
     }],
     hasLegend: false,
@@ -765,6 +776,26 @@ async function main() {
   addEvidence(presentation);
   addNpu(presentation);
   addClose(presentation);
+
+  const speakerNotes = [
+    "[Sources]\n- 比赛原文：校企协同数字技术大赛方案--华为专项赛道 (1).docx\n- docs/14_初赛解题文档.md\n[/Sources]",
+    "[Sources]\n- docs/14_初赛解题文档.md，第 2、4、7 节\n[/Sources]",
+    "[Sources]\n- 比赛原文：校企协同数字技术大赛方案--华为专项赛道 (1).docx\n- docs/14_初赛解题文档.md，第 1.2 节\n[/Sources]",
+    "[Sources]\n- docs/14_初赛解题文档.md，第 3、4 节（目标架构）\n[/Sources]",
+    "[Sources]\n- docs/14_初赛解题文档.md，第 2 节\n- models/fall_mobilenetv3_small_v1/export_report.json\n[/Sources]",
+    "[Sources]\n- docs/14_初赛解题文档.md，第 4.2 节（目标融合）\n[/Sources]",
+    "[Sources]\n- docs/14_初赛解题文档.md，第 4.3、4.4 节（目标时序）\n[/Sources]",
+    "[Sources]\n- docs/14_初赛解题文档.md，第 5 节\n[/Sources]",
+    "[Sources]\n- README.md\n- docs/14_初赛解题文档.md，第 6.1 节\n[/Sources]",
+    "[Sources]\n- models/fall_mobilenetv3_small_v1/test_report.json\n- models/fall_mobilenetv3_small_v1/export_report.json\n- evidence/accuracy/le2i_video_level.json\n- https://huggingface.co/datasets/seanphan/le2i-sentinel-frames\n[/Sources]",
+    "[Sources]\n- docs/09_事件级评测规范.md\n- docs/12_分类准确率复测规范.md\n- docs/13_NPU严格验收规范.md\n[/Sources]",
+    "[Sources]\n- docs/13_NPU严格验收规范.md\n- evaluation/npu_evidence_template.json\n[/Sources]",
+    "[Sources]\n- docs/14_初赛解题文档.md，第 9 节\n[/Sources]",
+  ];
+  presentation.slides.items.forEach((slide, index) => {
+    slide.speakerNotes.textFrame.setText(speakerNotes[index]);
+    slide.speakerNotes.setVisible(true);
+  });
 
   const pptx = await PresentationFile.exportPptx(presentation);
   await pptx.save(outputPath);

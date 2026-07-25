@@ -145,6 +145,16 @@ python -m evaluation.classifier_accuracy `
   --output runs/accuracy/full_frame_fp32.json
 ```
 
+当前还使用 Le2i 三帧摘要公开集完成了一次独立的真实外部视频级压力测试。该集合只有视频级 `has_fall`，因此不报告逐帧准确率。固定阈值 0.5 规则得到 Accuracy 63.08%、F1 71.08%、Recall 59.60%；“任一帧 argmax 为 `falling`”规则得到 Accuracy 68.46%、F1 76.30%、Recall 66.67%。这组结果不与 OF-Syn 五分类历史基线合并：
+
+```powershell
+python -m evaluation.binary_fall_accuracy `
+  --data-root data/le2i_sentinel_frames `
+  --model models/fall_mobilenetv3_small_v1/fall_classifier_fp32.onnx `
+  --threshold 0.5 `
+  --output evidence/accuracy/le2i_video_level.json
+```
+
 ## 6. 项目文档
 
 批量视频评测可先运行：
@@ -174,6 +184,7 @@ python -m evaluation.run_dataset `
 - [NPU 严格验收规范](docs/13_NPU严格验收规范.md)
 - [初赛解题文档定稿](docs/14_初赛解题文档.md)
 - [初赛答辩 PPT 内容](docs/15_初赛PPT内容.md)
+- [外部真实数据压力测试](docs/16_外部真实数据压力测试.md)
 - [训练说明](training/README.md)
 
 初赛交付物位于 `submission/`。解题文档可使用内置文档运行时重新生成：
