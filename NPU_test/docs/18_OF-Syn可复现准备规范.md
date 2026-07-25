@@ -85,6 +85,7 @@ python -m evaluation.classifier_accuracy `
   --manifest data/omnifall/test_manifest.csv `
   --model models/fall_mobilenetv3_small_v1/fall_classifier_fp32.onnx `
   --dataset-kind full-frame `
+  --preparation-report data/omnifall/preparation_report.json `
   --source-report models/fall_mobilenetv3_small_v1/test_report.json `
   --output evidence/accuracy/ofsyn_full_frame_fp32.json
 ```

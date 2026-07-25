@@ -14,7 +14,12 @@ PROJECT_ROOT = Path(__file__).resolve().parents[1]
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
-from evaluation.classifier_accuracy import confusion_metrics, evaluate_classifier
+from evaluation.classifier_accuracy import (
+    confusion_metrics,
+    evaluate_classifier,
+    sha256_file,
+    verify_preparation_report,
+)
 
 
 MODEL_PATH = (
@@ -73,6 +78,32 @@ class ClassifierAccuracyTests(unittest.TestCase):
                 ),
                 encoding="utf-8",
             )
+            preparation_report = root / "preparation_report.json"
+            preparation_report.write_text(
+                json.dumps(
+                    {
+                        "schema_version": "phasefall-omnifall-preparation-v1",
+                        "dataset": {
+                            "archive": {
+                                "path": "sample.tar",
+                                "size_bytes": 1024,
+                                "sha256": "b" * 64,
+                            },
+                            "metadata": [],
+                        },
+                        "splits": {
+                            "test": {
+                                "manifest": manifest.name,
+                                "manifest_sha256": sha256_file(manifest),
+                                "selected_segments": 1,
+                                "written_samples": 1,
+                                "failures": 0,
+                            }
+                        },
+                    }
+                ),
+                encoding="utf-8",
+            )
 
             report = evaluate_classifier(
                 root,
@@ -80,6 +111,7 @@ class ClassifierAccuracyTests(unittest.TestCase):
                 MODEL_PATH,
                 dataset_kind="other",
                 source_report=source_report,
+                preparation_report=preparation_report,
             )
 
             self.assertEqual(report["dataset"]["evaluated_samples"], 1)
@@ -88,6 +120,44 @@ class ClassifierAccuracyTests(unittest.TestCase):
             self.assertTrue(
                 report["source_report_comparison"]["sample_count_matches"]
             )
+            self.assertTrue(report["dataset_preparation"]["manifest_verified"])
+            self.assertEqual(report["dataset_preparation"]["split"], "test")
+
+    def test_准备报告与当前清单哈希不一致时拒绝复测(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="fallguard-preparation-") as temporary:
+            root = Path(temporary)
+            manifest = root / "test_manifest.csv"
+            manifest.write_text("image,class_index\ntest/a.jpg,0\n", encoding="utf-8")
+            preparation_report = root / "preparation_report.json"
+            preparation_report.write_text(
+                json.dumps(
+                    {
+                        "schema_version": "phasefall-omnifall-preparation-v1",
+                        "dataset": {
+                            "archive": {"sha256": "c" * 64},
+                            "metadata": [],
+                        },
+                        "splits": {
+                            "test": {
+                                "manifest": manifest.name,
+                                "manifest_sha256": "d" * 64,
+                                "selected_segments": 1,
+                                "written_samples": 1,
+                                "failures": 0,
+                            }
+                        },
+                    }
+                ),
+                encoding="utf-8",
+            )
+
+            with self.assertRaisesRegex(ValueError, "manifest SHA-256"):
+                verify_preparation_report(
+                    preparation_report,
+                    manifest,
+                    sha256_file(manifest),
+                    1,
+                )
 
 
 if __name__ == "__main__":

@@ -28,6 +28,16 @@ def sha256_file(path: Path) -> str:
     return digest.hexdigest()
 
 
+def portable_path(path: Path) -> str:
+    """尽量记录相对当前工作目录的路径，避免证据绑定个人电脑。"""
+
+    resolved = path.resolve()
+    try:
+        return resolved.relative_to(Path.cwd().resolve()).as_posix()
+    except ValueError:
+        return str(resolved)
+
+
 def percentile(values: Sequence[float], percentage: float) -> float | None:
     if not values:
         return None
@@ -115,7 +125,7 @@ def _source_report_comparison(
         else None
     )
     return {
-        "path": str(source_report.resolve()),
+        "path": portable_path(source_report),
         "sha256": sha256_file(source_report),
         "reported_accuracy": expected_accuracy,
         "reported_samples": expected_samples,
@@ -130,6 +140,71 @@ def _source_report_comparison(
     }
 
 
+def verify_preparation_report(
+    preparation_report: Path,
+    manifest_path: Path,
+    manifest_sha256: str,
+    manifest_samples: int,
+) -> dict[str, Any]:
+    """核对数据准备报告，防止正式复测误用被替换或不完整的清单。"""
+
+    preparation_report = preparation_report.resolve()
+    manifest_path = manifest_path.resolve()
+    if not preparation_report.is_file():
+        raise FileNotFoundError(f"找不到数据准备报告：{preparation_report}")
+    payload = json.loads(preparation_report.read_text(encoding="utf-8"))
+    if payload.get("schema_version") != "phasefall-omnifall-preparation-v1":
+        raise ValueError("数据准备报告 schema_version 不受支持")
+    splits = payload.get("splits")
+    if not isinstance(splits, dict):
+        raise ValueError("数据准备报告缺少 splits")
+    matches = [
+        (split, summary)
+        for split, summary in splits.items()
+        if isinstance(summary, dict)
+        and Path(str(summary.get("manifest", ""))).name == manifest_path.name
+    ]
+    if len(matches) != 1:
+        raise ValueError(
+            f"数据准备报告无法唯一匹配清单 {manifest_path.name}，匹配数为 {len(matches)}"
+        )
+    split, summary = matches[0]
+    expected_hash = summary.get("manifest_sha256")
+    if expected_hash != manifest_sha256:
+        raise ValueError(
+            f"{split} manifest SHA-256 与数据准备报告不一致："
+            f"实际 {manifest_sha256}，报告 {expected_hash}"
+        )
+    failures = summary.get("failures")
+    selected = summary.get("selected_segments")
+    written = summary.get("written_samples")
+    if failures != 0:
+        raise ValueError(f"{split} 数据准备报告存在 {failures} 个抽帧失败")
+    if selected != written or written != manifest_samples:
+        raise ValueError(
+            f"{split} 样本数不完整：selected={selected}，"
+            f"written={written}，manifest={manifest_samples}"
+        )
+    dataset = payload.get("dataset")
+    archive = dataset.get("archive") if isinstance(dataset, dict) else None
+    archive_hash = archive.get("sha256") if isinstance(archive, dict) else None
+    if (
+        not isinstance(archive_hash, str)
+        or len(archive_hash) != 64
+        or any(character not in "0123456789abcdef" for character in archive_hash.lower())
+    ):
+        raise ValueError("数据准备报告缺少有效的 archive SHA-256")
+    return {
+        "path": portable_path(preparation_report),
+        "sha256": sha256_file(preparation_report),
+        "schema_version": payload["schema_version"],
+        "split": split,
+        "manifest_verified": True,
+        "archive": archive,
+        "metadata": dataset.get("metadata") if isinstance(dataset, dict) else None,
+    }
+
+
 def evaluate_classifier(
     data_root: Path,
     manifest_path: Path,
@@ -138,6 +213,7 @@ def evaluate_classifier(
     dataset_kind: str,
     limit: int | None = None,
     source_report: Path | None = None,
+    preparation_report: Path | None = None,
 ) -> dict[str, Any]:
     data_root = data_root.resolve()
     manifest_path = manifest_path.resolve()
@@ -148,6 +224,17 @@ def evaluate_classifier(
         raise ValueError("limit 必须大于 0")
 
     rows = _load_rows(manifest_path)
+    manifest_hash = sha256_file(manifest_path)
+    preparation_evidence = (
+        verify_preparation_report(
+            preparation_report,
+            manifest_path,
+            manifest_hash,
+            len(rows),
+        )
+        if preparation_report is not None
+        else None
+    )
     selected_rows = rows[:limit] if limit is not None else rows
     image_records: list[tuple[Path, int, str]] = []
     for row in selected_rows:
@@ -202,15 +289,15 @@ def evaluate_classifier(
             "platform": platform.platform(),
         },
         "model": {
-            "path": str(model_path),
+            "path": portable_path(model_path),
             "size_bytes": model_path.stat().st_size,
             "sha256": sha256_file(model_path),
             "classes": list(REVIEW_CLASSES),
         },
         "dataset": {
-            "root": str(data_root),
-            "manifest": str(manifest_path),
-            "manifest_sha256": sha256_file(manifest_path),
+            "root": portable_path(data_root),
+            "manifest": portable_path(manifest_path),
+            "manifest_sha256": manifest_hash,
             "manifest_samples": len(rows),
             "evaluated_samples": len(image_records),
             "limited": limit is not None,
@@ -226,6 +313,8 @@ def evaluate_classifier(
         "elapsed_seconds": round(time.perf_counter() - started, 3),
         "misclassified_preview": misclassified,
     }
+    if preparation_evidence is not None:
+        report["dataset_preparation"] = preparation_evidence
     comparison = _source_report_comparison(
         source_report.resolve() if source_report else None,
         float(metrics["accuracy"]),
@@ -249,6 +338,11 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("--limit", type=int, help="仅用于流水线调试，不得作为正式准确率")
     parser.add_argument("--source-report", type=Path, help="可选：与历史报告对照")
+    parser.add_argument(
+        "--preparation-report",
+        type=Path,
+        help="正式 OmniFall 复测必须提供，用于核对 manifest 和 archive 哈希",
+    )
     parser.add_argument("--output", type=Path, required=True)
     return parser
 
@@ -262,6 +356,7 @@ def main() -> None:
         dataset_kind=args.dataset_kind,
         limit=args.limit,
         source_report=args.source_report,
+        preparation_report=args.preparation_report,
     )
     output_path = args.output.resolve()
     output_path.parent.mkdir(parents=True, exist_ok=True)
