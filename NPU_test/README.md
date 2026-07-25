@@ -106,6 +106,14 @@ python training/benchmark_npu.py --provider <目标平台>
 
 详细命令见[NPU 多平台测试](NPU多平台测试.md)。仓库当前没有可证明满足赛题要求的目标板卡日志，因此 NPU 峰值存储和端到端时延仍标记为待验证。
 
+基准脚本即使因无 NPU Provider 而失败，也会写出 `status=blocked` 的 JSON。最终硬指标使用 `evaluation/npu_evidence_template.json` 收集，并由以下命令审计：
+
+```powershell
+python -m evaluation.npu_acceptance `
+  --evidence runs/npu/evidence.json `
+  --output runs/npu/acceptance.json
+```
+
 ## 5. 验证工程基线
 
 ```powershell
@@ -163,6 +171,7 @@ python -m evaluation.run_dataset `
 - [训练与部署 ROI 对齐规范](docs/10_ROI数据对齐规范.md)
 - [批量视频预测规范](docs/11_批量视频预测规范.md)
 - [分类准确率复测规范](docs/12_分类准确率复测规范.md)
+- [NPU 严格验收规范](docs/13_NPU严格验收规范.md)
 - [训练说明](training/README.md)
 
 ## 7. 协作要求

@@ -1,11 +1,13 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import sys
 import time
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 import onnxruntime as ort
@@ -17,23 +19,49 @@ if str(PROJECT_ROOT) not in sys.path:
 from fall_detection_mvp import npu_provider_options, select_npu_provider
 
 
+def sha256_file(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as handle:
+        for chunk in iter(lambda: handle.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def write_report(path: Path, report: dict[str, Any]) -> None:
+    path = path.resolve()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(
+        json.dumps(report, ensure_ascii=False, indent=2) + "\n",
+        encoding="utf-8",
+    )
+
+
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(description="Benchmark FallGuard on an ONNX Runtime NPU provider")
+    parser = argparse.ArgumentParser(description="在 ONNX Runtime NPU Provider 上执行严格基准")
     parser.add_argument(
-        "--model", type=Path, default=Path("models/fall_mobilenetv3_small_v1/fall_classifier_fp32.onnx")
+        "--model",
+        type=Path,
+        default=Path("models/fall_mobilenetv3_small_v1/fall_classifier_fp32.onnx"),
+        help="待测 ONNX 模型",
     )
     parser.add_argument("--cache-dir", type=Path, default=Path("models/npu_cache"))
     parser.add_argument(
         "--provider",
         default=os.getenv("FALL_NPU_PROVIDER", "auto"),
-        help="auto, amd, intel, ascend, qualcomm, or an exact ORT provider name",
+        help="auto、amd、intel、ascend、qualcomm 或完整 Provider 名称",
     )
     parser.add_argument(
         "--provider-options",
         default=os.getenv("FALL_NPU_PROVIDER_OPTIONS", ""),
-        help="JSON object merged into the selected provider options",
+        help="合并到 Provider 参数的 JSON 对象",
     )
-    parser.add_argument("--allow-cpu-fallback", action="store_true")
+    parser.add_argument(
+        "--allow-cpu-fallback",
+        action="store_true",
+        help="仅用于诊断；使用后报告不能通过竞赛 NPU 验收",
+    )
+    parser.add_argument("--device-name", default=os.getenv("FALL_NPU_DEVICE_NAME", ""))
+    parser.add_argument("--sdk-version", default=os.getenv("FALL_NPU_SDK_VERSION", ""))
     parser.add_argument("--warmup", type=int, default=20)
     parser.add_argument("--runs", type=int, default=200)
     parser.add_argument("--output", type=Path, default=Path("models/npu_benchmark.json"))
@@ -42,72 +70,114 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main() -> None:
     args = build_parser().parse_args()
-    providers = ort.get_available_providers()
-    selected_provider = select_npu_provider(providers, args.provider)
     model_path = args.model.resolve()
     if not model_path.is_file():
-        raise FileNotFoundError(f"Model not found: {model_path}")
-    cache_dir = args.cache_dir.resolve()
-    cache_dir.mkdir(parents=True, exist_ok=True)
-    is_int8 = "int8" in model_path.stem.lower()
-    options = npu_provider_options(selected_provider, model_path)
-    if selected_provider == "VitisAIExecutionProvider":
-        options["cache_dir"] = str(cache_dir)
-        os.environ.setdefault("XLNX_ONNX_EP_REPORT_FILE", "vitisai_ep_report.json")
-    if args.provider_options:
-        overrides = json.loads(args.provider_options)
-        if not isinstance(overrides, dict):
-            raise ValueError("--provider-options must be a JSON object")
-        options.update({str(key): str(value) for key, value in overrides.items()})
-    session_options = ort.SessionOptions()
-    session_options.log_severity_level = 1
-    selected_providers = [selected_provider]
-    selected_options = [options]
-    if args.allow_cpu_fallback:
-        selected_providers.append("CPUExecutionProvider")
-        selected_options.append({})
-    else:
-        session_options.add_session_config_entry("session.disable_cpu_ep_fallback", "1")
-    compile_started = time.perf_counter()
-    session = ort.InferenceSession(
-        str(model_path),
-        sess_options=session_options,
-        providers=selected_providers,
-        provider_options=selected_options,
-    )
-    compile_seconds = time.perf_counter() - compile_started
-    input_meta = session.get_inputs()[0]
-    shape = [1 if not isinstance(value, int) else value for value in input_meta.shape]
-    tensor = np.random.default_rng(42).normal(0.0, 1.0, size=shape).astype(np.float32)
-    for _ in range(args.warmup):
-        session.run(None, {input_meta.name: tensor})
-    latencies = []
-    for _ in range(args.runs):
-        started = time.perf_counter()
-        session.run(None, {input_meta.name: tensor})
-        latencies.append((time.perf_counter() - started) * 1000.0)
-    report = {
-        "model": str(model_path),
-        "selected_provider": selected_provider,
-        "precision": "int8" if is_int8 else "provider-managed-from-fp32",
+        raise FileNotFoundError(f"找不到模型：{model_path}")
+    if args.warmup < 0 or args.runs <= 0:
+        raise ValueError("warmup 不能小于 0，runs 必须大于 0")
+
+    providers = ort.get_available_providers()
+    base_report: dict[str, Any] = {
+        "schema_version": "fallguard-npu-benchmark-v1",
+        "status": "initializing",
+        "device_name": args.device_name or None,
+        "sdk_version": args.sdk_version or None,
+        "requested_provider": args.provider,
         "cpu_fallback_allowed": args.allow_cpu_fallback,
         "available_providers": providers,
-        "providers": session.get_providers(),
-        "provider_options": session.get_provider_options(),
-        "input_shape": shape,
-        "compile_seconds": round(compile_seconds, 3),
-        "runs": args.runs,
-        "latency_ms": {
-            "mean": round(float(np.mean(latencies)), 3),
-            "p50": round(float(np.percentile(latencies, 50)), 3),
-            "p95": round(float(np.percentile(latencies, 95)), 3),
-            "p99": round(float(np.percentile(latencies, 99)), 3),
+        "model": {
+            "path": str(model_path),
+            "size_bytes": model_path.stat().st_size,
+            "sha256": sha256_file(model_path),
         },
     }
-    args.output.resolve().write_text(
-        json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8"
-    )
-    print(json.dumps(report, ensure_ascii=False, indent=2))
+
+    try:
+        selected_provider = select_npu_provider(providers, args.provider)
+        cache_dir = args.cache_dir.resolve()
+        cache_dir.mkdir(parents=True, exist_ok=True)
+        is_int8 = "int8" in model_path.stem.lower()
+        options = npu_provider_options(selected_provider, model_path)
+        if selected_provider == "VitisAIExecutionProvider":
+            options["cache_dir"] = str(cache_dir)
+            os.environ.setdefault("XLNX_ONNX_EP_REPORT_FILE", "vitisai_ep_report.json")
+        if args.provider_options:
+            overrides = json.loads(args.provider_options)
+            if not isinstance(overrides, dict):
+                raise ValueError("--provider-options 必须是 JSON 对象")
+            options.update({str(key): str(value) for key, value in overrides.items()})
+
+        session_options = ort.SessionOptions()
+        session_options.log_severity_level = 1
+        selected_providers = [selected_provider]
+        selected_options = [options]
+        if args.allow_cpu_fallback:
+            selected_providers.append("CPUExecutionProvider")
+            selected_options.append({})
+        else:
+            session_options.add_session_config_entry(
+                "session.disable_cpu_ep_fallback",
+                "1",
+            )
+
+        compile_started = time.perf_counter()
+        session = ort.InferenceSession(
+            str(model_path),
+            sess_options=session_options,
+            providers=selected_providers,
+            provider_options=selected_options,
+        )
+        compile_seconds = time.perf_counter() - compile_started
+        actual_providers = session.get_providers()
+        if not args.allow_cpu_fallback and "CPUExecutionProvider" in actual_providers:
+            raise RuntimeError("严格模式会话仍包含 CPUExecutionProvider")
+        if not actual_providers or actual_providers[0] != selected_provider:
+            raise RuntimeError(
+                f"实际首选 Provider 为 {actual_providers}，并非 {selected_provider}"
+            )
+
+        input_meta = session.get_inputs()[0]
+        shape = [1 if not isinstance(value, int) else value for value in input_meta.shape]
+        tensor = np.random.default_rng(42).normal(0.0, 1.0, size=shape).astype(np.float32)
+        for _ in range(args.warmup):
+            session.run(None, {input_meta.name: tensor})
+        latencies = []
+        for _ in range(args.runs):
+            started = time.perf_counter()
+            session.run(None, {input_meta.name: tensor})
+            latencies.append((time.perf_counter() - started) * 1000.0)
+
+        report = {
+            **base_report,
+            "status": "completed",
+            "selected_provider": selected_provider,
+            "precision": "int8" if is_int8 else "provider-managed-from-fp32",
+            "session_providers": actual_providers,
+            "provider_options": session.get_provider_options(),
+            "input_shape": shape,
+            "compile_seconds": round(compile_seconds, 3),
+            "warmup": args.warmup,
+            "runs": args.runs,
+            "latency_ms": {
+                "scope": "单张随机张量的模型推理，不是视频端到端时延",
+                "mean": round(float(np.mean(latencies)), 3),
+                "p50": round(float(np.percentile(latencies, 50)), 3),
+                "p95": round(float(np.percentile(latencies, 95)), 3),
+                "p99": round(float(np.percentile(latencies, 99)), 3),
+            },
+        }
+        write_report(args.output, report)
+        print(json.dumps(report, ensure_ascii=False, indent=2))
+    except Exception as exc:
+        blocked_report = {
+            **base_report,
+            "status": "blocked",
+            "error_type": type(exc).__name__,
+            "error": str(exc),
+        }
+        write_report(args.output, blocked_report)
+        print(json.dumps(blocked_report, ensure_ascii=False, indent=2))
+        raise SystemExit(2) from None
 
 
 if __name__ == "__main__":

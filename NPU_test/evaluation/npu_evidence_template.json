@@ -1,0 +1,29 @@
+{
+  "target": {
+    "device_name": null,
+    "chip": null,
+    "sdk_version": null
+  },
+  "execution": {
+    "selected_provider": null,
+    "cpu_fallback_allowed": false,
+    "session_providers": []
+  },
+  "model": {
+    "parameters": 1522981,
+    "fp32_size_bytes": 6101539,
+    "deployed_artifact_size_bytes": null,
+    "source_model_sha256": "73ad72b48d73a464c0edd97cab45dc4a1ddda4a2fb735d7a49cc179a98eb5f8a",
+    "deployed_artifact_sha256": null
+  },
+  "performance": {
+    "input_resolution": "1920x1080",
+    "end_to_end_p95_ms": null,
+    "npu_peak_memory_mb": null,
+    "vendor_profiler_log": null
+  },
+  "accuracy": {
+    "classifier_report": null,
+    "event_report": null
+  }
+}

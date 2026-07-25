@@ -77,6 +77,8 @@
   - 新增批量预测集成测试：合成视频评测得到 TP=1、FP=0，并验证重复 `video_id` 会被拒绝。
   - 新增五分类 ONNX 准确率复测工具，强制标记整帧、ROI 或其他数据口径，并记录模型与清单 SHA256。
   - 新增复测工具单元/集成测试，验证混淆矩阵指标和真实 ONNX 报告生成。
+  - 新增 NPU 严格基准阻塞报告和最终证据审计器，覆盖 Provider、CPU 回退、模型体积、部署产物、端到端时延、NPU 内存和准确率证据。
+  - 启动官方 OF-Syn 数据下载；元数据已就绪，视频归档正在后台获取。
 - 新增文件：
   - `NPU_test/evaluation/__init__.py`
   - `NPU_test/evaluation/event_metrics.py`
@@ -100,6 +102,8 @@
 | ROI 数据转换测试 | `python -B tests/test_prepare_roi_dataset.py` | 验证最大框选择、输出 manifest、缺失框和越界框保护 | 3 个测试全部通过 | 通过 |
 | 批量视频预测测试 | `python -B tests/test_run_dataset.py` | 验证清单驱动推理、结果聚合和事件评测衔接 | 2 个测试全部通过；合成集 TP=1、FP=0 | 通过 |
 | 分类准确率工具测试 | `python -B tests/test_classifier_accuracy.py` | 验证指标计算、真实 ONNX 加载、哈希和历史报告对照 | 2 个测试全部通过 | 通过 |
+| NPU 证据审计测试 | `python -B tests/test_npu_acceptance.py` | 验证完整证据、CPU 回退、硬指标超限和缺失证据 | 3 个测试全部通过 | 通过 |
+| NPU 不可用探测 | `python training/benchmark_npu.py --provider DefinitelyUnavailableExecutionProvider ...` | 无 NPU 时非零退出并保存阻塞证据 | 返回 2；报告记录 Azure/CPU，无 NPU | 通过 |
 
 ## 错误日志
 
@@ -110,6 +114,7 @@
 | 2026-07-25 | 在 `NPU_test` 中误用 `.\.venv_review` 路径 | 1 | 改用仓库根目录下的 `..\.venv_review\Scripts\python.exe` |
 | 2026-07-25 | 在 `NPU_test` 中暂存时使用了仓库根目录路径前缀 | 1 | 返回仓库根目录后按根目录相对路径暂存 |
 | 2026-07-25 | 首次更新 ROI 进度时使用了错误文件上下文 | 1 | 用 `rg` 定位实际表格后拆分补丁 |
+| 2026-07-25 | 准确率数据准备环境缺少 `huggingface_hub` | 1 | 安装训练数据准备依赖后重试；未把失败下载记为复测 |
 
 ## 五问恢复检查
 

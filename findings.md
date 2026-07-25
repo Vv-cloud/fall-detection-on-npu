@@ -97,3 +97,11 @@
 - 批量预测集成测试使用 18 秒合成跌倒视频得到 1 个 TP、0 个 FP。该结果只证明批量链路与评测契约可用，不代表真实数据准确率。
 - `evaluation/classifier_accuracy.py` 已把模型哈希、测试清单哈希、数据口径、混淆矩阵、逐类指标和本机 CPU 推理时延统一写入复测报告。
 - 准确率工具的真实 ONNX 流水线测试已通过，但输入是单张合成灰度图片，仅证明模型加载和报告生成，不应引用为模型准确率。
+- 本机未找到 `D:\learning\NPU_test`、仓库 `NPU_test/data` 或其他已知 OmniFall 数据副本；D 盘剩余约 59.27 GiB。
+- OmniFall 官方 Hugging Face 仓库当前总量约 9.76 GB，OF-Syn 视频自动下载说明约 9.1 GB；磁盘容量足以获取，但下载和抽帧仍是长耗时步骤。
+- 复测虚拟环境缺少 `huggingface_hub`，首次元数据下载在导入阶段失败；需先安装训练数据准备依赖。
+- 已将 `huggingface-hub` 安装到隔离复测环境，官方标签和随机 train/val/test 划分均已成功下载。
+- OF-Syn 9.72 GB 归档已开始下载；数据脚本将在下载后自动按历史配置抽取 800/160/160 每类上限的 train/val/test 代表帧。
+- 当前 ONNX Runtime 仅提供 `AzureExecutionProvider` 和 `CPUExecutionProvider`，不存在可用于验收的 NPU Provider。
+- 严格 NPU 基准现会在 Provider 不可用时返回状态码 2，同时保存 `status=blocked`、可用 Provider、模型哈希和错误原因。
+- NPU 最终验收器将 CPU 回退、会话含 CPU 或硬指标超限判为 `FAIL`，将未提供板卡、部署产物、端到端时延、NPU 内存或准确率报告判为 `BLOCKED`。
