@@ -1,79 +1,125 @@
-# FallGuard Edge
+# FallGuard Edge：端侧跌倒检测工程基线
 
-FallGuard Edge is a local video-analysis workbench for the CPU-NPU cascade fall-detection design in this repository. It accepts a video upload, runs low-cost CPU screening, reviews candidate windows, renders an annotated result video, and presents event-level evidence in the browser.
+FallGuard Edge 是本仓库面向华为专项赛道构建的本地视频分析工程。系统接收视频文件，使用低成本 CPU 筛查候选事件，再调用启发式或 ONNX 模型复核候选窗口，最后生成标注视频、事件 JSON 和证据帧。
 
-## Run
+当前仓库已经形成可运行的工程基线，但尚不能视为最终竞赛模型：
+
+- 已实现：视频处理、事件缓存、状态机、Web 任务队列、结果视频和事件证据。
+- 初步验证：MobileNetV3-Small 五分类模型、FP32 ONNX 导出、CPU 参考推理。
+- 待验证：真实红外效果、视频事件级指标、目标 NPU 峰值存储和端到端时延。
+
+竞赛技术路线和现有实现的对应关系见[竞赛路线与实现对照](docs/07_竞赛路线与实现对照.md)。
+
+## 1. 安装与运行
+
+在 `NPU_test` 目录执行：
 
 ```powershell
 python -m pip install -r requirements.txt
 python app.py
 ```
 
-Open `http://127.0.0.1:8000`.
+浏览器访问 `http://127.0.0.1:8000`。
 
-The current environment already contains the required FastAPI, Uvicorn, OpenCV, NumPy, and multipart packages. `app.py` also supports direct Uvicorn startup:
+也可以直接使用 Uvicorn：
 
 ```powershell
 python -m uvicorn app:app --host 127.0.0.1 --port 8000
 ```
 
-## Detector modes
+## 2. 检测模式
 
-- Default: motion-box CPU fallback plus heuristic candidate review. This makes the entire application runnable without model files, but it is not the competition accuracy target.
-- CPU landmarks: install MediaPipe and set `FALL_POSE_BACKEND=mediapipe`.
-- ONNX review model: set `FALL_ONNX_MODEL` to a five-class ONNX model. Output order must be `standing, bending, sitting, lying, falling`.
-- Portable NPU: install the target machine's ONNX Runtime execution provider, set `FALL_REVIEW_DEVICE=npu`, and select `FALL_NPU_PROVIDER=amd`, `intel`, `ascend`, or `qualcomm`.
+- 默认模式：使用 CPU 运动框和启发式复核，不依赖模型文件。该模式用于验证完整工程流程，不代表竞赛精度。
+- MediaPipe 模式：安装 MediaPipe，并设置 `FALL_POSE_BACKEND=mediapipe`。
+- ONNX 复核模式：设置 `FALL_ONNX_MODEL` 指向五分类 ONNX 模型。输出顺序必须为 `standing, bending, sitting, lying, falling`。
+- NPU 模式：安装目标平台的 ONNX Runtime Execution Provider，设置 `FALL_REVIEW_DEVICE=npu`，再选择对应 Provider。
 
-Environment variables:
+环境变量：
 
-| Variable | Default | Purpose |
-| --- | --- | --- |
-| `FALL_RUNTIME_DIR` | `runtime` | Uploaded videos and job results |
-| `FALL_MAX_UPLOAD_MB` | `500` | Maximum upload size |
-| `FALL_WORKERS` | `2` | Concurrent analysis jobs |
-| `FALL_POSE_BACKEND` | `auto` | `auto`, `mediapipe`, or `motion` |
-| `FALL_ONNX_MODEL` | unset | Optional five-class ONNX model path |
-| `FALL_REVIEW_DEVICE` | `auto` | `auto`, `npu`, or CPU reference fallback |
-| `FALL_NPU_PROVIDER` | `auto` | NPU alias or exact ONNX Runtime provider name |
-| `FALL_NPU_PROVIDER_OPTIONS` | unset | Provider-specific options as a JSON object |
-| `FALL_NPU_STRICT` | `0` | Set to `1` to disable CPU execution fallback |
-| `FALL_NPU_CACHE` | model-side cache | AMD Vitis AI compiled-model cache |
-| `FALL_OPENVINO_DEVICE` | `NPU` | Intel OpenVINO target device |
-| `FALL_CANN_DEVICE_ID` | `0` | Huawei Ascend device index |
-| `FALL_QNN_BACKEND` | platform default | Qualcomm QNN HTP backend library |
+| 变量 | 默认值 | 说明 |
+|---|---|---|
+| `FALL_RUNTIME_DIR` | `runtime` | 上传视频和任务结果目录 |
+| `FALL_MAX_UPLOAD_MB` | `500` | 最大上传文件大小 |
+| `FALL_WORKERS` | `2` | 并发分析任务数 |
+| `FALL_POSE_BACKEND` | `auto` | `auto`、`mediapipe` 或 `motion` |
+| `FALL_ONNX_MODEL` | 未设置 | 五分类 ONNX 模型路径 |
+| `FALL_REVIEW_DEVICE` | `auto` | `auto`、`npu`、`cpu` 或 `opencv` |
+| `FALL_NPU_PROVIDER` | `auto` | NPU 别名或完整 Provider 名称 |
+| `FALL_NPU_PROVIDER_OPTIONS` | 未设置 | Provider 参数 JSON |
+| `FALL_NPU_STRICT` | `0` | 设为 `1` 时禁止 CPU 回退 |
+| `FALL_NPU_CACHE` | 模型旁缓存目录 | AMD Vitis AI 编译缓存 |
+| `FALL_OPENVINO_DEVICE` | `NPU` | Intel OpenVINO 目标设备 |
+| `FALL_CANN_DEVICE_ID` | `0` | Huawei Ascend 设备编号 |
+| `FALL_QNN_BACKEND` | 平台默认值 | Qualcomm QNN HTP 后端库 |
 
-## Trained model
+## 3. 使用已训练模型
 
-The clean training run is in `models/fall_mobilenetv3_small_v1`. Use:
+仓库中的 FP32 ONNX 模型位于：
+
+```text
+models/fall_mobilenetv3_small_v1/fall_classifier_fp32.onnx
+```
+
+PowerShell 启动示例：
 
 ```powershell
-$env:FALL_ONNX_MODEL="D:\learning\NPU_test\models\fall_mobilenetv3_small_v1\fall_classifier_fp32.onnx"
+$env:FALL_ONNX_MODEL=(Resolve-Path "models/fall_mobilenetv3_small_v1/fall_classifier_fp32.onnx")
 $env:FALL_REVIEW_DEVICE="auto"
 python app.py
 ```
 
-The OmniFall test split result is 66.12% accuracy and 0.5790 macro F1. The `falling` class has 73.39% precision, 56.88% recall, and 0.6409 F1. The generic INT8 experiment lost 37.75 percentage points and is deliberately stored as `fall_classifier_int8_rejected.onnx`; it must not be used for deployment. The FP32 ONNX file is the portable source model. Each target NPU may compile it to a different vendor artifact or precision while preserving the input and output contract.
+当前模型使用 OmniFall 合成数据子集进行五分类训练。现有测试报告为：
 
-For a strict NPU launch after installing AMD Ryzen AI Software 1.8.0:
+| 指标 | 结果 |
+|---|---:|
+| Accuracy | 66.12% |
+| Macro F1 | 0.5790 |
+| `falling` Precision | 73.39% |
+| `falling` Recall | 56.88% |
+| `falling` F1 | 0.6409 |
+
+这些结果是单帧分类指标，不能替代视频事件级 Precision、Recall、FA/h 和报警延迟。
+
+通用 ONNX INT8 实验造成 37.75 个百分点的准确率下降，因此已拒绝该量化结果。正式部署应保留 FP32 ONNX 作为源模型，再使用目标 NPU 厂商工具重新量化、编译和验证。
+
+## 4. NPU 验证
+
+NPU 测试必须使用严格模式，避免将 CPU 回退误认为 NPU 推理：
 
 ```powershell
-conda activate ryzen-ai-1.8.0
-cd D:\learning\NPU_test
-python training\benchmark_npu.py --provider amd
-$env:FALL_NPU_PROVIDER="amd"
 $env:FALL_NPU_STRICT="1"
-$env:FALL_ONNX_MODEL="D:\learning\NPU_test\models\fall_mobilenetv3_small_v1\fall_classifier_fp32.onnx"
-$env:FALL_REVIEW_DEVICE="npu"
-python app.py
+python training/benchmark_npu.py --provider <目标平台>
 ```
 
-See `NPU多平台测试.md` for Intel, Huawei Ascend, Qualcomm, and strict acceptance commands.
+当前支持的 Provider 别名：
 
-## Verify
+- `amd`：Vitis AI Execution Provider
+- `intel`：OpenVINO Execution Provider
+- `ascend`：CANN Execution Provider
+- `qualcomm`：QNN Execution Provider
+
+详细命令见[NPU 多平台测试](NPU多平台测试.md)。仓库当前没有可证明满足赛题要求的目标板卡日志，因此 NPU 峰值存储和端到端时延仍标记为待验证。
+
+## 5. 验证工程基线
 
 ```powershell
 python -B fall_detection_mvp.py --self-test
-python -B tests/smoke_test.py
+python -B -m tests.smoke_test
 ```
 
-The smoke test creates a temporary standing-to-fall video, runs the complete processor, checks the annotated output, and requires at least one confirmed fall event.
+冒烟测试会生成一个“站立到倒地”的合成视频，运行完整视频处理流程，并检查标注视频和事件证据。该测试默认使用启发式复核，只验证工程流程，不验证训练模型或 NPU。
+
+## 6. 项目文档
+
+- [使用手册](docs/01_使用手册.txt)
+- [文件结构](docs/02_文件结构.txt)
+- [训练过程](docs/03_训练过程.txt)
+- [项目构建](docs/04_项目构建.txt)
+- [待完成部分](docs/05_待完成部分.txt)
+- [GitHub 大文件说明](docs/06_GitHub大文件说明.txt)
+- [竞赛路线与实现对照](docs/07_竞赛路线与实现对照.md)
+- [训练说明](training/README.md)
+
+## 7. 协作要求
+
+仓库协作、中文文档和 Commit 规范见根目录的 `CONTRIBUTING.md`。每个功能或文档增量应独立验证并使用 Conventional Commits 提交。

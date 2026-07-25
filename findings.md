@@ -34,6 +34,9 @@
 - `python -B -m tests.smoke_test` 可以运行启发式冒烟测试。
 - README 中的 `python -B tests/smoke_test.py` 会因包导入路径失败。
 - 现有冒烟测试默认使用启发式复核，不验证训练好的 ONNX 模型或 NPU。
+- `NPU_test/README.md` 和 `NPU_test/training/README.md` 当前主要使用英文，不符合新的中文协作要求。
+- README 示例包含 `D:\learning\NPU_test` 绝对路径，需要改成相对路径，避免绑定组长本机环境。
+- 多份使用文档仍引用会失败的 `python -B tests\smoke_test.py` 命令。
 - 当前分类模型测试集准确率约为 66.1%，`falling` 召回率约为 56.9%。
 - 通用 ONNX INT8 量化准确率下降明显，不应作为最终量化路线。
 
