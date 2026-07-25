@@ -131,3 +131,16 @@ python -m training.report_baseline --check
 ```
 
 第一条命令根据模型、`test_report.json` 和 `export_report.json` 生成 `docs/08_基线指标摘要.md`；第二条命令用于检查文档是否因模型或报告更新而过期。
+
+## 9. 生成统一人体 ROI 数据
+
+准备与图片路径对应的归一化 bbox 清单后执行：
+
+```powershell
+python -m training.prepare_roi_dataset `
+  --data-root data/omnifall `
+  --bbox-manifest data/omnifall/person_boxes.csv `
+  --output-root data/omnifall_roi
+```
+
+转换器调用与应用运行时相同的 `fallguard-roi-v1` 裁剪规则。详细格式和验收要求见 `../docs/10_ROI数据对齐规范.md`。

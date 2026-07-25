@@ -66,6 +66,10 @@
   - 为 ROI 规则增加版本号、默认 10% 扩边配置和边界检查。
   - 运行时事件缓存与事件后采样改为调用同一共享裁剪函数。
   - 新增 ROI 坐标、像素边界、图像一致性和异常参数单元测试。
+  - 新增训练 ROI 数据转换器，按图片 bbox 清单生成训练、验证和测试 ROI。
+  - bbox 缺失率默认必须为 0，超出阈值时在写入数据前失败。
+  - 输出 manifest 记录实际 bbox、ROI 策略版本，报告记录 bbox 清单 SHA256。
+  - 新增训练 ROI 数据转换单元测试和中文对齐规范。
 - 新增文件：
   - `NPU_test/evaluation/__init__.py`
   - `NPU_test/evaluation/event_metrics.py`
@@ -86,6 +90,7 @@
 | 基线摘要一致性 | `python -m training.report_baseline --check` | 检查摘要与模型、报告一致 | 输出“基线摘要检查通过” | 通过 |
 | 事件级评测单元测试 | `python -B tests/test_event_metrics.py` | 验证事件匹配、冷却去重、多人 ID 和错误输入 | 3 个测试全部通过 | 通过 |
 | ROI 单元测试 | `python -B tests/test_roi.py` | 验证共享 ROI 的扩边、像素边界、裁剪结果和异常参数 | 4 个测试全部通过 | 通过 |
+| ROI 数据转换测试 | `python -B tests/test_prepare_roi_dataset.py` | 验证最大框选择、输出 manifest、缺失框和越界框保护 | 3 个测试全部通过 | 通过 |
 
 ## 错误日志
 

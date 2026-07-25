@@ -136,6 +136,7 @@ python -B tests/test_event_metrics.py
 - [竞赛路线与实现对照](docs/07_竞赛路线与实现对照.md)
 - [单帧分类基线摘要](docs/08_基线指标摘要.md)
 - [视频事件级评测规范](docs/09_事件级评测规范.md)
+- [训练与部署 ROI 对齐规范](docs/10_ROI数据对齐规范.md)
 - [训练说明](training/README.md)
 
 ## 7. 协作要求
