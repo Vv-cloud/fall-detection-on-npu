@@ -1,0 +1,1154 @@
+{
+  "schema_version": "phasefall-external-binary-accuracy-v1",
+  "evidence_scope": "Le2i 三帧摘要的外部视频级 falling-vs-rest 压力测试",
+  "frame_accuracy": {
+    "reported": false,
+    "reason": "ground_truth.json 只有视频级 has_fall，没有逐帧标签或时间戳；因此不将三帧直接当作 fall 帧计算 frame accuracy。"
+  },
+  "dataset": {
+    "root": "data/le2i_sentinel_frames",
+    "metadata": "data/le2i_sentinel_frames/metadata/ground_truth.json",
+    "metadata_sha256": "eeb98009b81c2f9ec5284f44e044a2632696268e7f5292bfa962013048da7e40",
+    "content_sha256": "238236b376fc71404a765f0216fd0fc5eb694fe0b1e3bd7cbd378e2f07fd631b",
+    "hashed_file_count": 391,
+    "videos": 130,
+    "frames": 390,
+    "positive_videos": 99,
+    "negative_videos": 31
+  },
+  "model": {
+    "path": "models/fall_mobilenetv3_small_v1/fall_classifier_fp32.onnx",
+    "size_bytes": 6101539,
+    "sha256": "73ad72b48d73a464c0edd97cab45dc4a1ddda4a2fb735d7a49cc179a98eb5f8a",
+    "classes": [
+      "standing",
+      "bending",
+      "sitting",
+      "lying",
+      "falling"
+    ]
+  },
+  "rules": {
+    "max_probability_threshold": {
+      "threshold": 0.5,
+      "definition": "video_score=max(三帧 p(falling))；video_score >= threshold 时判为 fall。",
+      "metrics": {
+        "confusion_matrix": [
+          [
+            23,
+            8
+          ],
+          [
+            40,
+            59
+          ]
+        ],
+        "matrix_axes": {
+          "rows_actual": [
+            "normal",
+            "fall"
+          ],
+          "columns_predicted": [
+            "normal",
+            "fall"
+          ]
+        },
+        "tn": 23,
+        "fp": 8,
+        "fn": 40,
+        "tp": 59,
+        "accuracy": 0.630769,
+        "precision": 0.880597,
+        "recall": 0.59596,
+        "specificity": 0.741935,
+        "f1": 0.710843,
+        "support": 130
+      }
+    },
+    "argmax_any": {
+      "definition": "任一帧的五分类 argmax 为 falling 时，视频判为 fall。",
+      "metrics": {
+        "confusion_matrix": [
+          [
+            23,
+            8
+          ],
+          [
+            33,
+            66
+          ]
+        ],
+        "matrix_axes": {
+          "rows_actual": [
+            "normal",
+            "fall"
+          ],
+          "columns_predicted": [
+            "normal",
+            "fall"
+          ]
+        },
+        "tn": 23,
+        "fp": 8,
+        "fn": 33,
+        "tp": 66,
+        "accuracy": 0.684615,
+        "precision": 0.891892,
+        "recall": 0.666667,
+        "specificity": 0.741935,
+        "f1": 0.763006,
+        "support": 130
+      }
+    }
+  },
+  "runtime": {
+    "backend": "OpenCV DNN CPU",
+    "python": "3.12.11",
+    "opencv": "5.0.0",
+    "mean_inference_ms": 4.409165,
+    "p95_inference_ms": 5.320375,
+    "elapsed_seconds": 2.265
+  },
+  "videos": [
+    {
+      "vid_id": "Coffee_room_01_video_(1)",
+      "env": "Coffee_room_01",
+      "actual_has_fall": true,
+      "max_falling_probability": 0.622137,
+      "threshold_prediction": true,
+      "argmax_any_prediction": true
+    },
+    {
+      "vid_id": "Coffee_room_01_video_(10)",
+      "env": "Coffee_room_01",
+      "actual_has_fall": true,
+      "max_falling_probability": 0.538717,
+      "threshold_prediction": true,
+      "argmax_any_prediction": true
+    },
+    {
+      "vid_id": "Coffee_room_01_video_(11)",
+      "env": "Coffee_room_01",
+      "actual_has_fall": true,
+      "max_falling_probability": 0.600248,
+      "threshold_prediction": true,
+      "argmax_any_prediction": true
+    },
+    {
+      "vid_id": "Coffee_room_01_video_(12)",
+      "env": "Coffee_room_01",
+      "actual_has_fall": true,
+      "max_falling_probability": 0.782623,
+      "threshold_prediction": true,
+      "argmax_any_prediction": true
+    },
+    {
+      "vid_id": "Coffee_room_01_video_(13)",
+      "env": "Coffee_room_01",
+      "actual_has_fall": true,
+      "max_falling_probability": 0.781014,
+      "threshold_prediction": true,
+      "argmax_any_prediction": true
+    },
+    {
+      "vid_id": "Coffee_room_01_video_(14)",
+      "env": "Coffee_room_01",
+      "actual_has_fall": true,
+      "max_falling_probability": 0.711512,
+      "threshold_prediction": true,
+      "argmax_any_prediction": true
+    },
+    {
+      "vid_id": "Coffee_room_01_video_(15)",
+      "env": "Coffee_room_01",
+      "actual_has_fall": true,
+      "max_falling_probability": 0.68605,
+      "threshold_prediction": true,
+      "argmax_any_prediction": true
+    },
+    {
+      "vid_id": "Coffee_room_01_video_(16)",
+      "env": "Coffee_room_01",
+      "actual_has_fall": true,
+      "max_falling_probability": 0.502647,
+      "threshold_prediction": true,
+      "argmax_any_prediction": true
+    },
+    {
+      "vid_id": "Coffee_room_01_video_(17)",
+      "env": "Coffee_room_01",
+      "actual_has_fall": true,
+      "max_falling_probability": 0.784787,
+      "threshold_prediction": true,
+      "argmax_any_prediction": true
+    },
+    {
+      "vid_id": "Coffee_room_01_video_(18)",
+      "env": "Coffee_room_01",
+      "actual_has_fall": true,
+      "max_falling_probability": 0.432034,
+      "threshold_prediction": false,
+      "argmax_any_prediction": true
+    },
+    {
+      "vid_id": "Coffee_room_01_video_(19)",
+      "env": "Coffee_room_01",
+      "actual_has_fall": true,
+      "max_falling_probability": 0.743538,
+      "threshold_prediction": true,
+      "argmax_any_prediction": true
+    },
+    {
+      "vid_id": "Coffee_room_01_video_(2)",
+      "env": "Coffee_room_01",
+      "actual_has_fall": true,
+      "max_falling_probability": 0.616385,
+      "threshold_prediction": true,
+      "argmax_any_prediction": true
+    },
+    {
+      "vid_id": "Coffee_room_01_video_(20)",
+      "env": "Coffee_room_01",
+      "actual_has_fall": true,
+      "max_falling_probability": 0.579659,
+      "threshold_prediction": true,
+      "argmax_any_prediction": true
+    },
+    {
+      "vid_id": "Coffee_room_01_video_(21)",
+      "env": "Coffee_room_01",
+      "actual_has_fall": true,
+      "max_falling_probability": 0.708563,
+      "threshold_prediction": true,
+      "argmax_any_prediction": true
+    },
+    {
+      "vid_id": "Coffee_room_01_video_(22)",
+      "env": "Coffee_room_01",
+      "actual_has_fall": true,
+      "max_falling_probability": 0.732058,
+      "threshold_prediction": true,
+      "argmax_any_prediction": true
+    },
+    {
+      "vid_id": "Coffee_room_01_video_(23)",
+      "env": "Coffee_room_01",
+      "actual_has_fall": true,
+      "max_falling_probability": 0.741063,
+      "threshold_prediction": true,
+      "argmax_any_prediction": true
+    },
+    {
+      "vid_id": "Coffee_room_01_video_(24)",
+      "env": "Coffee_room_01",
+      "actual_has_fall": true,
+      "max_falling_probability": 0.774189,
+      "threshold_prediction": true,
+      "argmax_any_prediction": true
+    },
+    {
+      "vid_id": "Coffee_room_01_video_(25)",
+      "env": "Coffee_room_01",
+      "actual_has_fall": true,
+      "max_falling_probability": 0.599424,
+      "threshold_prediction": true,
+      "argmax_any_prediction": true
+    },
+    {
+      "vid_id": "Coffee_room_01_video_(26)",
+      "env": "Coffee_room_01",
+      "actual_has_fall": true,
+      "max_falling_probability": 0.669276,
+      "threshold_prediction": true,
+      "argmax_any_prediction": true
+    },
+    {
+      "vid_id": "Coffee_room_01_video_(27)",
+      "env": "Coffee_room_01",
+      "actual_has_fall": true,
+      "max_falling_probability": 0.541928,
+      "threshold_prediction": true,
+      "argmax_any_prediction": true
+    },
+    {
+      "vid_id": "Coffee_room_01_video_(28)",
+      "env": "Coffee_room_01",
+      "actual_has_fall": true,
+      "max_falling_probability": 0.76682,
+      "threshold_prediction": true,
+      "argmax_any_prediction": true
+    },
+    {
+      "vid_id": "Coffee_room_01_video_(29)",
+      "env": "Coffee_room_01",
+      "actual_has_fall": true,
+      "max_falling_probability": 0.653863,
+      "threshold_prediction": true,
+      "argmax_any_prediction": true
+    },
+    {
+      "vid_id": "Coffee_room_01_video_(3)",
+      "env": "Coffee_room_01",
+      "actual_has_fall": true,
+      "max_falling_probability": 0.685987,
+      "threshold_prediction": true,
+      "argmax_any_prediction": true
+    },
+    {
+      "vid_id": "Coffee_room_01_video_(30)",
+      "env": "Coffee_room_01",
+      "actual_has_fall": true,
+      "max_falling_probability": 0.664791,
+      "threshold_prediction": true,
+      "argmax_any_prediction": true
+    },
+    {
+      "vid_id": "Coffee_room_01_video_(31)",
+      "env": "Coffee_room_01",
+      "actual_has_fall": true,
+      "max_falling_probability": 0.648119,
+      "threshold_prediction": true,
+      "argmax_any_prediction": true
+    },
+    {
+      "vid_id": "Coffee_room_01_video_(32)",
+      "env": "Coffee_room_01",
+      "actual_has_fall": true,
+      "max_falling_probability": 0.699733,
+      "threshold_prediction": true,
+      "argmax_any_prediction": true
+    },
+    {
+      "vid_id": "Coffee_room_01_video_(33)",
+      "env": "Coffee_room_01",
+      "actual_has_fall": true,
+      "max_falling_probability": 0.40935,
+      "threshold_prediction": false,
+      "argmax_any_prediction": true
+    },
+    {
+      "vid_id": "Coffee_room_01_video_(34)",
+      "env": "Coffee_room_01",
+      "actual_has_fall": true,
+      "max_falling_probability": 0.778376,
+      "threshold_prediction": true,
+      "argmax_any_prediction": true
+    },
+    {
+      "vid_id": "Coffee_room_01_video_(35)",
+      "env": "Coffee_room_01",
+      "actual_has_fall": true,
+      "max_falling_probability": 0.789127,
+      "threshold_prediction": true,
+      "argmax_any_prediction": true
+    },
+    {
+      "vid_id": "Coffee_room_01_video_(36)",
+      "env": "Coffee_room_01",
+      "actual_has_fall": true,
+      "max_falling_probability": 0.382831,
+      "threshold_prediction": false,
+      "argmax_any_prediction": true
+    },
+    {
+      "vid_id": "Coffee_room_01_video_(37)",
+      "env": "Coffee_room_01",
+      "actual_has_fall": true,
+      "max_falling_probability": 0.770513,
+      "threshold_prediction": true,
+      "argmax_any_prediction": true
+    },
+    {
+      "vid_id": "Coffee_room_01_video_(38)",
+      "env": "Coffee_room_01",
+      "actual_has_fall": true,
+      "max_falling_probability": 0.779532,
+      "threshold_prediction": true,
+      "argmax_any_prediction": true
+    },
+    {
+      "vid_id": "Coffee_room_01_video_(39)",
+      "env": "Coffee_room_01",
+      "actual_has_fall": true,
+      "max_falling_probability": 0.556622,
+      "threshold_prediction": true,
+      "argmax_any_prediction": true
+    },
+    {
+      "vid_id": "Coffee_room_01_video_(4)",
+      "env": "Coffee_room_01",
+      "actual_has_fall": true,
+      "max_falling_probability": 0.6156,
+      "threshold_prediction": true,
+      "argmax_any_prediction": true
+    },
+    {
+      "vid_id": "Coffee_room_01_video_(40)",
+      "env": "Coffee_room_01",
+      "actual_has_fall": true,
+      "max_falling_probability": 0.632677,
+      "threshold_prediction": true,
+      "argmax_any_prediction": true
+    },
+    {
+      "vid_id": "Coffee_room_01_video_(41)",
+      "env": "Coffee_room_01",
+      "actual_has_fall": true,
+      "max_falling_probability": 0.313073,
+      "threshold_prediction": false,
+      "argmax_any_prediction": false
+    },
+    {
+      "vid_id": "Coffee_room_01_video_(42)",
+      "env": "Coffee_room_01",
+      "actual_has_fall": true,
+      "max_falling_probability": 0.681208,
+      "threshold_prediction": true,
+      "argmax_any_prediction": true
+    },
+    {
+      "vid_id": "Coffee_room_01_video_(43)",
+      "env": "Coffee_room_01",
+      "actual_has_fall": true,
+      "max_falling_probability": 0.710682,
+      "threshold_prediction": true,
+      "argmax_any_prediction": true
+    },
+    {
+      "vid_id": "Coffee_room_01_video_(44)",
+      "env": "Coffee_room_01",
+      "actual_has_fall": true,
+      "max_falling_probability": 0.727384,
+      "threshold_prediction": true,
+      "argmax_any_prediction": true
+    },
+    {
+      "vid_id": "Coffee_room_01_video_(45)",
+      "env": "Coffee_room_01",
+      "actual_has_fall": true,
+      "max_falling_probability": 0.710773,
+      "threshold_prediction": true,
+      "argmax_any_prediction": true
+    },
+    {
+      "vid_id": "Coffee_room_01_video_(46)",
+      "env": "Coffee_room_01",
+      "actual_has_fall": true,
+      "max_falling_probability": 0.736301,
+      "threshold_prediction": true,
+      "argmax_any_prediction": true
+    },
+    {
+      "vid_id": "Coffee_room_01_video_(47)",
+      "env": "Coffee_room_01",
+      "actual_has_fall": true,
+      "max_falling_probability": 0.699036,
+      "threshold_prediction": true,
+      "argmax_any_prediction": true
+    },
+    {
+      "vid_id": "Coffee_room_01_video_(48)",
+      "env": "Coffee_room_01",
+      "actual_has_fall": true,
+      "max_falling_probability": 0.777836,
+      "threshold_prediction": true,
+      "argmax_any_prediction": true
+    },
+    {
+      "vid_id": "Coffee_room_01_video_(5)",
+      "env": "Coffee_room_01",
+      "actual_has_fall": true,
+      "max_falling_probability": 0.569362,
+      "threshold_prediction": true,
+      "argmax_any_prediction": true
+    },
+    {
+      "vid_id": "Coffee_room_01_video_(6)",
+      "env": "Coffee_room_01",
+      "actual_has_fall": true,
+      "max_falling_probability": 0.651042,
+      "threshold_prediction": true,
+      "argmax_any_prediction": true
+    },
+    {
+      "vid_id": "Coffee_room_01_video_(7)",
+      "env": "Coffee_room_01",
+      "actual_has_fall": true,
+      "max_falling_probability": 0.712377,
+      "threshold_prediction": true,
+      "argmax_any_prediction": true
+    },
+    {
+      "vid_id": "Coffee_room_01_video_(8)",
+      "env": "Coffee_room_01",
+      "actual_has_fall": true,
+      "max_falling_probability": 0.678633,
+      "threshold_prediction": true,
+      "argmax_any_prediction": true
+    },
+    {
+      "vid_id": "Coffee_room_01_video_(9)",
+      "env": "Coffee_room_01",
+      "actual_has_fall": true,
+      "max_falling_probability": 0.717349,
+      "threshold_prediction": true,
+      "argmax_any_prediction": true
+    },
+    {
+      "vid_id": "Coffee_room_02_video_(49)",
+      "env": "Coffee_room_02",
+      "actual_has_fall": true,
+      "max_falling_probability": 0.671499,
+      "threshold_prediction": true,
+      "argmax_any_prediction": true
+    },
+    {
+      "vid_id": "Coffee_room_02_video_(50)",
+      "env": "Coffee_room_02",
+      "actual_has_fall": true,
+      "max_falling_probability": 0.772034,
+      "threshold_prediction": true,
+      "argmax_any_prediction": true
+    },
+    {
+      "vid_id": "Coffee_room_02_video_(51)",
+      "env": "Coffee_room_02",
+      "actual_has_fall": true,
+      "max_falling_probability": 0.550881,
+      "threshold_prediction": true,
+      "argmax_any_prediction": true
+    },
+    {
+      "vid_id": "Coffee_room_02_video_(52)",
+      "env": "Coffee_room_02",
+      "actual_has_fall": true,
+      "max_falling_probability": 0.784442,
+      "threshold_prediction": true,
+      "argmax_any_prediction": true
+    },
+    {
+      "vid_id": "Coffee_room_02_video_(53)",
+      "env": "Coffee_room_02",
+      "actual_has_fall": true,
+      "max_falling_probability": 0.542741,
+      "threshold_prediction": true,
+      "argmax_any_prediction": true
+    },
+    {
+      "vid_id": "Coffee_room_02_video_(54)",
+      "env": "Coffee_room_02",
+      "actual_has_fall": true,
+      "max_falling_probability": 0.727277,
+      "threshold_prediction": true,
+      "argmax_any_prediction": true
+    },
+    {
+      "vid_id": "Coffee_room_02_video_(55)",
+      "env": "Coffee_room_02",
+      "actual_has_fall": true,
+      "max_falling_probability": 0.806899,
+      "threshold_prediction": true,
+      "argmax_any_prediction": true
+    },
+    {
+      "vid_id": "Coffee_room_02_video_(56)",
+      "env": "Coffee_room_02",
+      "actual_has_fall": true,
+      "max_falling_probability": 0.661465,
+      "threshold_prediction": true,
+      "argmax_any_prediction": true
+    },
+    {
+      "vid_id": "Coffee_room_02_video_(57)",
+      "env": "Coffee_room_02",
+      "actual_has_fall": true,
+      "max_falling_probability": 0.671127,
+      "threshold_prediction": true,
+      "argmax_any_prediction": true
+    },
+    {
+      "vid_id": "Coffee_room_02_video_(58)",
+      "env": "Coffee_room_02",
+      "actual_has_fall": true,
+      "max_falling_probability": 0.441912,
+      "threshold_prediction": false,
+      "argmax_any_prediction": true
+    },
+    {
+      "vid_id": "Coffee_room_02_video_(59)",
+      "env": "Coffee_room_02",
+      "actual_has_fall": true,
+      "max_falling_probability": 0.59002,
+      "threshold_prediction": true,
+      "argmax_any_prediction": true
+    },
+    {
+      "vid_id": "Coffee_room_02_video_(60)",
+      "env": "Coffee_room_02",
+      "actual_has_fall": true,
+      "max_falling_probability": 0.302304,
+      "threshold_prediction": false,
+      "argmax_any_prediction": false
+    },
+    {
+      "vid_id": "Coffee_room_02_video_(61)",
+      "env": "Coffee_room_02",
+      "actual_has_fall": false,
+      "max_falling_probability": 0.679533,
+      "threshold_prediction": true,
+      "argmax_any_prediction": true
+    },
+    {
+      "vid_id": "Coffee_room_02_video_(62)",
+      "env": "Coffee_room_02",
+      "actual_has_fall": true,
+      "max_falling_probability": 0.816672,
+      "threshold_prediction": true,
+      "argmax_any_prediction": true
+    },
+    {
+      "vid_id": "Coffee_room_02_video_(63)",
+      "env": "Coffee_room_02",
+      "actual_has_fall": false,
+      "max_falling_probability": 0.595989,
+      "threshold_prediction": true,
+      "argmax_any_prediction": true
+    },
+    {
+      "vid_id": "Coffee_room_02_video_(64)",
+      "env": "Coffee_room_02",
+      "actual_has_fall": true,
+      "max_falling_probability": 0.52599,
+      "threshold_prediction": true,
+      "argmax_any_prediction": true
+    },
+    {
+      "vid_id": "Coffee_room_02_video_(65)",
+      "env": "Coffee_room_02",
+      "actual_has_fall": false,
+      "max_falling_probability": 0.834636,
+      "threshold_prediction": true,
+      "argmax_any_prediction": true
+    },
+    {
+      "vid_id": "Coffee_room_02_video_(66)",
+      "env": "Coffee_room_02",
+      "actual_has_fall": false,
+      "max_falling_probability": 0.690489,
+      "threshold_prediction": true,
+      "argmax_any_prediction": true
+    },
+    {
+      "vid_id": "Coffee_room_02_video_(67)",
+      "env": "Coffee_room_02",
+      "actual_has_fall": false,
+      "max_falling_probability": 0.72383,
+      "threshold_prediction": true,
+      "argmax_any_prediction": true
+    },
+    {
+      "vid_id": "Coffee_room_02_video_(68)",
+      "env": "Coffee_room_02",
+      "actual_has_fall": false,
+      "max_falling_probability": 0.559055,
+      "threshold_prediction": true,
+      "argmax_any_prediction": true
+    },
+    {
+      "vid_id": "Coffee_room_02_video_(69)",
+      "env": "Coffee_room_02",
+      "actual_has_fall": false,
+      "max_falling_probability": 0.572445,
+      "threshold_prediction": true,
+      "argmax_any_prediction": true
+    },
+    {
+      "vid_id": "Coffee_room_02_video_(70)",
+      "env": "Coffee_room_02",
+      "actual_has_fall": false,
+      "max_falling_probability": 0.712017,
+      "threshold_prediction": true,
+      "argmax_any_prediction": true
+    },
+    {
+      "vid_id": "Home_01_video_(1)",
+      "env": "Home_01",
+      "actual_has_fall": true,
+      "max_falling_probability": 0.185744,
+      "threshold_prediction": false,
+      "argmax_any_prediction": false
+    },
+    {
+      "vid_id": "Home_01_video_(10)",
+      "env": "Home_01",
+      "actual_has_fall": true,
+      "max_falling_probability": 0.029303,
+      "threshold_prediction": false,
+      "argmax_any_prediction": false
+    },
+    {
+      "vid_id": "Home_01_video_(11)",
+      "env": "Home_01",
+      "actual_has_fall": true,
+      "max_falling_probability": 0.039786,
+      "threshold_prediction": false,
+      "argmax_any_prediction": false
+    },
+    {
+      "vid_id": "Home_01_video_(12)",
+      "env": "Home_01",
+      "actual_has_fall": true,
+      "max_falling_probability": 0.049593,
+      "threshold_prediction": false,
+      "argmax_any_prediction": false
+    },
+    {
+      "vid_id": "Home_01_video_(13)",
+      "env": "Home_01",
+      "actual_has_fall": true,
+      "max_falling_probability": 0.039491,
+      "threshold_prediction": false,
+      "argmax_any_prediction": false
+    },
+    {
+      "vid_id": "Home_01_video_(14)",
+      "env": "Home_01",
+      "actual_has_fall": true,
+      "max_falling_probability": 0.053675,
+      "threshold_prediction": false,
+      "argmax_any_prediction": false
+    },
+    {
+      "vid_id": "Home_01_video_(15)",
+      "env": "Home_01",
+      "actual_has_fall": true,
+      "max_falling_probability": 0.057806,
+      "threshold_prediction": false,
+      "argmax_any_prediction": false
+    },
+    {
+      "vid_id": "Home_01_video_(16)",
+      "env": "Home_01",
+      "actual_has_fall": true,
+      "max_falling_probability": 0.178236,
+      "threshold_prediction": false,
+      "argmax_any_prediction": false
+    },
+    {
+      "vid_id": "Home_01_video_(17)",
+      "env": "Home_01",
+      "actual_has_fall": true,
+      "max_falling_probability": 0.569917,
+      "threshold_prediction": true,
+      "argmax_any_prediction": true
+    },
+    {
+      "vid_id": "Home_01_video_(18)",
+      "env": "Home_01",
+      "actual_has_fall": true,
+      "max_falling_probability": 0.100687,
+      "threshold_prediction": false,
+      "argmax_any_prediction": false
+    },
+    {
+      "vid_id": "Home_01_video_(19)",
+      "env": "Home_01",
+      "actual_has_fall": true,
+      "max_falling_probability": 0.171704,
+      "threshold_prediction": false,
+      "argmax_any_prediction": false
+    },
+    {
+      "vid_id": "Home_01_video_(2)",
+      "env": "Home_01",
+      "actual_has_fall": true,
+      "max_falling_probability": 0.141791,
+      "threshold_prediction": false,
+      "argmax_any_prediction": false
+    },
+    {
+      "vid_id": "Home_01_video_(20)",
+      "env": "Home_01",
+      "actual_has_fall": true,
+      "max_falling_probability": 0.140691,
+      "threshold_prediction": false,
+      "argmax_any_prediction": false
+    },
+    {
+      "vid_id": "Home_01_video_(21)",
+      "env": "Home_01",
+      "actual_has_fall": true,
+      "max_falling_probability": 0.140691,
+      "threshold_prediction": false,
+      "argmax_any_prediction": false
+    },
+    {
+      "vid_id": "Home_01_video_(22)",
+      "env": "Home_01",
+      "actual_has_fall": true,
+      "max_falling_probability": 0.135106,
+      "threshold_prediction": false,
+      "argmax_any_prediction": false
+    },
+    {
+      "vid_id": "Home_01_video_(23)",
+      "env": "Home_01",
+      "actual_has_fall": true,
+      "max_falling_probability": 0.162142,
+      "threshold_prediction": false,
+      "argmax_any_prediction": false
+    },
+    {
+      "vid_id": "Home_01_video_(24)",
+      "env": "Home_01",
+      "actual_has_fall": true,
+      "max_falling_probability": 0.162941,
+      "threshold_prediction": false,
+      "argmax_any_prediction": false
+    },
+    {
+      "vid_id": "Home_01_video_(25)",
+      "env": "Home_01",
+      "actual_has_fall": true,
+      "max_falling_probability": 0.131008,
+      "threshold_prediction": false,
+      "argmax_any_prediction": false
+    },
+    {
+      "vid_id": "Home_01_video_(26)",
+      "env": "Home_01",
+      "actual_has_fall": true,
+      "max_falling_probability": 0.185458,
+      "threshold_prediction": false,
+      "argmax_any_prediction": false
+    },
+    {
+      "vid_id": "Home_01_video_(27)",
+      "env": "Home_01",
+      "actual_has_fall": true,
+      "max_falling_probability": 0.233601,
+      "threshold_prediction": false,
+      "argmax_any_prediction": false
+    },
+    {
+      "vid_id": "Home_01_video_(28)",
+      "env": "Home_01",
+      "actual_has_fall": true,
+      "max_falling_probability": 0.240441,
+      "threshold_prediction": false,
+      "argmax_any_prediction": false
+    },
+    {
+      "vid_id": "Home_01_video_(29)",
+      "env": "Home_01",
+      "actual_has_fall": true,
+      "max_falling_probability": 0.266848,
+      "threshold_prediction": false,
+      "argmax_any_prediction": false
+    },
+    {
+      "vid_id": "Home_01_video_(3)",
+      "env": "Home_01",
+      "actual_has_fall": true,
+      "max_falling_probability": 0.141791,
+      "threshold_prediction": false,
+      "argmax_any_prediction": false
+    },
+    {
+      "vid_id": "Home_01_video_(30)",
+      "env": "Home_01",
+      "actual_has_fall": true,
+      "max_falling_probability": 0.548078,
+      "threshold_prediction": true,
+      "argmax_any_prediction": true
+    },
+    {
+      "vid_id": "Home_01_video_(4)",
+      "env": "Home_01",
+      "actual_has_fall": true,
+      "max_falling_probability": 0.191553,
+      "threshold_prediction": false,
+      "argmax_any_prediction": false
+    },
+    {
+      "vid_id": "Home_01_video_(5)",
+      "env": "Home_01",
+      "actual_has_fall": true,
+      "max_falling_probability": 0.41817,
+      "threshold_prediction": false,
+      "argmax_any_prediction": true
+    },
+    {
+      "vid_id": "Home_01_video_(6)",
+      "env": "Home_01",
+      "actual_has_fall": true,
+      "max_falling_probability": 0.77253,
+      "threshold_prediction": true,
+      "argmax_any_prediction": true
+    },
+    {
+      "vid_id": "Home_01_video_(7)",
+      "env": "Home_01",
+      "actual_has_fall": true,
+      "max_falling_probability": 0.228478,
+      "threshold_prediction": false,
+      "argmax_any_prediction": false
+    },
+    {
+      "vid_id": "Home_01_video_(8)",
+      "env": "Home_01",
+      "actual_has_fall": true,
+      "max_falling_probability": 0.048214,
+      "threshold_prediction": false,
+      "argmax_any_prediction": false
+    },
+    {
+      "vid_id": "Home_01_video_(9)",
+      "env": "Home_01",
+      "actual_has_fall": true,
+      "max_falling_probability": 0.044192,
+      "threshold_prediction": false,
+      "argmax_any_prediction": false
+    },
+    {
+      "vid_id": "Home_02_video_(31)",
+      "env": "Home_02",
+      "actual_has_fall": true,
+      "max_falling_probability": 0.401708,
+      "threshold_prediction": false,
+      "argmax_any_prediction": true
+    },
+    {
+      "vid_id": "Home_02_video_(32)",
+      "env": "Home_02",
+      "actual_has_fall": true,
+      "max_falling_probability": 0.470744,
+      "threshold_prediction": false,
+      "argmax_any_prediction": true
+    },
+    {
+      "vid_id": "Home_02_video_(33)",
+      "env": "Home_02",
+      "actual_has_fall": true,
+      "max_falling_probability": 0.114717,
+      "threshold_prediction": false,
+      "argmax_any_prediction": false
+    },
+    {
+      "vid_id": "Home_02_video_(34)",
+      "env": "Home_02",
+      "actual_has_fall": true,
+      "max_falling_probability": 0.101957,
+      "threshold_prediction": false,
+      "argmax_any_prediction": false
+    },
+    {
+      "vid_id": "Home_02_video_(35)",
+      "env": "Home_02",
+      "actual_has_fall": true,
+      "max_falling_probability": 0.116231,
+      "threshold_prediction": false,
+      "argmax_any_prediction": false
+    },
+    {
+      "vid_id": "Home_02_video_(36)",
+      "env": "Home_02",
+      "actual_has_fall": true,
+      "max_falling_probability": 0.17052,
+      "threshold_prediction": false,
+      "argmax_any_prediction": false
+    },
+    {
+      "vid_id": "Home_02_video_(37)",
+      "env": "Home_02",
+      "actual_has_fall": true,
+      "max_falling_probability": 0.112202,
+      "threshold_prediction": false,
+      "argmax_any_prediction": false
+    },
+    {
+      "vid_id": "Home_02_video_(38)",
+      "env": "Home_02",
+      "actual_has_fall": false,
+      "max_falling_probability": 0.075982,
+      "threshold_prediction": false,
+      "argmax_any_prediction": false
+    },
+    {
+      "vid_id": "Home_02_video_(39)",
+      "env": "Home_02",
+      "actual_has_fall": false,
+      "max_falling_probability": 0.218253,
+      "threshold_prediction": false,
+      "argmax_any_prediction": false
+    },
+    {
+      "vid_id": "Home_02_video_(40)",
+      "env": "Home_02",
+      "actual_has_fall": false,
+      "max_falling_probability": 0.159396,
+      "threshold_prediction": false,
+      "argmax_any_prediction": false
+    },
+    {
+      "vid_id": "Home_02_video_(41)",
+      "env": "Home_02",
+      "actual_has_fall": false,
+      "max_falling_probability": 0.216731,
+      "threshold_prediction": false,
+      "argmax_any_prediction": false
+    },
+    {
+      "vid_id": "Home_02_video_(42)",
+      "env": "Home_02",
+      "actual_has_fall": false,
+      "max_falling_probability": 0.086848,
+      "threshold_prediction": false,
+      "argmax_any_prediction": false
+    },
+    {
+      "vid_id": "Home_02_video_(43)",
+      "env": "Home_02",
+      "actual_has_fall": false,
+      "max_falling_probability": 0.047751,
+      "threshold_prediction": false,
+      "argmax_any_prediction": false
+    },
+    {
+      "vid_id": "Home_02_video_(44)",
+      "env": "Home_02",
+      "actual_has_fall": false,
+      "max_falling_probability": 0.13902,
+      "threshold_prediction": false,
+      "argmax_any_prediction": false
+    },
+    {
+      "vid_id": "Home_02_video_(45)",
+      "env": "Home_02",
+      "actual_has_fall": false,
+      "max_falling_probability": 0.177904,
+      "threshold_prediction": false,
+      "argmax_any_prediction": false
+    },
+    {
+      "vid_id": "Home_02_video_(46)",
+      "env": "Home_02",
+      "actual_has_fall": false,
+      "max_falling_probability": 0.208859,
+      "threshold_prediction": false,
+      "argmax_any_prediction": false
+    },
+    {
+      "vid_id": "Home_02_video_(47)",
+      "env": "Home_02",
+      "actual_has_fall": false,
+      "max_falling_probability": 0.226802,
+      "threshold_prediction": false,
+      "argmax_any_prediction": false
+    },
+    {
+      "vid_id": "Home_02_video_(48)",
+      "env": "Home_02",
+      "actual_has_fall": false,
+      "max_falling_probability": 0.163521,
+      "threshold_prediction": false,
+      "argmax_any_prediction": false
+    },
+    {
+      "vid_id": "Home_02_video_(49)",
+      "env": "Home_02",
+      "actual_has_fall": false,
+      "max_falling_probability": 0.19399,
+      "threshold_prediction": false,
+      "argmax_any_prediction": false
+    },
+    {
+      "vid_id": "Home_02_video_(50)",
+      "env": "Home_02",
+      "actual_has_fall": false,
+      "max_falling_probability": 0.19399,
+      "threshold_prediction": false,
+      "argmax_any_prediction": false
+    },
+    {
+      "vid_id": "Home_02_video_(51)",
+      "env": "Home_02",
+      "actual_has_fall": false,
+      "max_falling_probability": 0.270746,
+      "threshold_prediction": false,
+      "argmax_any_prediction": false
+    },
+    {
+      "vid_id": "Home_02_video_(52)",
+      "env": "Home_02",
+      "actual_has_fall": false,
+      "max_falling_probability": 0.219794,
+      "threshold_prediction": false,
+      "argmax_any_prediction": false
+    },
+    {
+      "vid_id": "Home_02_video_(53)",
+      "env": "Home_02",
+      "actual_has_fall": false,
+      "max_falling_probability": 0.204584,
+      "threshold_prediction": false,
+      "argmax_any_prediction": false
+    },
+    {
+      "vid_id": "Home_02_video_(54)",
+      "env": "Home_02",
+      "actual_has_fall": false,
+      "max_falling_probability": 0.186762,
+      "threshold_prediction": false,
+      "argmax_any_prediction": false
+    },
+    {
+      "vid_id": "Home_02_video_(55)",
+      "env": "Home_02",
+      "actual_has_fall": false,
+      "max_falling_probability": 0.184169,
+      "threshold_prediction": false,
+      "argmax_any_prediction": false
+    },
+    {
+      "vid_id": "Home_02_video_(56)",
+      "env": "Home_02",
+      "actual_has_fall": false,
+      "max_falling_probability": 0.271547,
+      "threshold_prediction": false,
+      "argmax_any_prediction": false
+    },
+    {
+      "vid_id": "Home_02_video_(57)",
+      "env": "Home_02",
+      "actual_has_fall": false,
+      "max_falling_probability": 0.173548,
+      "threshold_prediction": false,
+      "argmax_any_prediction": false
+    },
+    {
+      "vid_id": "Home_02_video_(58)",
+      "env": "Home_02",
+      "actual_has_fall": false,
+      "max_falling_probability": 0.196164,
+      "threshold_prediction": false,
+      "argmax_any_prediction": false
+    },
+    {
+      "vid_id": "Home_02_video_(59)",
+      "env": "Home_02",
+      "actual_has_fall": false,
+      "max_falling_probability": 0.167906,
+      "threshold_prediction": false,
+      "argmax_any_prediction": false
+    },
+    {
+      "vid_id": "Home_02_video_(60)",
+      "env": "Home_02",
+      "actual_has_fall": false,
+      "max_falling_probability": 0.162729,
+      "threshold_prediction": false,
+      "argmax_any_prediction": false
+    }
+  ]
+}
