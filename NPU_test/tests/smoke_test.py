@@ -1,11 +1,16 @@
 from __future__ import annotations
 
 import json
+import sys
 import tempfile
 from pathlib import Path
 
 import cv2
 import numpy as np
+
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
 
 from fallguard.processor import VideoProcessor
 
@@ -16,7 +21,7 @@ def make_video(path: Path) -> None:
         str(path), cv2.VideoWriter_fourcc(*"mp4v"), fps, (width, height)
     )
     if not writer.isOpened():
-        raise RuntimeError("Unable to create smoke-test video")
+        raise RuntimeError("无法创建冒烟测试视频")
     for index in range(fps * seconds):
         timestamp = index / fps
         frame = np.full((height, width, 3), (24, 28, 32), dtype=np.uint8)
@@ -64,7 +69,7 @@ def main() -> None:
         details = root / result.events[0]["json_filename"]
         assert json.loads(details.read_text(encoding="utf-8"))["frame_count"] <= 21
         assert updates[-1][0] == 98.0
-        print("SMOKE TEST PASS")
+        print("冒烟测试通过")
         print(json.dumps(result.summary, indent=2))
 
 

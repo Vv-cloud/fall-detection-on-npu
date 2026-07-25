@@ -35,12 +35,21 @@
 ### 阶段 3：工程基线修复
 
 - **状态：** 进行中
+- 已完成：
+  - 修复 `tests/smoke_test.py` 直接运行时无法导入 `fallguard` 的问题。
+  - 将冒烟测试的运行提示改为中文。
+- 修改文件：
+  - `NPU_test/tests/smoke_test.py`
 
 ## 测试结果
 
 | 测试 | 输入 | 预期 | 实际 | 状态 |
 |---|---|---|---|---|
 | 仓库状态检查 | `git status --short --branch` | 识别两个仓库状态 | 独立仓库干净；组长仓库为 detached HEAD | 通过 |
+| Python 编译检查 | `python -m compileall -q .` | Python 文件均可编译 | 无错误输出 | 通过 |
+| 核心自检 | `python -B fall_detection_mvp.py --self-test` | 环形缓存、特征和状态机断言通过 | 输出 `SELF-TEST PASS` | 通过 |
+| 直接脚本冒烟测试 | `python -B tests/smoke_test.py` | 能导入项目包并确认一个合成跌倒事件 | 450 帧、1 个确认事件 | 通过 |
+| 模块方式冒烟测试 | `python -B -m tests.smoke_test` | 保持原有模块运行方式可用 | 450 帧、1 个确认事件 | 通过 |
 
 ## 错误日志
 
@@ -48,6 +57,7 @@
 |---|---|---:|---|
 | 2026-07-25 | `git diff --no-index` 因发现差异返回状态码 1 | 1 | 识别为正常差异状态，后续使用普通 `git diff` |
 | 2026-07-25 | 首次更新阶段状态时补丁上下文顺序不匹配 | 1 | 重新读取文件并按实际上下文应用补丁 |
+| 2026-07-25 | 在 `NPU_test` 中误用 `.\.venv_review` 路径 | 1 | 改用仓库根目录下的 `..\.venv_review\Scripts\python.exe` |
 
 ## 五问恢复检查
 
