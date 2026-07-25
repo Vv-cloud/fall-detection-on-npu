@@ -1,0 +1,134 @@
+"""生成或校验初赛提交包文件清单。"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+from pathlib import Path
+from typing import Any
+
+
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+DEFAULT_OUTPUT = PROJECT_ROOT / "submission" / "manifest.json"
+REQUIRED_FILES = (
+    "README.md",
+    "docs/14_初赛解题文档.md",
+    "docs/15_初赛PPT内容.md",
+    "submission/PhaseFall_初赛解题文档.docx",
+    "submission/PhaseFall_初赛答辩.pptx",
+    "submission/README.md",
+    "submission/build_docx.py",
+    "submission/build_pptx.mjs",
+    "submission/check_consistency.py",
+    "models/fall_mobilenetv3_small_v1/fall_classifier_fp32.onnx",
+    "models/fall_mobilenetv3_small_v1/test_report.json",
+    "models/fall_mobilenetv3_small_v1/export_report.json",
+)
+
+
+def sha256_file(path: Path) -> str:
+    """流式计算文件 SHA-256，避免一次性加载模型。"""
+    digest = hashlib.sha256()
+    with path.open("rb") as file:
+        for chunk in iter(lambda: file.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def build_manifest() -> dict[str, Any]:
+    """收集提交包中的关键文件及历史指标口径。"""
+    files: list[dict[str, Any]] = []
+    missing: list[str] = []
+    for relative_path in REQUIRED_FILES:
+        path = PROJECT_ROOT / relative_path
+        if not path.is_file():
+            missing.append(relative_path)
+            continue
+        files.append(
+            {
+                "path": relative_path.replace("\\", "/"),
+                "size_bytes": path.stat().st_size,
+                "sha256": sha256_file(path),
+            }
+        )
+    if missing:
+        raise FileNotFoundError(f"提交包缺少必需文件：{', '.join(missing)}")
+
+    return {
+        "schema_version": 1,
+        "project": "PhaseFall",
+        "competition": "校企协同数字技术大赛·华为专项赛道",
+        "evidence_scope": {
+            "historical_classifier_report": True,
+            "official_dataset_retest": False,
+            "real_ir_report": False,
+            "target_npu_report": False,
+            "npu_status": "BLOCKED",
+        },
+        "historical_baseline": {
+            "accuracy": 0.66117,
+            "macro_f1": 0.57901,
+            "falling_f1": 0.64085,
+            "generic_int8_accuracy_drop": 0.3775,
+        },
+        "files": files,
+    }
+
+
+def write_manifest(output_path: Path) -> None:
+    """写入规范化 JSON 清单。"""
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    output_path.write_text(
+        json.dumps(build_manifest(), ensure_ascii=False, indent=2) + "\n",
+        encoding="utf-8",
+    )
+    print(f"已生成提交包清单：{output_path}")
+
+
+def check_manifest(output_path: Path) -> None:
+    """比较当前文件与已保存清单，任一差异均视为失败。"""
+    if not output_path.is_file():
+        raise FileNotFoundError(f"提交包清单不存在：{output_path}")
+    expected = json.loads(output_path.read_text(encoding="utf-8"))
+    current = build_manifest()
+    if expected != current:
+        expected_by_path = {item["path"]: item for item in expected.get("files", [])}
+        current_by_path = {item["path"]: item for item in current["files"]}
+        changed = sorted(
+            path
+            for path in set(expected_by_path) | set(current_by_path)
+            if expected_by_path.get(path) != current_by_path.get(path)
+        )
+        details = "、".join(changed) if changed else "指标或证据范围"
+        raise RuntimeError(f"提交包清单已过期，差异项：{details}")
+    print(f"提交包清单校验通过：{output_path}")
+
+
+def parse_args() -> argparse.Namespace:
+    parser = argparse.ArgumentParser(description="生成或校验 PhaseFall 初赛提交包清单")
+    parser.add_argument(
+        "--output",
+        type=Path,
+        default=DEFAULT_OUTPUT,
+        help="清单输出路径，默认 submission/manifest.json",
+    )
+    parser.add_argument(
+        "--check",
+        action="store_true",
+        help="只校验现有清单，不改写文件",
+    )
+    return parser.parse_args()
+
+
+def main() -> None:
+    args = parse_args()
+    output_path = args.output.resolve()
+    if args.check:
+        check_manifest(output_path)
+    else:
+        write_manifest(output_path)
+
+
+if __name__ == "__main__":
+    main()

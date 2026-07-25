@@ -1,0 +1,127 @@
+from __future__ import annotations
+
+import shutil
+import sys
+import tempfile
+import unittest
+import zipfile
+from pathlib import Path
+
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
+
+from submission.check_consistency import audit_submission
+
+
+GOOD_SOURCE = """# PhaseFall
+
+| 历史测试 Accuracy | 66.12% |
+| Macro F1 | 57.90% |
+| `falling` F1 | 64.09% |
+
+通用 INT8 实验导致准确率下降 37.75 个百分点，已经拒绝。
+当前 NPU 状态为 `BLOCKED`，必须等待真实板卡证据。
+"""
+
+
+def _write_ooxml(path: Path, member: str, text: str) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    xml = (
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+        '<root xmlns:a="urn:test"><a:t>'
+        + text
+        + "</a:t></root>"
+    )
+    with zipfile.ZipFile(path, "w") as archive:
+        archive.writestr(member, xml)
+
+
+def _create_complete_submission(root: Path) -> None:
+    (root / "docs").mkdir(parents=True)
+    (root / "README.md").write_text(GOOD_SOURCE, encoding="utf-8")
+    (root / "docs/14_初赛解题文档.md").write_text(
+        GOOD_SOURCE.replace("66.12%", "0.66117")
+        .replace("57.90%", "0.57901")
+        .replace("64.09%", "0.64085"),
+        encoding="utf-8",
+    )
+    (root / "docs/15_初赛PPT内容.md").write_text(
+        GOOD_SOURCE,
+        encoding="utf-8",
+    )
+
+    _write_ooxml(
+        root / "submission/PhaseFall_初赛解题文档.docx",
+        "word/document.xml",
+        "PhaseFall 初赛解题文档；当前 NPU 状态为 BLOCKED。",
+    )
+    _write_ooxml(
+        root / "submission/PhaseFall_初赛答辩.pptx",
+        "ppt/slides/slide1.xml",
+        "PhaseFall 初赛答辩；当前 NPU 状态为 BLOCKED。",
+    )
+
+    source_model = (
+        PROJECT_ROOT
+        / "models/fall_mobilenetv3_small_v1/fall_classifier_fp32.onnx"
+    )
+    target_model = (
+        root / "models/fall_mobilenetv3_small_v1/fall_classifier_fp32.onnx"
+    )
+    target_model.parent.mkdir(parents=True)
+    shutil.copy2(source_model, target_model)
+
+
+class SubmissionConsistencyTests(unittest.TestCase):
+    def test_完整且一致的提交通过(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="phasefall-submission-") as temporary:
+            root = Path(temporary)
+            _create_complete_submission(root)
+
+            report = audit_submission(root)
+
+            self.assertEqual(report["status"], "PASS")
+            self.assertEqual(report["summary"]["fail"], 0)
+
+    def test_指标占位符模型和NPU状态被篡改时失败(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="phasefall-submission-") as temporary:
+            root = Path(temporary)
+            _create_complete_submission(root)
+            (root / "docs/15_初赛PPT内容.md").write_text(
+                GOOD_SOURCE.replace("66.12%", "88.88%")
+                + "\n[待填写]\n当前 NPU 状态为 PASS。\n",
+                encoding="utf-8",
+            )
+            model = (
+                root
+                / "models/fall_mobilenetv3_small_v1/fall_classifier_fp32.onnx"
+            )
+            with model.open("ab") as target:
+                target.write(b"tampered")
+
+            report = audit_submission(root)
+
+            self.assertEqual(report["status"], "FAIL")
+            failed_names = {
+                check["name"]
+                for check in report["checks"]
+                if check["status"] == "FAIL"
+            }
+            self.assertIn(
+                "docs/15_初赛PPT内容.md：Accuracy",
+                failed_names,
+            )
+            self.assertIn(
+                "无占位符：docs/15_初赛PPT内容.md",
+                failed_names,
+            )
+            self.assertIn(
+                "NPU 状态真实：docs/15_初赛PPT内容.md",
+                failed_names,
+            )
+            self.assertIn("FP32 ONNX SHA-256", failed_names)
+
+
+if __name__ == "__main__":
+    unittest.main()
