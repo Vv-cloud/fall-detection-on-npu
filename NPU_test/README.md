@@ -105,9 +105,12 @@ python training/benchmark_npu.py --provider <目标平台>
 ```powershell
 python -B fall_detection_mvp.py --self-test
 python -B -m tests.smoke_test
+python -B tests/model_integration_test.py
 ```
 
 冒烟测试会生成一个“站立到倒地”的合成视频，运行完整视频处理流程，并检查标注视频和事件证据。该测试默认使用启发式复核，只验证工程流程，不验证训练模型或 NPU。
+
+模型集成测试会强制使用 OpenCV DNN 加载仓库中的 FP32 ONNX 模型，并验证真实模型参与了候选窗口复核。由于输入是合成矩形，该测试不要求模型确认跌倒，也不能作为准确率结论。
 
 ## 6. 项目文档
 

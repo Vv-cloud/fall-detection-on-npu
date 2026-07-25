@@ -38,8 +38,11 @@
 - 已完成：
   - 修复 `tests/smoke_test.py` 直接运行时无法导入 `fallguard` 的问题。
   - 将冒烟测试的运行提示改为中文。
+  - 新增真实加载 FP32 ONNX 模型的集成测试入口。
 - 修改文件：
   - `NPU_test/tests/smoke_test.py`
+  - `NPU_test/tests/model_integration_test.py`
+  - `NPU_test/README.md`
 
 ## 测试结果
 
@@ -50,6 +53,7 @@
 | 核心自检 | `python -B fall_detection_mvp.py --self-test` | 环形缓存、特征和状态机断言通过 | 输出 `SELF-TEST PASS` | 通过 |
 | 直接脚本冒烟测试 | `python -B tests/smoke_test.py` | 能导入项目包并确认一个合成跌倒事件 | 450 帧、1 个确认事件 | 通过 |
 | 模块方式冒烟测试 | `python -B -m tests.smoke_test` | 保持原有模块运行方式可用 | 450 帧、1 个确认事件 | 通过 |
+| ONNX 模型集成测试 | `python -B tests/model_integration_test.py` | OpenCV DNN 加载真实 FP32 ONNX 并参与候选复核 | 450 帧、1 个候选事件、16 帧完成模型复核 | 通过 |
 
 ## 错误日志
 

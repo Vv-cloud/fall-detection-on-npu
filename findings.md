@@ -35,6 +35,8 @@
 - README 中的 `python -B tests/smoke_test.py` 会因包导入路径失败。
 - 修复导入路径后，直接脚本和 `python -m` 两种方式都能通过冒烟测试。
 - 现有冒烟测试默认使用启发式复核，不验证训练好的 ONNX 模型或 NPU。
+- 新增模型集成测试后，FP32 ONNX 可由 OpenCV DNN 正确加载并参与 16 个候选帧复核。
+- 合成矩形视频在真实 ONNX 模型下触发 1 个候选事件但确认数为 0，置信度为 0.4758；该结果说明模型链路已接通，也说明合成冒烟视频不能用作模型精度验证。
 - `NPU_test/README.md` 和 `NPU_test/training/README.md` 当前主要使用英文，不符合新的中文协作要求。
 - README 示例包含 `D:\learning\NPU_test` 绝对路径，需要改成相对路径，避免绑定组长本机环境。
 - 多份使用文档仍引用会失败的 `python -B tests\smoke_test.py` 命令。
