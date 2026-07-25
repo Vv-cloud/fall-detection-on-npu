@@ -105,3 +105,38 @@
 - 当前 ONNX Runtime 仅提供 `AzureExecutionProvider` 和 `CPUExecutionProvider`，不存在可用于验收的 NPU Provider。
 - 严格 NPU 基准现会在 Provider 不可用时返回状态码 2，同时保存 `status=blocked`、可用 Provider、模型哈希和错误原因。
 - NPU 最终验收器将 CPU 回退、会话含 CPU 或硬指标超限判为 `FAIL`，将未提供板卡、部署产物、端到端时延、NPU 内存或准确率报告判为 `BLOCKED`。
+
+## 2026-07-25 初赛材料封板发现
+
+- 最终解题文档和 13 页答辩演示均把 66.12% Accuracy、57.90% Macro-F1、64.09% `falling` F1 明确标记为 full-frame 历史基线，不把合成冒烟结果当作准确率。
+- 答辩材料采用分类层、事件层、场景层、板端层四层证据链；真实 IR 与目标 NPU 均保持未验证或 `BLOCKED`，未包装成已完成能力。
+- `submission/check_consistency.py` 可同时读取 Markdown 与 DOCX/PPTX 的 OOXML 文本，防止基线数字漂移、占位符残留和 NPU 状态误标。
+- `submission/manifest.json` 固定关键文件哈希；材料、模型或报告更新后必须重新生成，否则 `build_manifest.py --check` 会失败。
+- PPTX 逐页渲染和画布溢出检查通过；DOCX 因本机缺少 LibreOffice，只获得结构、标题、分节和无障碍审计证据，尚缺最终视觉渲染证据。
+- OF-Syn Xet 下载日志最终出现 TLS handshake EOF 并重试耗尽；目录只保留标签与划分元数据，没有可用于准确率复测的图片或 `test_manifest.csv`。改走普通 HTTP 后再复测。
+
+## 2026-07-25 外部真实数据与最终审计发现
+
+- `seanphan/le2i-sentinel-frames` 提供 130 个视频的三帧摘要和视频级
+  `has_fall`，没有逐帧类别、动作起止时间或采样时间戳。因此它适合外部
+  视频级 `falling-vs-rest` 压力测试，不适合生成逐帧五分类 Accuracy。
+- FP32 ONNX 在该集合上的“任一帧 argmax 为 falling”规则得到
+  Accuracy 0.684615、Precision 0.891892、Recall 0.666667、
+  Specificity 0.741935、F1 0.763006，混淆矩阵为 `[[23,8],[33,66]]`。
+  高 Precision 与仍有 33 个漏报同时存在，说明现有单帧 full-frame 基线
+  不能直接承担最终报警判定。
+- 固定 0.5 阈值规则 Recall 仅 0.595960；当前证据不支持在这 130 个视频上
+  调阈值，因为测试集没有独立验证划分。后续应在训练/验证集上冻结阈值，再
+  对完整事件测试集一次性评测。
+- 外部报告已固定数据内容哈希、metadata 哈希、模型哈希和混淆矩阵轴定义，
+  并使用相对路径，避免证据绑定到个人电脑。
+- 初版答辩 PPT 的逐类 F1 图表与 `test_report.json` 存在漂移；修正后新增
+  OOXML 图表序列审计和篡改单元测试，避免文本数字正确但图表数字错误。
+- 当前提交审计共 34 项，覆盖三份源材料、DOCX/PPTX、历史指标、INT8 结论、
+  ONNX 哈希、逐类 F1 图表、13 页来源备注、Le2i 指标边界和 NPU 状态。
+- DOCX 缺少 LibreOffice 视觉渲染证据，但结构、标题层级、分节、表格完整性、
+  占位符和无障碍审计均通过；最终提交前应在装有 Word/LibreOffice 的机器上
+  再做一次分页和字体视觉检查。
+- 官方 OF-Syn 归档约 9.72 GB。安全恢复已证明普通 HTTP 残片是旧
+  incomplete 文件的完整前缀，并从 524,288,000 字节继续；在归档、解包和
+  清单完全就绪前，不得把任何预计数或部分文件结果写成五分类复测结论。
