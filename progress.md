@@ -55,6 +55,15 @@
 ### 阶段 4：竞赛核心功能推进
 
 - **状态：** 进行中
+- 已完成：
+  - 新增视频事件级评测模块，统一计算 TP、FP、FN、Precision、Recall、F1、FA/h 和 TTD。
+  - 支持同一人物冷却期重复报警合并、多人 track_id 检查和 RGB/IR 分域统计。
+  - 新增事件级评测单元测试和中文数据格式说明。
+- 新增文件：
+  - `NPU_test/evaluation/__init__.py`
+  - `NPU_test/evaluation/event_metrics.py`
+  - `NPU_test/tests/test_event_metrics.py`
+  - `NPU_test/docs/09_事件级评测规范.md`
 
 ## 测试结果
 
@@ -68,6 +77,7 @@
 | ONNX 模型集成测试 | `python -B tests/model_integration_test.py` | OpenCV DNN 加载真实 FP32 ONNX 并参与候选复核 | 450 帧、1 个候选事件、16 帧完成模型复核 | 通过 |
 | 基线摘要生成 | `python -m training.report_baseline` | 根据模型和 JSON 报告生成中文摘要 | 生成 `docs/08_基线指标摘要.md` | 通过 |
 | 基线摘要一致性 | `python -m training.report_baseline --check` | 检查摘要与模型、报告一致 | 输出“基线摘要检查通过” | 通过 |
+| 事件级评测单元测试 | `python -B tests/test_event_metrics.py` | 验证事件匹配、冷却去重、多人 ID 和错误输入 | 3 个测试全部通过 | 通过 |
 
 ## 错误日志
 

@@ -122,6 +122,7 @@ python -B tests/model_integration_test.py
 
 ```powershell
 python -m training.report_baseline --check
+python -B tests/test_event_metrics.py
 ```
 
 ## 6. 项目文档
@@ -134,6 +135,7 @@ python -m training.report_baseline --check
 - [GitHub 大文件说明](docs/06_GitHub大文件说明.txt)
 - [竞赛路线与实现对照](docs/07_竞赛路线与实现对照.md)
 - [单帧分类基线摘要](docs/08_基线指标摘要.md)
+- [视频事件级评测规范](docs/09_事件级评测规范.md)
 - [训练说明](training/README.md)
 
 ## 7. 协作要求
