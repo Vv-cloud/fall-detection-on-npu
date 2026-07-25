@@ -172,7 +172,21 @@ python -m evaluation.run_dataset `
 - [批量视频预测规范](docs/11_批量视频预测规范.md)
 - [分类准确率复测规范](docs/12_分类准确率复测规范.md)
 - [NPU 严格验收规范](docs/13_NPU严格验收规范.md)
+- [初赛解题文档定稿](docs/14_初赛解题文档.md)
+- [初赛答辩 PPT 内容](docs/15_初赛PPT内容.md)
 - [训练说明](training/README.md)
+
+初赛交付物位于 `submission/`。解题文档可使用内置文档运行时重新生成：
+
+```powershell
+python submission/build_docx.py
+```
+
+答辩 PPT 使用 `@oai/artifact-tool` 生成，源码为 `submission/build_pptx.mjs`；其生成环境与逐页渲染验证方法见文件内说明和项目进度日志。正式提交前运行：
+
+```powershell
+python submission/check_consistency.py
+```
 
 ## 7. 协作要求
 
