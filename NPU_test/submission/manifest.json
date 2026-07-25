@@ -5,6 +5,7 @@
   "evidence_scope": {
     "historical_classifier_report": true,
     "official_dataset_retest": false,
+    "external_real_video_stress_test": true,
     "real_ir_report": false,
     "target_npu_report": false,
     "npu_status": "BLOCKED"
@@ -18,33 +19,48 @@
   "files": [
     {
       "path": "README.md",
-      "size_bytes": 7689,
-      "sha256": "1ef8966c75ccafca6a799a2adc06ff4d868ccd43311fe0f5f1075ff8dbd41a9c"
+      "size_bytes": 8416,
+      "sha256": "7c63bf3323812984f2d976c948db954accf5ba35697c16400031424f6e5f7baa"
     },
     {
       "path": "docs/14_初赛解题文档.md",
-      "size_bytes": 14258,
-      "sha256": "1e0f0f7aa4268152030b8c3c1d32b7d5842f4e9f509fe724f98766628b960e5c"
+      "size_bytes": 15569,
+      "sha256": "5d83fef12018f58fb1def0531671c3620f523ceb7303ccae75d625c5689c92c9"
     },
     {
       "path": "docs/15_初赛PPT内容.md",
-      "size_bytes": 4497,
-      "sha256": "e7b242a473c10e3df9c5afd57cff3e80c66ac1a96e6ef40f6959e2aba91a1182"
+      "size_bytes": 4825,
+      "sha256": "0fd350c564a4705f0404339d3411d87a53890b3a50d416a9330e28cf8a39c655"
+    },
+    {
+      "path": "docs/16_外部真实数据压力测试.md",
+      "size_bytes": 3872,
+      "sha256": "9b83316d168f6936385ecdca1edd2dd7d5148ae2992271b9208ae7355d3259b6"
+    },
+    {
+      "path": "evaluation/binary_fall_accuracy.py",
+      "size_bytes": 12008,
+      "sha256": "7410f1302b3a0a3b351a86f37af506ab0c6248fd69ef0327c6da2fbc338a4107"
+    },
+    {
+      "path": "evidence/accuracy/le2i_video_level.json",
+      "size_bytes": 33846,
+      "sha256": "5df1cc278b0ac79d127be7be702299323824e91e7db3a320aa1690b7ae1814b7"
     },
     {
       "path": "submission/PhaseFall_初赛解题文档.docx",
-      "size_bytes": 47916,
-      "sha256": "caa35b9e69f38a81376f6ff1ad7008cc7105edf21942359eb3a007a462aeb749"
+      "size_bytes": 48626,
+      "sha256": "9d1d5945614f4e8649701c1d2e5af48b125a7d767371852c3020da03f2d45a04"
     },
     {
       "path": "submission/PhaseFall_初赛答辩.pptx",
-      "size_bytes": 66130,
-      "sha256": "d17492c109566a6df05ca1f39ab24db831b40d8fe30798110ebc958d0ba785f0"
+      "size_bytes": 68249,
+      "sha256": "5030a924587cbfed09981e51267d9eca4ab042f56c8cde8c36f410ed496068d1"
     },
     {
       "path": "submission/README.md",
-      "size_bytes": 1487,
-      "sha256": "64e740265b9681849da7cf12c41a2c351a6594bc70ddaab32d2c49f588202391"
+      "size_bytes": 2004,
+      "sha256": "9870710f86ce94d2488d84cbfda60d25f59b6627449748e91081606ea5f3a1e0"
     },
     {
       "path": "submission/build_docx.py",
@@ -53,13 +69,23 @@
     },
     {
       "path": "submission/build_pptx.mjs",
-      "size_bytes": 27302,
-      "sha256": "baf3179307c53a98c3254e12848556d928d746f5c5a6abf418a6e2ed04b5078c"
+      "size_bytes": 29479,
+      "sha256": "bb6d5a11c2472dc828580a15155689df62a10bac27aae9aa94581c2f9c0a4d4a"
     },
     {
       "path": "submission/check_consistency.py",
-      "size_bytes": 10852,
-      "sha256": "6e54a1a6e8f2e7bc45fe5e4aa0ec23a723788c6a7bc499ea51dd678b9f6685b9"
+      "size_bytes": 17241,
+      "sha256": "67eb6a778697558fe9eee9b8c8a37f7582c4fe3887d8e648abd543d47b571746"
+    },
+    {
+      "path": "tests/test_binary_fall_accuracy.py",
+      "size_bytes": 1910,
+      "sha256": "b06508039fa70685a2d21cb8be6d449a969be7ed25d0fdff50478350c757ba81"
+    },
+    {
+      "path": "tests/test_submission_consistency.py",
+      "size_bytes": 7504,
+      "sha256": "89e4b2e361d5bc15abf16d463ded653e8d5447561f642ccc41de608be052457b"
     },
     {
       "path": "models/fall_mobilenetv3_small_v1/fall_classifier_fp32.onnx",

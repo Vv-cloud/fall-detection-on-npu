@@ -26,9 +26,32 @@ FINAL_ARTIFACTS = (
     Path("submission/PhaseFall_初赛答辩.pptx"),
 )
 
+EXTERNAL_EVIDENCE = Path("evidence/accuracy/le2i_video_level.json")
+
 MODEL_PATH = Path(
     "models/fall_mobilenetv3_small_v1/fall_classifier_fp32.onnx"
 )
+
+EXPECTED_CLASS_F1 = {
+    "standing": 0.71429,
+    "bending": 0.17857,
+    "sitting": 0.62207,
+    "lying": 0.73927,
+    "falling": 0.64085,
+}
+
+EXPECTED_EXTERNAL_METRICS = {
+    "max_probability_threshold": {
+        "accuracy": 0.630769,
+        "recall": 0.595960,
+        "f1": 0.710843,
+    },
+    "argmax_any": {
+        "accuracy": 0.684615,
+        "recall": 0.666667,
+        "f1": 0.763006,
+    },
+}
 
 METRIC_SPECS = {
     "Accuracy": {"expected": 0.6612, "tolerance": 0.00005},
@@ -156,6 +179,47 @@ def _read_material(path: Path) -> str:
     return path.read_text(encoding="utf-8")
 
 
+def _ppt_chart_series(path: Path, series_name: str) -> dict[str, float] | None:
+    """从 PPTX 图表 XML 中读取指定序列，避免图表数字游离于文本审计。"""
+    namespace = {"c": "http://schemas.openxmlformats.org/drawingml/2006/chart"}
+    with zipfile.ZipFile(path) as archive:
+        for member in archive.namelist():
+            if "/charts/" not in member or not member.lower().endswith(".xml"):
+                continue
+            root = ElementTree.fromstring(archive.read(member))
+            for series in root.findall(".//c:ser", namespace):
+                title = series.find("./c:tx/c:v", namespace)
+                if title is None or title.text != series_name:
+                    continue
+                categories = {
+                    int(point.attrib["idx"]): point.find("c:v", namespace).text
+                    for point in series.findall(".//c:cat//c:pt", namespace)
+                }
+                values = {
+                    int(point.attrib["idx"]): float(point.find("c:v", namespace).text)
+                    for point in series.findall(".//c:val//c:pt", namespace)
+                }
+                if set(categories) != set(values):
+                    raise ValueError(f"PPT 图表 {series_name} 类别与数值索引不一致")
+                return {categories[index]: values[index] for index in sorted(categories)}
+    return None
+
+
+def _ppt_source_notes(path: Path) -> tuple[int, int]:
+    """统计 PPT 页数与含 [Sources] 的演讲者备注页数。"""
+    slide_pattern = re.compile(r"^ppt/slides/slide\d+\.xml$", re.IGNORECASE)
+    note_pattern = re.compile(r"^ppt/notesSlides/notesSlide\d+\.xml$", re.IGNORECASE)
+    with zipfile.ZipFile(path) as archive:
+        slide_count = sum(bool(slide_pattern.match(name)) for name in archive.namelist())
+        source_notes = 0
+        for member in archive.namelist():
+            if not note_pattern.match(member):
+                continue
+            text = "\n".join(ElementTree.fromstring(archive.read(member)).itertext())
+            source_notes += "[Sources]" in text
+    return slide_count, source_notes
+
+
 def _has_false_npu_pass(text: str) -> bool:
     """仅拦截把当前 NPU 状态写成 PASS 的明确声明，避免误伤自检 PASS。"""
     patterns = (
@@ -243,6 +307,96 @@ def audit_submission(project_root: Path) -> dict[str, Any]:
             value=path.stat().st_size if path.is_file() else None,
             detail="最终 DOCX/PPTX 必须存在且文件非空",
         )
+
+    ppt_path = root / FINAL_ARTIFACTS[1]
+    if ppt_path.is_file():
+        try:
+            chart_values = _ppt_chart_series(ppt_path, "F1")
+            chart_passed = chart_values is not None and all(
+                abs(chart_values.get(name, -1.0) - expected) <= 0.000005
+                for name, expected in EXPECTED_CLASS_F1.items()
+            )
+            _add_check(
+                checks,
+                "PPT 逐类 F1 图表口径",
+                chart_passed,
+                value=chart_values,
+                detail=f"预期 {EXPECTED_CLASS_F1}",
+            )
+            slide_count, source_notes = _ppt_source_notes(ppt_path)
+            _add_check(
+                checks,
+                "PPT 来源备注完整",
+                slide_count > 0 and source_notes == slide_count,
+                value={"slides": slide_count, "source_notes": source_notes},
+                detail="每页演讲者备注都应包含 [Sources] 来源块",
+            )
+        except (ValueError, ElementTree.ParseError, zipfile.BadZipFile) as error:
+            _add_check(
+                checks,
+                "PPT 图表与来源备注可审计",
+                False,
+                value=type(error).__name__,
+                detail=str(error),
+            )
+
+    evidence_path = root / EXTERNAL_EVIDENCE
+    evidence_exists = evidence_path.is_file()
+    _add_check(
+        checks,
+        f"外部真实压力测试证据存在：{EXTERNAL_EVIDENCE.as_posix()}",
+        evidence_exists,
+        value=str(evidence_path),
+        detail="Le2i 视频级二分类结果必须保存为结构化证据",
+    )
+    if evidence_exists:
+        try:
+            evidence = json.loads(evidence_path.read_text(encoding="utf-8"))
+            actual_metrics = {
+                rule: {
+                    metric: evidence["rules"][rule]["metrics"][metric]
+                    for metric in expected
+                }
+                for rule, expected in EXPECTED_EXTERNAL_METRICS.items()
+            }
+            metrics_passed = all(
+                abs(actual_metrics[rule][metric] - value) <= 0.0000005
+                for rule, expected in EXPECTED_EXTERNAL_METRICS.items()
+                for metric, value in expected.items()
+            )
+            evidence_boundary_passed = (
+                evidence.get("frame_accuracy", {}).get("reported") is False
+                and evidence.get("dataset", {}).get("videos") == 130
+                and evidence.get("dataset", {}).get("frames") == 390
+                and evidence.get("model", {}).get("sha256") == EXPECTED_MODEL_SHA256
+            )
+            _add_check(
+                checks,
+                "外部真实压力测试指标口径",
+                metrics_passed,
+                value=actual_metrics,
+                detail=f"预期 {EXPECTED_EXTERNAL_METRICS}",
+            )
+            _add_check(
+                checks,
+                "外部真实压力测试边界",
+                evidence_boundary_passed,
+                value={
+                    "frame_accuracy_reported": evidence.get("frame_accuracy", {}).get("reported"),
+                    "videos": evidence.get("dataset", {}).get("videos"),
+                    "frames": evidence.get("dataset", {}).get("frames"),
+                    "model_sha256": evidence.get("model", {}).get("sha256"),
+                },
+                detail="不得报告逐帧准确率，样本量与模型哈希必须固定",
+            )
+        except (KeyError, TypeError, ValueError, json.JSONDecodeError) as error:
+            _add_check(
+                checks,
+                "外部真实压力测试证据可审计",
+                False,
+                value=type(error).__name__,
+                detail=str(error),
+            )
 
     model_path = root / MODEL_PATH
     actual_hash = _sha256(model_path) if model_path.is_file() else None

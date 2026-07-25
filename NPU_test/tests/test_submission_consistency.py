@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import shutil
 import sys
 import tempfile
@@ -24,8 +25,36 @@ GOOD_SOURCE = """# PhaseFall
 当前 NPU 状态为 `BLOCKED`，必须等待真实板卡证据。
 """
 
+CHART_XML = """<?xml version="1.0" encoding="utf-8"?>
+<c:chartSpace xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart">
+  <c:chart><c:plotArea><c:barChart><c:ser>
+    <c:tx><c:v>F1</c:v></c:tx>
+    <c:cat><c:strLit>
+      <c:pt idx="0"><c:v>standing</c:v></c:pt>
+      <c:pt idx="1"><c:v>bending</c:v></c:pt>
+      <c:pt idx="2"><c:v>sitting</c:v></c:pt>
+      <c:pt idx="3"><c:v>lying</c:v></c:pt>
+      <c:pt idx="4"><c:v>falling</c:v></c:pt>
+    </c:strLit></c:cat>
+    <c:val><c:numLit>
+      <c:pt idx="0"><c:v>0.71429</c:v></c:pt>
+      <c:pt idx="1"><c:v>0.17857</c:v></c:pt>
+      <c:pt idx="2"><c:v>0.62207</c:v></c:pt>
+      <c:pt idx="3"><c:v>0.73927</c:v></c:pt>
+      <c:pt idx="4"><c:v>0.64085</c:v></c:pt>
+    </c:numLit></c:val>
+  </c:ser></c:barChart></c:plotArea></c:chart>
+</c:chartSpace>
+"""
 
-def _write_ooxml(path: Path, member: str, text: str) -> None:
+
+def _write_ooxml(
+    path: Path,
+    member: str,
+    text: str,
+    *,
+    extra_members: dict[str, str] | None = None,
+) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     xml = (
         '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
@@ -35,6 +64,8 @@ def _write_ooxml(path: Path, member: str, text: str) -> None:
     )
     with zipfile.ZipFile(path, "w") as archive:
         archive.writestr(member, xml)
+        for name, content in (extra_members or {}).items():
+            archive.writestr(name, content)
 
 
 def _create_complete_submission(root: Path) -> None:
@@ -60,7 +91,43 @@ def _create_complete_submission(root: Path) -> None:
         root / "submission/PhaseFall_初赛答辩.pptx",
         "ppt/slides/slide1.xml",
         "PhaseFall 初赛答辩；当前 NPU 状态为 BLOCKED。",
+        extra_members={
+            "ppt/slides/charts/chart1.xml": CHART_XML,
+            "ppt/notesSlides/notesSlide1.xml": (
+                '<?xml version="1.0" encoding="UTF-8"?>'
+                "<root><text>[Sources] test_report.json [/Sources]</text></root>"
+            ),
+        },
     )
+
+    evidence = {
+        "frame_accuracy": {"reported": False},
+        "dataset": {"videos": 130, "frames": 390},
+        "model": {
+            "sha256": (
+                "73ad72b48d73a464c0edd97cab45dc4a1ddda4a2fb735d7a49cc179a98eb5f8a"
+            )
+        },
+        "rules": {
+            "max_probability_threshold": {
+                "metrics": {
+                    "accuracy": 0.630769,
+                    "recall": 0.595960,
+                    "f1": 0.710843,
+                }
+            },
+            "argmax_any": {
+                "metrics": {
+                    "accuracy": 0.684615,
+                    "recall": 0.666667,
+                    "f1": 0.763006,
+                }
+            },
+        },
+    }
+    evidence_path = root / "evidence/accuracy/le2i_video_level.json"
+    evidence_path.parent.mkdir(parents=True)
+    evidence_path.write_text(json.dumps(evidence), encoding="utf-8")
 
     source_model = (
         PROJECT_ROOT
@@ -121,6 +188,36 @@ class SubmissionConsistencyTests(unittest.TestCase):
                 failed_names,
             )
             self.assertIn("FP32 ONNX SHA-256", failed_names)
+
+    def test_PPT逐类F1图表被篡改时失败(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="phasefall-submission-") as temporary:
+            root = Path(temporary)
+            _create_complete_submission(root)
+            _write_ooxml(
+                root / "submission/PhaseFall_初赛答辩.pptx",
+                "ppt/slides/slide1.xml",
+                "PhaseFall 初赛答辩；当前 NPU 状态为 BLOCKED。",
+                extra_members={
+                    "ppt/slides/charts/chart1.xml": CHART_XML.replace(
+                        "0.71429",
+                        "0.764",
+                    ),
+                    "ppt/notesSlides/notesSlide1.xml": (
+                        '<?xml version="1.0" encoding="UTF-8"?>'
+                        "<root><text>[Sources] test_report.json [/Sources]</text></root>"
+                    ),
+                },
+            )
+
+            report = audit_submission(root)
+
+            self.assertEqual(report["status"], "FAIL")
+            failed_names = {
+                check["name"]
+                for check in report["checks"]
+                if check["status"] == "FAIL"
+            }
+            self.assertIn("PPT 逐类 F1 图表口径", failed_names)
 
 
 if __name__ == "__main__":
