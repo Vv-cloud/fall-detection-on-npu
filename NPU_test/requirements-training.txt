@@ -1,0 +1,11 @@
+-r requirements.txt
+
+# 数据准备
+huggingface-hub>=0.24
+Pillow>=10.0
+
+# 模型训练与导出
+torch>=2.3
+torchvision>=0.18
+onnx>=1.16
+onnxruntime>=1.18

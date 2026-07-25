@@ -21,6 +21,12 @@ python app.py
 
 浏览器访问 `http://127.0.0.1:8000`。
 
+训练和 ONNX 导出需要额外依赖：
+
+```powershell
+python -m pip install -r requirements-training.txt
+```
+
 也可以直接使用 Uvicorn：
 
 ```powershell

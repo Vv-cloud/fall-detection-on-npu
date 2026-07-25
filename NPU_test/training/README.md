@@ -1,28 +1,122 @@
-# FallGuard model training
+# FallGuard 模型训练说明
 
-The training target is a five-class MobileNetV3-Small review model:
+## 1. 当前训练目标
 
-1. `standing`: walking, standing, standing up, jumping, other upright activity
-2. `bending`: kneeling and squatting transitions/states
-3. `sitting`: sitting down and sitting
-4. `lying`: intentional lying down and lying
-5. `falling`: falling and post-fall state
+当前基线模型是五分类 MobileNetV3-Small 单帧复核模型：
 
-The prepared subset contains 3,439 training, 666 validation, and 667 test frames from OmniFall OF-Syn. Videos are split by source video before frame extraction. The `bending` class uses every available segment (239/26/27), while the training sampler oversamples it with random augmentation.
+| 类别 | 包含动作 |
+|---|---|
+| `standing` | 行走、站立、起立、跳跃和其他直立动作 |
+| `bending` | 跪下、跪姿、下蹲和蹲姿 |
+| `sitting` | 坐下和坐姿 |
+| `lying` | 主动躺下和躺卧 |
+| `falling` | 跌倒过程和跌倒后状态 |
+
+该模型用于验证训练、ONNX 导出和候选窗口复核流程，是竞赛对比基线，不是最终的视频时序模型。
+
+## 2. 安装训练依赖
+
+在 `NPU_test` 目录执行：
+
+```powershell
+python -m pip install -r requirements-training.txt
+```
+
+`requirements.txt` 只包含 Web 和视频推理所需的运行依赖；`requirements-training.txt` 额外包含 PyTorch、ONNX、ONNX Runtime、Pillow 和 Hugging Face Hub。
+
+目标 NPU 的编译器、Runtime 和 ONNX Runtime Execution Provider 不放入通用依赖文件，应按照目标芯片厂商文档在独立环境中安装。
+
+## 3. 数据准备
+
+当前数据来自 OmniFall OF-Syn：
+
+- 训练帧：3,439；
+- 验证帧：666；
+- 测试帧：667；
+- 划分依据：OmniFall 的源视频划分；
+- 采样方式：每个标注动作片段抽取一个代表帧。
+
+执行：
 
 ```powershell
 python -m training.prepare_omnifall --download-archive
-python -m training.train_classifier --output models/fall_mobilenetv3_small_v1 --batch-size 128 --workers 8
-python -m training.export_quantize --checkpoint models/fall_mobilenetv3_small_v1/best.pt --output models/fall_mobilenetv3_small_v1
 ```
 
-Training uses the NVIDIA GPU when CUDA is available. Generic INT8 QDQ quantization was rejected because its measured accuracy drop exceeded the 3% guardrail. `fall_classifier_fp32.onnx` is the portable source model; each target NPU may compile it to a vendor-specific precision or artifact while preserving the model contract.
+当前数据准备流程使用完整视频帧，而应用运行时会裁剪人体 ROI。该训练—部署分布差异是已知问题，后续必须统一 ROI 后重新训练和评测。
 
-Run the strict benchmark inside the target vendor environment:
+## 4. 模型训练
 
 ```powershell
-cd D:\learning\NPU_test
-python training\benchmark_npu.py --provider intel
+python -m training.train_classifier `
+  --output models/fall_mobilenetv3_small_v1 `
+  --batch-size 128 `
+  --workers 8
 ```
 
-Provider aliases are `amd`, `intel`, `ascend`, and `qualcomm`. See `NPU多平台测试.md` for the target-machine acceptance procedure.
+当 CUDA 可用时，训练脚本会使用 NVIDIA GPU。训练结束后保存模型权重、训练日志和测试报告。
+
+现有测试报告：
+
+```text
+models/fall_mobilenetv3_small_v1/test_report.json
+```
+
+报告中的 Accuracy 和 F1 是单帧分类指标，不能替代视频事件级 Precision、Recall、FA/h 和报警延迟。
+
+## 5. ONNX 导出与量化
+
+```powershell
+python -m training.export_quantize `
+  --checkpoint models/fall_mobilenetv3_small_v1/best.pt `
+  --output models/fall_mobilenetv3_small_v1
+```
+
+模型输入输出约定：
+
+| 项目 | 内容 |
+|---|---|
+| 输入名称 | 以导出模型为准 |
+| 输入形状 | `1 × 3 × 224 × 224` |
+| 颜色顺序 | RGB |
+| 归一化 | ImageNet mean/std |
+| 输出形状 | `1 × 5` |
+| 类别顺序 | `standing, bending, sitting, lying, falling` |
+
+通用 ONNX Runtime INT8 QDQ 量化因准确率下降超过 3% 门槛而被拒绝。部署时保留 `fall_classifier_fp32.onnx` 作为源模型，再使用目标 NPU 厂商工具重新校准、量化和编译。
+
+## 6. NPU 严格验证
+
+在目标厂商环境中执行：
+
+```powershell
+python training/benchmark_npu.py --provider <目标平台>
+```
+
+Provider 别名：
+
+- `amd`
+- `intel`
+- `ascend`
+- `qualcomm`
+
+验收时必须禁止 CPU 回退，并记录：
+
+- 目标芯片、OS、SDK 和驱动版本；
+- 模型文件和 SHA256；
+- 实际 Provider 和算子分配；
+- 预处理、NPU 推理、后处理和端到端 p50/p95；
+- NPU 峰值存储；
+- 至少 1,000 帧连续运行结果。
+
+详细步骤见 `../NPU多平台测试.md`。
+
+## 7. 已知限制
+
+- 训练数据目前以合成数据为主；
+- 训练使用全帧，部署复核使用人体 ROI；
+- `falling` 类合并了跌倒过程和跌倒后状态；
+- 模型是单帧分类器，不能直接理解动作阶段；
+- 尚无真实红外独立测试结果；
+- 尚无目标 NPU 板端性能和内存证据。
+
+这些限制应作为下一阶段的数据、时序模型和端侧验证任务，不得在竞赛文档中写成已解决问题。

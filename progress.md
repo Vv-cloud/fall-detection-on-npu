@@ -39,10 +39,14 @@
   - 修复 `tests/smoke_test.py` 直接运行时无法导入 `fallguard` 的问题。
   - 将冒烟测试的运行提示改为中文。
   - 新增真实加载 FP32 ONNX 模型的集成测试入口。
+  - 将运行依赖与训练依赖拆分，避免基础部署环境安装完整训练工具链。
+  - 将训练 README 改写为中文，补充模型定位、数据限制和 NPU 严格验收要求。
 - 修改文件：
   - `NPU_test/tests/smoke_test.py`
   - `NPU_test/tests/model_integration_test.py`
   - `NPU_test/README.md`
+  - `NPU_test/requirements-training.txt`
+  - `NPU_test/training/README.md`
 
 ## 测试结果
 
