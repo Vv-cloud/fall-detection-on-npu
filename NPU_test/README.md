@@ -127,6 +127,18 @@ python -B tests/test_event_metrics.py
 
 ## 6. 项目文档
 
+批量视频评测可先运行：
+
+```powershell
+python -m evaluation.run_dataset `
+  --manifest data/evaluation/manifest.json `
+  --output-dir runs/evaluation `
+  --pose-backend motion `
+  --model models/fall_mobilenetv3_small_v1/fall_classifier_fp32.onnx
+```
+
+生成的 `runs/evaluation/predictions.json` 可直接交给事件级评测器。正式准确率结论不得使用 `motion` 占位前端。
+
 - [使用手册](docs/01_使用手册.txt)
 - [文件结构](docs/02_文件结构.txt)
 - [训练过程](docs/03_训练过程.txt)
@@ -137,6 +149,7 @@ python -B tests/test_event_metrics.py
 - [单帧分类基线摘要](docs/08_基线指标摘要.md)
 - [视频事件级评测规范](docs/09_事件级评测规范.md)
 - [训练与部署 ROI 对齐规范](docs/10_ROI数据对齐规范.md)
+- [批量视频预测规范](docs/11_批量视频预测规范.md)
 - [训练说明](training/README.md)
 
 ## 7. 协作要求

@@ -86,3 +86,12 @@
 ## 外部资料记录
 
 - 暂无新增浏览器或视觉资料。
+
+## 2026-07-25 本轮恢复结论
+
+- 当前工作分支为 `codex/competition-roadmap`，恢复时工作树干净，HEAD 为 `b7a62bc`。
+- `fallguard.processor.VideoProcessor` 已提供单视频分析结果，但尚未提供数据集清单驱动、跨视频预测聚合和直接衔接事件级评测的命令行入口。
+- `evaluation.event_metrics` 接受按 `video_id` 聚合的预测 JSON，因此批量推理工具只需稳定生成其 `videos[].events` 契约，不应复制评测算法。
+- 现有 `training/benchmark_npu.py` 默认禁止 CPU fallback，但报告尚未校验会话实际 provider、模型哈希、端到端视频时延和峰值内存，不能单独作为赛题 NPU 验收证据。
+- `evaluation/run_dataset.py` 现可把视频清单转换为事件级预测清单，逐视频输出仍由 `VideoProcessor` 生成；事件级评测器无需修改即可读取该结果。
+- 批量预测集成测试使用 18 秒合成跌倒视频得到 1 个 TP、0 个 FP。该结果只证明批量链路与评测契约可用，不代表真实数据准确率。

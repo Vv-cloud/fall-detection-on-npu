@@ -55,6 +55,7 @@
 ### 阶段 4：竞赛核心功能推进
 
 - **状态：** 进行中
+- **本轮执行顺序：** 批量视频预测 → 准确率复测 → 真实数据核查 → NPU 严格验收 → 文档与 PPT 封板 → 全量回归
 - 已完成：
   - 新增视频事件级评测模块，统一计算 TP、FP、FN、Precision、Recall、F1、FA/h 和 TTD。
   - 支持同一人物冷却期重复报警合并、多人 track_id 检查和 RGB/IR 分域统计。
@@ -72,6 +73,8 @@
   - 新增训练 ROI 数据转换单元测试和中文对齐规范。
   - 完成共享 ROI 重构与训练数据转换两个独立提交。
   - 完成核心自检、启发式冒烟、ONNX 集成、事件评测和 ROI 测试的全链路回归。
+  - 新增清单驱动的批量视频预测器，输出可直接衔接事件级评测器的 `predictions.json`。
+  - 新增批量预测集成测试：合成视频评测得到 TP=1、FP=0，并验证重复 `video_id` 会被拒绝。
 - 新增文件：
   - `NPU_test/evaluation/__init__.py`
   - `NPU_test/evaluation/event_metrics.py`
@@ -93,6 +96,7 @@
 | 事件级评测单元测试 | `python -B tests/test_event_metrics.py` | 验证事件匹配、冷却去重、多人 ID 和错误输入 | 3 个测试全部通过 | 通过 |
 | ROI 单元测试 | `python -B tests/test_roi.py` | 验证共享 ROI 的扩边、像素边界、裁剪结果和异常参数 | 4 个测试全部通过 | 通过 |
 | ROI 数据转换测试 | `python -B tests/test_prepare_roi_dataset.py` | 验证最大框选择、输出 manifest、缺失框和越界框保护 | 3 个测试全部通过 | 通过 |
+| 批量视频预测测试 | `python -B tests/test_run_dataset.py` | 验证清单驱动推理、结果聚合和事件评测衔接 | 2 个测试全部通过；合成集 TP=1、FP=0 | 通过 |
 
 ## 错误日志
 
