@@ -1,0 +1,94 @@
+# OF-Syn 可复现准备规范
+
+## 1. 目的
+
+本规范用于重新构建 OmniFall OF-Syn 五分类帧数据，并确保同一归档、同一
+官方划分和同一随机种子得到稳定清单。历史 `test_report.json` 没有保存完整
+数据清单哈希，因此本轮复测必须产生新的独立证据，不能覆盖或拼接旧报告。
+
+## 2. 正式输入
+
+- 数据仓库：`simplexsigil2/omnifall`
+- 视频归档：`data_files/omnifall-synthetic_av1.tar`
+- 官方归档预期大小：9,716,480,000 字节
+- 标签：`labels/of-syn.csv`
+- 划分：`splits/syn/random/train.csv`、`val.csv`、`test.csv`
+- 类别：`standing, bending, sitting, lying, falling`
+
+正式流程拒绝：
+
+- 未下载完整的归档；
+- 不能读取的 tar；
+- train/val/test 出现同一源视频；
+- 入选视频不在归档中；
+- 任一代表帧解码或写入失败；
+- 模型、manifest 或 metadata 哈希缺失。
+
+## 3. 固定准备命令
+
+在 `NPU_test` 目录执行：
+
+```powershell
+python -m training.prepare_omnifall `
+  --root data/omnifall `
+  --archive <完整归档路径> `
+  --train-per-class 800 `
+  --val-per-class 160 `
+  --test-per-class 160 `
+  --seed 42 `
+  --jpeg-quality 90 `
+  --workers 6
+```
+
+默认严格模式不接受抽帧失败。`--allow-frame-failures` 只用于定位坏视频，
+其输出不得用于正式准确率。`--expected-archive-bytes 0` 只用于明确接受
+重新打包归档的非官方实验，报告中必须说明数据口径变化。
+
+## 4. 可复现性规则
+
+1. 每类候选片段先按视频路径、起止时间和源标签排序，再使用固定种子打乱。
+2. train、val、test 沿用官方源视频划分，并在选样前验证三者互斥。
+3. 并发抽帧只影响执行速度；最终清单按图片、视频、时间戳和源标签稳定排序。
+4. 代表帧时间由固定规则计算：动态动作取片段 60%，静态动作取片段中点。
+5. 准备报告不写本机时间戳，避免相同输入产生无意义的文件差异。
+
+## 5. 输出与验收
+
+成功后必须存在：
+
+- `train_manifest.csv`
+- `val_manifest.csv`
+- `test_manifest.csv`
+- `preparation_report.json`
+
+`preparation_report.json` 必须记录：
+
+- archive 文件大小、SHA-256 和首个 tar 成员；
+- 标签与三个官方 split 文件的大小、SHA-256；
+- 随机种子、每类上限、JPEG 质量、类别顺序和标签映射；
+- 每个 split 的入选数、写入数、失败数、视频数、逐类数量和 manifest
+  SHA-256。
+
+正式复测前检查：
+
+- 三个 split 的 `failures` 均为 0；
+- `selected_segments == written_samples`；
+- test manifest 当前 SHA-256 与准备报告一致；
+- 模型 SHA-256 为本次计划使用的固定模型；
+- `dataset_kind` 明确写为 `full-frame` 或 `roi`。
+
+## 6. 五分类复测
+
+```powershell
+python -m evaluation.classifier_accuracy `
+  --data-root data/omnifall `
+  --manifest data/omnifall/test_manifest.csv `
+  --model models/fall_mobilenetv3_small_v1/fall_classifier_fp32.onnx `
+  --dataset-kind full-frame `
+  --source-report models/fall_mobilenetv3_small_v1/test_report.json `
+  --output evidence/accuracy/ofsyn_full_frame_fp32.json
+```
+
+报告必须单独呈现 Accuracy、Macro-F1、混淆矩阵、逐类 Precision/Recall/F1，
+并解释与历史基线的差异。只有在同一 test manifest 上，full-frame、统一 ROI
+和短时序方案才允许直接对比。

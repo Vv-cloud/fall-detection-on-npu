@@ -135,6 +135,9 @@ python -B tests/test_event_metrics.py
 
 真实测试图片准备完成后，使用实际 ONNX 模型复测五分类准确率：
 
+正式运行前必须先确认 `data/omnifall/preparation_report.json` 存在，
+`failures` 全部为 0，且其中 test manifest 的 SHA-256 与本次输入文件一致。
+
 ```powershell
 python -m evaluation.classifier_accuracy `
   --data-root data/omnifall `
@@ -185,6 +188,8 @@ python -m evaluation.run_dataset `
 - [初赛解题文档定稿](docs/14_初赛解题文档.md)
 - [初赛答辩 PPT 内容](docs/15_初赛PPT内容.md)
 - [外部真实数据压力测试](docs/16_外部真实数据压力测试.md)
+- [短时序特征契约](docs/17_短时序特征契约.md)
+- [OF-Syn 可复现准备规范](docs/18_OF-Syn可复现准备规范.md)
 - [训练说明](training/README.md)
 
 初赛交付物位于 `submission/`。解题文档可使用内置文档运行时重新生成：

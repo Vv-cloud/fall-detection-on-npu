@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import argparse
 import csv
+import hashlib
+import json
 import random
 import shutil
 import tarfile
@@ -17,6 +19,8 @@ from huggingface_hub import hf_hub_download
 
 REPO_ID = "simplexsigil2/omnifall"
 CLASS_NAMES = ("standing", "bending", "sitting", "lying", "falling")
+OFFICIAL_ARCHIVE_SIZE_BYTES = 9_716_480_000
+PREPARATION_REPORT_NAME = "preparation_report.json"
 
 # OmniFall labels -> application review labels.
 LABEL_MAP = {
@@ -91,16 +95,44 @@ def download_archive(root: Path) -> Path:
     return path
 
 
+def sha256_file(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as handle:
+        for chunk in iter(lambda: handle.read(4 * 1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
 def load_split_paths(path: Path) -> set[str]:
     with path.open("r", encoding="utf-8-sig", newline="") as handle:
         return {row["path"].strip() for row in csv.DictReader(handle) if row.get("path")}
 
 
-def load_segments(root: Path) -> Dict[str, List[Segment]]:
+def load_split_sets(root: Path) -> Dict[str, set[str]]:
+    """读取并验证官方划分，拒绝同一视频跨集合泄漏。"""
+
     split_paths = {
         split: load_split_paths(root / f"splits/syn/random/{split}.csv")
         for split in ("train", "val", "test")
     }
+    overlaps: List[str] = []
+    split_names = tuple(split_paths)
+    for left_index, left in enumerate(split_names):
+        for right in split_names[left_index + 1 :]:
+            shared = sorted(split_paths[left] & split_paths[right])
+            if shared:
+                preview = "、".join(shared[:3])
+                suffix = "……" if len(shared) > 3 else ""
+                overlaps.append(
+                    f"{left}/{right} 重叠 {len(shared)} 个：{preview}{suffix}"
+                )
+    if overlaps:
+        raise ValueError("OmniFall 数据划分存在视频泄漏：" + "；".join(overlaps))
+    return split_paths
+
+
+def load_segments(root: Path) -> Dict[str, List[Segment]]:
+    split_paths = load_split_sets(root)
     path_to_split = {
         video_path: split for split, paths in split_paths.items() for video_path in paths
     }
@@ -131,7 +163,15 @@ def balanced_sample(
         grouped[segment.class_index].append(segment)
     selected: List[Segment] = []
     for class_index in range(len(CLASS_NAMES)):
-        candidates = grouped[class_index]
+        candidates = sorted(
+            grouped[class_index],
+            key=lambda item: (
+                item.video_path,
+                item.start_s,
+                item.end_s,
+                item.source_label,
+            ),
+        )
         rng.shuffle(candidates)
         chosen = candidates[:max_per_class]
         selected.extend(chosen)
@@ -140,6 +180,36 @@ def balanced_sample(
         )
     rng.shuffle(selected)
     return selected
+
+
+def validate_archive(
+    archive_path: Path,
+    expected_size_bytes: int = OFFICIAL_ARCHIVE_SIZE_BYTES,
+) -> Dict[str, object]:
+    """在正式抽帧前校验归档大小、tar 结构和内容哈希。"""
+
+    archive_path = archive_path.resolve()
+    if not archive_path.is_file():
+        raise FileNotFoundError(f"找不到 OmniFall 归档：{archive_path}")
+    actual_size = archive_path.stat().st_size
+    if expected_size_bytes > 0 and actual_size != expected_size_bytes:
+        raise ValueError(
+            "OmniFall 归档大小不完整："
+            f"实际 {actual_size} 字节，预期 {expected_size_bytes} 字节"
+        )
+    try:
+        with tarfile.open(archive_path, "r:*") as archive:
+            first_member = archive.next()
+    except tarfile.TarError as exc:
+        raise ValueError(f"OmniFall 归档不是可读取的 tar：{archive_path}") from exc
+    if first_member is None:
+        raise ValueError(f"OmniFall 归档为空：{archive_path}")
+    return {
+        "path": archive_path.name,
+        "size_bytes": actual_size,
+        "sha256": sha256_file(archive_path),
+        "first_member": first_member.name,
+    }
 
 
 def find_archive_members(archive: tarfile.TarFile, video_paths: Iterable[str]) -> Dict[str, tarfile.TarInfo]:
@@ -180,6 +250,13 @@ def extract_selected_videos(
     with tarfile.open(archive_path, "r") as archive:
         members = find_archive_members(archive, missing)
         print(f"Matched {len(members)} / {len(missing)} videos")
+        unmatched = sorted(missing - set(members))
+        if unmatched:
+            preview = "、".join(unmatched[:5])
+            suffix = "……" if len(unmatched) > 5 else ""
+            raise RuntimeError(
+                f"归档缺少 {len(unmatched)} 个入选视频：{preview}{suffix}"
+            )
         for index, (relative, member) in enumerate(members.items(), start=1):
             destination = videos_root / f"{relative}.mp4"
             destination.parent.mkdir(parents=True, exist_ok=True)
@@ -212,9 +289,11 @@ def extract_frames(
     videos: Dict[str, Path],
     jpeg_quality: int,
     workers: int,
-) -> None:
+    allow_failures: bool = False,
+) -> Dict[str, Dict[str, object]]:
     frames_root = root / "frames"
     frames_root.mkdir(parents=True, exist_ok=True)
+    summaries: Dict[str, Dict[str, object]] = {}
     for split, segments in selected.items():
         manifest_path = root / f"{split}_manifest.csv"
         grouped: Dict[str, List[Segment]] = defaultdict(list)
@@ -279,6 +358,19 @@ def extract_frames(
                 if video_index % 250 == 0 or video_index == len(futures):
                     print(f"  {split}: videos {video_index}/{len(futures)}, frames {len(rows)}")
 
+        rows.sort(
+            key=lambda row: (
+                row["image"],
+                row["video_path"],
+                row["timestamp_s"],
+                row["source_label"],
+            )
+        )
+        if failures and not allow_failures:
+            raise RuntimeError(
+                f"{split} 抽帧失败 {failures} 个样本；"
+                "严格模式拒绝写入可能不完整的正式清单"
+            )
         with manifest_path.open("w", encoding="utf-8", newline="") as handle:
             writer = csv.DictWriter(
                 handle,
@@ -294,10 +386,82 @@ def extract_frames(
             writer.writeheader()
             writer.writerows(rows)
         print(f"{split}: wrote {len(rows)} samples, failures={failures}, manifest={manifest_path}")
+        summaries[split] = {
+            "manifest": manifest_path.name,
+            "manifest_sha256": sha256_file(manifest_path),
+            "selected_segments": len(segments),
+            "written_samples": len(rows),
+            "failures": failures,
+            "unique_videos": len(grouped),
+        }
+    return summaries
+
+
+def build_preparation_report(
+    root: Path,
+    archive_evidence: Dict[str, object],
+    selected: Dict[str, List[Segment]],
+    frame_summaries: Dict[str, Dict[str, object]],
+    *,
+    seed: int,
+    limits: Dict[str, int],
+    jpeg_quality: int,
+) -> Dict[str, object]:
+    """生成不含时间戳的规范化报告，使同输入可以得到同一证据内容。"""
+
+    metadata = []
+    for relative_path in REMOTE_FILES:
+        path = root / relative_path
+        metadata.append(
+            {
+                "path": relative_path,
+                "size_bytes": path.stat().st_size,
+                "sha256": sha256_file(path),
+            }
+        )
+    splits: Dict[str, Dict[str, object]] = {}
+    for split in ("train", "val", "test"):
+        segments = selected[split]
+        by_class = {
+            CLASS_NAMES[class_index]: sum(
+                segment.class_index == class_index for segment in segments
+            )
+            for class_index in range(len(CLASS_NAMES))
+        }
+        splits[split] = {
+            **frame_summaries[split],
+            "selected_by_class": by_class,
+        }
+    return {
+        "schema_version": "phasefall-omnifall-preparation-v1",
+        "dataset": {
+            "repository": REPO_ID,
+            "variant": "OF-Syn",
+            "archive": archive_evidence,
+            "metadata": metadata,
+        },
+        "configuration": {
+            "seed": seed,
+            "per_class_limits": limits,
+            "jpeg_quality": jpeg_quality,
+            "class_names": list(CLASS_NAMES),
+            "label_map": {str(key): value for key, value in LABEL_MAP.items()},
+        },
+        "splits": splits,
+    }
+
+
+def write_preparation_report(root: Path, report: Dict[str, object]) -> Path:
+    output_path = root / PREPARATION_REPORT_NAME
+    output_path.write_text(
+        json.dumps(report, ensure_ascii=False, indent=2) + "\n",
+        encoding="utf-8",
+    )
+    return output_path
 
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(description="Prepare a balanced OmniFall frame dataset")
+    parser = argparse.ArgumentParser(description="准备可复现的 OmniFall 平衡帧数据集")
     parser.add_argument("--root", type=Path, default=Path("data/omnifall"))
     parser.add_argument("--archive", type=Path)
     parser.add_argument("--download-archive", action="store_true")
@@ -307,6 +471,17 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--jpeg-quality", type=int, default=90)
     parser.add_argument("--workers", type=int, default=6)
+    parser.add_argument(
+        "--expected-archive-bytes",
+        type=int,
+        default=OFFICIAL_ARCHIVE_SIZE_BYTES,
+        help="官方归档预期字节数；传 0 仅用于明确接受重新打包的归档",
+    )
+    parser.add_argument(
+        "--allow-frame-failures",
+        action="store_true",
+        help="允许写入有抽帧失败的非正式清单；正式复测不得启用",
+    )
     return parser
 
 
@@ -322,6 +497,15 @@ def main() -> None:
         raise FileNotFoundError(
             f"OmniFall archive not found: {archive}. Run with --download-archive."
         )
+    archive_evidence = validate_archive(
+        archive,
+        expected_size_bytes=args.expected_archive_bytes,
+    )
+    print(
+        "archive verified: "
+        f"{archive_evidence['size_bytes']} bytes, "
+        f"sha256={archive_evidence['sha256']}"
+    )
 
     all_segments = load_segments(root)
     rng = random.Random(args.seed)
@@ -336,7 +520,25 @@ def main() -> None:
         selected[split] = balanced_sample(all_segments[split], limits[split], rng)
     video_paths = {segment.video_path for segments in selected.values() for segment in segments}
     videos = extract_selected_videos(archive, root, video_paths)
-    extract_frames(root, selected, videos, args.jpeg_quality, max(1, args.workers))
+    frame_summaries = extract_frames(
+        root,
+        selected,
+        videos,
+        args.jpeg_quality,
+        max(1, args.workers),
+        allow_failures=args.allow_frame_failures,
+    )
+    report = build_preparation_report(
+        root,
+        archive_evidence,
+        selected,
+        frame_summaries,
+        seed=args.seed,
+        limits=limits,
+        jpeg_quality=args.jpeg_quality,
+    )
+    report_path = write_preparation_report(root, report)
+    print(f"preparation report: {report_path}")
 
 
 if __name__ == "__main__":

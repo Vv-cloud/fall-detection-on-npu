@@ -28,7 +28,7 @@ python -m pip install -r requirements-training.txt
 
 ## 3. 数据准备
 
-当前数据来自 OmniFall OF-Syn：
+仓库历史基线记录来自 OmniFall OF-Syn：
 
 - 训练帧：3,439；
 - 验证帧：666；
@@ -36,13 +36,32 @@ python -m pip install -r requirements-training.txt
 - 划分依据：OmniFall 的源视频划分；
 - 采样方式：每个标注动作片段抽取一个代表帧。
 
-执行：
+这些数量只描述旧报告对应的数据，不代表本轮复测已重建完成。本轮实际样本数
+必须以新生成的 `data/omnifall/preparation_report.json` 为准。
+
+官方归档下载完成后执行：
 
 ```powershell
-python -m training.prepare_omnifall --download-archive
+python -m training.prepare_omnifall `
+  --root data/omnifall `
+  --archive <omnifall-synthetic_av1.tar 的完整路径> `
+  --train-per-class 800 `
+  --val-per-class 160 `
+  --test-per-class 160 `
+  --seed 42
 ```
 
-当前数据准备流程使用完整视频帧，而应用运行时会裁剪人体 ROI。该训练—部署分布差异是已知问题，后续必须统一 ROI 后重新训练和评测。
+工具默认要求官方归档恰好为 9,716,480,000 字节，并在抽帧前检查 tar
+结构、计算 archive SHA-256、验证 train/val/test 视频互斥。清单行使用稳定
+排序；任一视频缺失或抽帧失败都会阻止写入正式清单。输出报告同时记录
+archive、metadata 和三个 manifest 的大小与 SHA-256。
+
+`--allow-frame-failures` 只允许用于排查坏视频，不得用于正式复测。
+`--expected-archive-bytes 0` 只允许用于明确接受重新打包归档的非官方实验。
+
+当前数据准备流程使用完整视频帧，而应用运行时会裁剪人体 ROI。该训练—部署
+分布差异是已知问题，后续必须统一 ROI 后重新训练和评测。完整证据要求见
+`../docs/18_OF-Syn可复现准备规范.md`。
 
 ## 4. 模型训练
 
