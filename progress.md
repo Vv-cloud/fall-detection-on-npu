@@ -75,6 +75,8 @@
   - 完成核心自检、启发式冒烟、ONNX 集成、事件评测和 ROI 测试的全链路回归。
   - 新增清单驱动的批量视频预测器，输出可直接衔接事件级评测器的 `predictions.json`。
   - 新增批量预测集成测试：合成视频评测得到 TP=1、FP=0，并验证重复 `video_id` 会被拒绝。
+  - 新增五分类 ONNX 准确率复测工具，强制标记整帧、ROI 或其他数据口径，并记录模型与清单 SHA256。
+  - 新增复测工具单元/集成测试，验证混淆矩阵指标和真实 ONNX 报告生成。
 - 新增文件：
   - `NPU_test/evaluation/__init__.py`
   - `NPU_test/evaluation/event_metrics.py`
@@ -97,6 +99,7 @@
 | ROI 单元测试 | `python -B tests/test_roi.py` | 验证共享 ROI 的扩边、像素边界、裁剪结果和异常参数 | 4 个测试全部通过 | 通过 |
 | ROI 数据转换测试 | `python -B tests/test_prepare_roi_dataset.py` | 验证最大框选择、输出 manifest、缺失框和越界框保护 | 3 个测试全部通过 | 通过 |
 | 批量视频预测测试 | `python -B tests/test_run_dataset.py` | 验证清单驱动推理、结果聚合和事件评测衔接 | 2 个测试全部通过；合成集 TP=1、FP=0 | 通过 |
+| 分类准确率工具测试 | `python -B tests/test_classifier_accuracy.py` | 验证指标计算、真实 ONNX 加载、哈希和历史报告对照 | 2 个测试全部通过 | 通过 |
 
 ## 错误日志
 

@@ -125,6 +125,18 @@ python -m training.report_baseline --check
 python -B tests/test_event_metrics.py
 ```
 
+真实测试图片准备完成后，使用实际 ONNX 模型复测五分类准确率：
+
+```powershell
+python -m evaluation.classifier_accuracy `
+  --data-root data/omnifall `
+  --manifest data/omnifall/test_manifest.csv `
+  --model models/fall_mobilenetv3_small_v1/fall_classifier_fp32.onnx `
+  --dataset-kind full-frame `
+  --source-report models/fall_mobilenetv3_small_v1/test_report.json `
+  --output runs/accuracy/full_frame_fp32.json
+```
+
 ## 6. 项目文档
 
 批量视频评测可先运行：
@@ -150,6 +162,7 @@ python -m evaluation.run_dataset `
 - [视频事件级评测规范](docs/09_事件级评测规范.md)
 - [训练与部署 ROI 对齐规范](docs/10_ROI数据对齐规范.md)
 - [批量视频预测规范](docs/11_批量视频预测规范.md)
+- [分类准确率复测规范](docs/12_分类准确率复测规范.md)
 - [训练说明](training/README.md)
 
 ## 7. 协作要求

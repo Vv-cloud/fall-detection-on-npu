@@ -1,0 +1,281 @@
+from __future__ import annotations
+
+import argparse
+import csv
+import hashlib
+import json
+import math
+import platform
+import time
+from pathlib import Path
+from typing import Any, Sequence
+
+import cv2
+import numpy as np
+
+from fall_detection_mvp import (
+    REVIEW_CLASSES,
+    OpenCvOnnxReviewBackend,
+    SkeletonFeatures,
+)
+
+
+def sha256_file(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as handle:
+        for chunk in iter(lambda: handle.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def percentile(values: Sequence[float], percentage: float) -> float | None:
+    if not values:
+        return None
+    return float(np.percentile(np.asarray(values, dtype=np.float64), percentage))
+
+
+def confusion_metrics(
+    confusion: np.ndarray,
+    class_names: Sequence[str] = REVIEW_CLASSES,
+) -> dict[str, Any]:
+    expected_shape = (len(class_names), len(class_names))
+    if confusion.shape != expected_shape:
+        raise ValueError(f"混淆矩阵形状应为 {expected_shape}，实际为 {confusion.shape}")
+    total = int(confusion.sum())
+    if total <= 0:
+        raise ValueError("混淆矩阵没有样本")
+    accuracy = float(np.trace(confusion) / total)
+    class_metrics: list[dict[str, Any]] = []
+    f1_values: list[float] = []
+    for index, class_name in enumerate(class_names):
+        true_positive = int(confusion[index, index])
+        false_positive = int(confusion[:, index].sum() - true_positive)
+        false_negative = int(confusion[index, :].sum() - true_positive)
+        precision = true_positive / max(true_positive + false_positive, 1)
+        recall = true_positive / max(true_positive + false_negative, 1)
+        f1 = 2.0 * precision * recall / max(precision + recall, 1e-12)
+        f1_values.append(f1)
+        class_metrics.append(
+            {
+                "class": class_name,
+                "precision": round(precision, 6),
+                "recall": round(recall, 6),
+                "f1": round(f1, 6),
+                "support": int(confusion[index, :].sum()),
+            }
+        )
+    return {
+        "accuracy": round(accuracy, 6),
+        "macro_f1": round(float(np.mean(f1_values)), 6),
+        "classes": class_metrics,
+        "confusion_matrix": confusion.tolist(),
+    }
+
+
+def _load_rows(manifest_path: Path) -> list[dict[str, str]]:
+    if not manifest_path.is_file():
+        raise FileNotFoundError(f"找不到测试清单：{manifest_path}")
+    with manifest_path.open("r", encoding="utf-8-sig", newline="") as handle:
+        reader = csv.DictReader(handle)
+        fields = set(reader.fieldnames or [])
+        missing = {"image", "class_index"} - fields
+        if missing:
+            raise ValueError(f"测试清单缺少字段：{sorted(missing)}")
+        rows = [dict(row) for row in reader]
+    if not rows:
+        raise ValueError("测试清单没有样本")
+    return rows
+
+
+def _resolve_image_path(data_root: Path, image: str) -> Path:
+    relative = Path(image.strip().replace("\\", "/"))
+    if not str(relative) or relative.is_absolute() or ".." in relative.parts:
+        raise ValueError(f"图片相对路径无效：{image!r}")
+    path = (data_root / "frames" / relative).resolve()
+    frames_root = (data_root / "frames").resolve()
+    if frames_root not in path.parents:
+        raise ValueError(f"图片路径越出 frames 目录：{image!r}")
+    return path
+
+
+def _source_report_comparison(
+    source_report: Path | None,
+    actual_accuracy: float,
+    actual_samples: int,
+) -> dict[str, Any] | None:
+    if source_report is None:
+        return None
+    payload = json.loads(source_report.read_text(encoding="utf-8"))
+    metrics = payload.get("test", payload)
+    expected_accuracy = metrics.get("accuracy")
+    confusion = metrics.get("confusion_matrix")
+    expected_samples = (
+        sum(sum(int(value) for value in row) for row in confusion)
+        if isinstance(confusion, list)
+        else None
+    )
+    return {
+        "path": str(source_report.resolve()),
+        "sha256": sha256_file(source_report),
+        "reported_accuracy": expected_accuracy,
+        "reported_samples": expected_samples,
+        "sample_count_matches": (
+            expected_samples == actual_samples if expected_samples is not None else None
+        ),
+        "accuracy_difference_percentage_points": (
+            round((actual_accuracy - float(expected_accuracy)) * 100.0, 6)
+            if expected_accuracy is not None
+            else None
+        ),
+    }
+
+
+def evaluate_classifier(
+    data_root: Path,
+    manifest_path: Path,
+    model_path: Path,
+    *,
+    dataset_kind: str,
+    limit: int | None = None,
+    source_report: Path | None = None,
+) -> dict[str, Any]:
+    data_root = data_root.resolve()
+    manifest_path = manifest_path.resolve()
+    model_path = model_path.resolve()
+    if not model_path.is_file():
+        raise FileNotFoundError(f"找不到 ONNX 模型：{model_path}")
+    if limit is not None and limit <= 0:
+        raise ValueError("limit 必须大于 0")
+
+    rows = _load_rows(manifest_path)
+    selected_rows = rows[:limit] if limit is not None else rows
+    image_records: list[tuple[Path, int, str]] = []
+    for row in selected_rows:
+        image = row["image"]
+        try:
+            class_index = int(row["class_index"])
+        except ValueError as exc:
+            raise ValueError(f"样本 {image!r} 的 class_index 不是整数") from exc
+        if not 0 <= class_index < len(REVIEW_CLASSES):
+            raise ValueError(f"样本 {image!r} 的 class_index 超出范围")
+        image_path = _resolve_image_path(data_root, image)
+        if not image_path.is_file():
+            raise FileNotFoundError(f"找不到测试图片：{image_path}")
+        image_records.append((image_path, class_index, image))
+
+    backend = OpenCvOnnxReviewBackend(model_path)
+    backend.warmup(224, 10)
+    confusion = np.zeros((len(REVIEW_CLASSES), len(REVIEW_CLASSES)), dtype=np.int64)
+    latencies_ms: list[float] = []
+    misclassified: list[dict[str, Any]] = []
+    features = SkeletonFeatures()
+    started = time.perf_counter()
+
+    for image_path, actual, image_name in image_records:
+        frame = cv2.imread(str(image_path), cv2.IMREAD_COLOR)
+        if frame is None:
+            raise RuntimeError(f"OpenCV 无法解码测试图片：{image_path}")
+        inference_started = time.perf_counter()
+        probabilities = backend.infer(frame, features)
+        latencies_ms.append((time.perf_counter() - inference_started) * 1000.0)
+        predicted = int(np.argmax(probabilities))
+        confusion[actual, predicted] += 1
+        if predicted != actual and len(misclassified) < 200:
+            misclassified.append(
+                {
+                    "image": image_name,
+                    "actual": REVIEW_CLASSES[actual],
+                    "predicted": REVIEW_CLASSES[predicted],
+                    "confidence": round(float(probabilities[predicted]), 6),
+                }
+            )
+
+    metrics = confusion_metrics(confusion)
+    report = {
+        "schema_version": "fallguard-classifier-accuracy-v1",
+        "evidence_scope": "本机 ONNX 复测",
+        "dataset_kind": dataset_kind,
+        "backend": "OpenCV DNN CPU",
+        "environment": {
+            "python": platform.python_version(),
+            "opencv": cv2.__version__,
+            "platform": platform.platform(),
+        },
+        "model": {
+            "path": str(model_path),
+            "size_bytes": model_path.stat().st_size,
+            "sha256": sha256_file(model_path),
+            "classes": list(REVIEW_CLASSES),
+        },
+        "dataset": {
+            "root": str(data_root),
+            "manifest": str(manifest_path),
+            "manifest_sha256": sha256_file(manifest_path),
+            "manifest_samples": len(rows),
+            "evaluated_samples": len(image_records),
+            "limited": limit is not None,
+        },
+        "metrics": metrics,
+        "latency_ms": {
+            "scope": "单张图片读取后，含预处理与 OpenCV DNN 推理，不含磁盘读取",
+            "mean": round(float(np.mean(latencies_ms)), 6),
+            "p50": round(float(percentile(latencies_ms, 50)), 6),
+            "p95": round(float(percentile(latencies_ms, 95)), 6),
+            "p99": round(float(percentile(latencies_ms, 99)), 6),
+        },
+        "elapsed_seconds": round(time.perf_counter() - started, 3),
+        "misclassified_preview": misclassified,
+    }
+    comparison = _source_report_comparison(
+        source_report.resolve() if source_report else None,
+        float(metrics["accuracy"]),
+        len(image_records),
+    )
+    if comparison is not None:
+        report["source_report_comparison"] = comparison
+    return report
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(description="复测五分类 ONNX 模型准确率")
+    parser.add_argument("--data-root", type=Path, required=True)
+    parser.add_argument("--manifest", type=Path, required=True)
+    parser.add_argument("--model", type=Path, required=True)
+    parser.add_argument(
+        "--dataset-kind",
+        required=True,
+        choices=("full-frame", "roi", "other"),
+        help="明确测试图片是整帧、统一 ROI 还是其他口径",
+    )
+    parser.add_argument("--limit", type=int, help="仅用于流水线调试，不得作为正式准确率")
+    parser.add_argument("--source-report", type=Path, help="可选：与历史报告对照")
+    parser.add_argument("--output", type=Path, required=True)
+    return parser
+
+
+def main() -> None:
+    args = build_parser().parse_args()
+    report = evaluate_classifier(
+        args.data_root,
+        args.manifest,
+        args.model,
+        dataset_kind=args.dataset_kind,
+        limit=args.limit,
+        source_report=args.source_report,
+    )
+    output_path = args.output.resolve()
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    output_path.write_text(
+        json.dumps(report, ensure_ascii=False, indent=2) + "\n",
+        encoding="utf-8",
+    )
+    metrics = report["metrics"]
+    print(
+        f"准确率复测完成：samples={report['dataset']['evaluated_samples']}，"
+        f"accuracy={metrics['accuracy']:.4f}，macro_f1={metrics['macro_f1']:.4f}"
+    )
+    print(f"报告：{output_path}")
+
+
+if __name__ == "__main__":
+    main()
