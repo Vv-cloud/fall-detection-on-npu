@@ -44,6 +44,26 @@ python -m training.prepare_omnifall `
 其输出不得用于正式准确率。`--expected-archive-bytes 0` 只用于明确接受
 重新打包归档的非官方实验，报告中必须说明数据口径变化。
 
+`--train-per-class`、`--val-per-class`、`--test-per-class` 同时也是覆盖
+门禁目标，不再只是静默截断上限。任一普通类别可用片段少于目标时，准备程序
+必须在扫描大归档和抽帧前失败。OF-Syn 官方标签过滤小于 0.12 秒的片段后，
+`bending` 的 train/val/test 可用量为 239/26/27，因此默认采用可审计例外：
+
+```text
+bending=239,26,27
+```
+
+该例外只允许将真实片段全量选入，并在报告中标记 `LOW_SUPPORT`；不得重复采样
+伪造独立样本。如果元数据得到的实际数量与声明不一致，流程仍会失败。数据口径
+经人工核验后需要替换或增加例外时，应显式传入，例如：
+
+```powershell
+--low-support-exception bending=239,26,27
+```
+
+一旦传入任意 `--low-support-exception`，显式列表将完全替代默认例外，且每个
+例外都必须依次给出 train、val、test 三个正整数。
+
 ## 4. 可复现性规则
 
 1. 每类候选片段先按视频路径、起止时间和源标签排序，再使用固定种子打乱。
@@ -51,6 +71,7 @@ python -m training.prepare_omnifall `
 3. 并发抽帧只影响执行速度；最终清单按图片、视频、时间戳和源标签稳定排序。
 4. 代表帧时间由固定规则计算：动态动作取片段 60%，静态动作取片段中点。
 5. 准备报告不写本机时间戳，避免相同输入产生无意义的文件差异。
+6. 抽样不放回；`LOW_SUPPORT` 类别选择全部真实可用片段，不生成重复行。
 
 ## 5. 输出与验收
 
@@ -68,11 +89,17 @@ python -m training.prepare_omnifall `
 - 随机种子、每类上限、JPEG 质量、类别顺序和标签映射；
 - 每个 split 的入选数、写入数、失败数、视频数、逐类数量和 manifest
   SHA-256。
+- 每个 split/class 的 `available_segments`、`selected_segments`、
+  `written_samples`、`unique_videos`、`target_max` 和
+  `coverage_status`；状态只能为 `PASS` 或已声明的 `LOW_SUPPORT`。
 
 正式复测前检查：
 
 - 三个 split 的 `failures` 均为 0；
 - `selected_segments == written_samples`；
+- 每个普通类别的 `coverage_status == PASS`；
+- `LOW_SUPPORT` 只出现在 `configuration.low_support_exceptions` 声明的类别，
+  且 `available_segments == selected_segments == written_samples`；
 - test manifest 当前 SHA-256 与准备报告一致；
 - 模型 SHA-256 为本次计划使用的固定模型；
 - `dataset_kind` 明确写为 `full-frame` 或 `roi`。

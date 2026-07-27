@@ -21,6 +21,12 @@ REPO_ID = "simplexsigil2/omnifall"
 CLASS_NAMES = ("standing", "bending", "sitting", "lying", "falling")
 OFFICIAL_ARCHIVE_SIZE_BYTES = 9_716_480_000
 PREPARATION_REPORT_NAME = "preparation_report.json"
+SPLIT_NAMES = ("train", "val", "test")
+# OF-Syn 官方标签在过滤小于 0.12 秒的片段后，bending 的可用量低于
+# 默认抽样上限。例外必须声明精确可用量，防止元数据缺失被误判为正常稀缺。
+DEFAULT_LOW_SUPPORT_EXCEPTIONS = {
+    "bending": {"train": 239, "val": 26, "test": 27},
+}
 
 # OmniFall labels -> application review labels.
 LABEL_MAP = {
@@ -180,6 +186,122 @@ def balanced_sample(
         )
     rng.shuffle(selected)
     return selected
+
+
+def parse_low_support_exceptions(
+    values: Sequence[str] | None,
+) -> Dict[str, Dict[str, int]]:
+    """解析 CLASS=TRAIN,VAL,TEST 格式的稀缺类别声明。"""
+
+    if values is None:
+        return {
+            class_name: dict(expected)
+            for class_name, expected in DEFAULT_LOW_SUPPORT_EXCEPTIONS.items()
+        }
+    parsed: Dict[str, Dict[str, int]] = {}
+    for value in values:
+        class_name, separator, counts_text = value.partition("=")
+        class_name = class_name.strip()
+        if not separator or class_name not in CLASS_NAMES:
+            raise ValueError(
+                "稀缺类别例外格式无效，应为 "
+                "CLASS=TRAIN,VAL,TEST，例如 bending=239,26,27"
+            )
+        if class_name in parsed:
+            raise ValueError(f"稀缺类别例外重复声明：{class_name}")
+        count_parts = [part.strip() for part in counts_text.split(",")]
+        if len(count_parts) != len(SPLIT_NAMES):
+            raise ValueError(
+                f"{class_name} 的稀缺类别例外必须依次声明 train,val,test 三个数量"
+            )
+        try:
+            counts = [int(part) for part in count_parts]
+        except ValueError as exc:
+            raise ValueError(f"{class_name} 的稀缺类别例外数量必须为整数") from exc
+        if any(count <= 0 for count in counts):
+            raise ValueError(f"{class_name} 的稀缺类别例外数量必须大于 0")
+        parsed[class_name] = dict(zip(SPLIT_NAMES, counts))
+    return parsed
+
+
+def select_split_segments(
+    split: str,
+    segments: Sequence[Segment],
+    target_max: int,
+    rng: random.Random,
+    low_support_exceptions: Dict[str, Dict[str, int]],
+) -> tuple[List[Segment], Dict[str, Dict[str, object]]]:
+    """抽样并生成逐类覆盖审计；未声明的样本短缺立即失败。"""
+
+    if split not in SPLIT_NAMES:
+        raise ValueError(f"不支持的数据划分：{split}")
+    if target_max <= 0:
+        raise ValueError(f"{split} 每类抽样上限必须大于 0")
+
+    grouped: Dict[int, List[Segment]] = defaultdict(list)
+    for segment in segments:
+        grouped[segment.class_index].append(segment)
+
+    selected: List[Segment] = []
+    coverage: Dict[str, Dict[str, object]] = {}
+    failures: List[str] = []
+    for class_index, class_name in enumerate(CLASS_NAMES):
+        candidates = sorted(
+            grouped[class_index],
+            key=lambda item: (
+                item.video_path,
+                item.start_s,
+                item.end_s,
+                item.source_label,
+            ),
+        )
+        available = len(candidates)
+        expected = low_support_exceptions.get(class_name, {}).get(split)
+        if available >= target_max:
+            status = "PASS"
+            chosen_count = target_max
+        elif expected is None:
+            status = "FAIL"
+            chosen_count = available
+            failures.append(
+                f"{split}/{class_name}: 可用 {available}，目标 {target_max}，"
+                "且未声明稀缺类别例外"
+            )
+        elif available != expected:
+            status = "FAIL"
+            chosen_count = available
+            failures.append(
+                f"{split}/{class_name}: 可用 {available}，"
+                f"与稀缺类别例外声明 {expected} 不一致"
+            )
+        else:
+            status = "LOW_SUPPORT"
+            chosen_count = available
+
+        rng.shuffle(candidates)
+        chosen = candidates[:chosen_count]
+        selected.extend(chosen)
+        coverage[class_name] = {
+            "available_segments": available,
+            "selected_segments": len(chosen),
+            "target_max": target_max,
+            "coverage_status": status,
+            "low_support_expected_available": expected,
+        }
+        print(
+            f"  {class_name:>8}: selected {len(chosen):4d} / {available:5d} "
+            f"[{status}]"
+        )
+
+    if failures:
+        raise ValueError(
+            "OF-Syn 类别覆盖审计失败："
+            + "；".join(failures)
+            + "。不得重复采样伪造独立样本；仅可通过 "
+            "--low-support-exception 显式声明经核验的真实可用量。"
+        )
+    rng.shuffle(selected)
+    return selected, coverage
 
 
 def validate_archive(
@@ -393,6 +515,21 @@ def extract_frames(
             "written_samples": len(rows),
             "failures": failures,
             "unique_videos": len(grouped),
+            "classes": {
+                class_name: {
+                    "written_samples": sum(
+                        row["class_name"] == class_name for row in rows
+                    ),
+                    "unique_videos": len(
+                        {
+                            row["video_path"]
+                            for row in rows
+                            if row["class_name"] == class_name
+                        }
+                    ),
+                }
+                for class_name in CLASS_NAMES
+            },
         }
     return summaries
 
@@ -402,9 +539,11 @@ def build_preparation_report(
     archive_evidence: Dict[str, object],
     selected: Dict[str, List[Segment]],
     frame_summaries: Dict[str, Dict[str, object]],
+    coverage: Dict[str, Dict[str, Dict[str, object]]],
     *,
     seed: int,
     limits: Dict[str, int],
+    low_support_exceptions: Dict[str, Dict[str, int]],
     jpeg_quality: int,
 ) -> Dict[str, object]:
     """生成不含时间戳的规范化报告，使同输入可以得到同一证据内容。"""
@@ -420,7 +559,7 @@ def build_preparation_report(
             }
         )
     splits: Dict[str, Dict[str, object]] = {}
-    for split in ("train", "val", "test"):
+    for split in SPLIT_NAMES:
         segments = selected[split]
         by_class = {
             CLASS_NAMES[class_index]: sum(
@@ -428,9 +567,18 @@ def build_preparation_report(
             )
             for class_index in range(len(CLASS_NAMES))
         }
+        written_classes = frame_summaries[split]["classes"]
+        class_coverage = {
+            class_name: {
+                **coverage[split][class_name],
+                **written_classes[class_name],
+            }
+            for class_name in CLASS_NAMES
+        }
         splits[split] = {
             **frame_summaries[split],
             "selected_by_class": by_class,
+            "class_coverage": class_coverage,
         }
     return {
         "schema_version": "phasefall-omnifall-preparation-v1",
@@ -443,6 +591,7 @@ def build_preparation_report(
         "configuration": {
             "seed": seed,
             "per_class_limits": limits,
+            "low_support_exceptions": low_support_exceptions,
             "jpeg_quality": jpeg_quality,
             "class_names": list(CLASS_NAMES),
             "label_map": {str(key): value for key, value in LABEL_MAP.items()},
@@ -472,6 +621,16 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--jpeg-quality", type=int, default=90)
     parser.add_argument("--workers", type=int, default=6)
     parser.add_argument(
+        "--low-support-exception",
+        action="append",
+        metavar="类别=训练数,验证数,测试数",
+        help=(
+            "显式声明稀缺类别在 train,val,test 的真实可用片段数；可重复指定。"
+            "未指定时使用官方 OF-Syn 默认 bending=239,26,27；"
+            "一旦显式指定，将完全替代默认例外"
+        ),
+    )
+    parser.add_argument(
         "--expected-archive-bytes",
         type=int,
         default=OFFICIAL_ARCHIVE_SIZE_BYTES,
@@ -497,6 +656,28 @@ def main() -> None:
         raise FileNotFoundError(
             f"OmniFall archive not found: {archive}. Run with --download-archive."
         )
+    all_segments = load_segments(root)
+    rng = random.Random(args.seed)
+    limits = {
+        "train": args.train_per_class,
+        "val": args.val_per_class,
+        "test": args.test_per_class,
+    }
+    low_support_exceptions = parse_low_support_exceptions(
+        args.low_support_exception
+    )
+    selected: Dict[str, List[Segment]] = {}
+    coverage: Dict[str, Dict[str, Dict[str, object]]] = {}
+    for split in SPLIT_NAMES:
+        print(f"Selecting {split} segments")
+        selected[split], coverage[split] = select_split_segments(
+            split,
+            all_segments[split],
+            limits[split],
+            rng,
+            low_support_exceptions,
+        )
+
     archive_evidence = validate_archive(
         archive,
         expected_size_bytes=args.expected_archive_bytes,
@@ -507,17 +688,6 @@ def main() -> None:
         f"sha256={archive_evidence['sha256']}"
     )
 
-    all_segments = load_segments(root)
-    rng = random.Random(args.seed)
-    limits = {
-        "train": args.train_per_class,
-        "val": args.val_per_class,
-        "test": args.test_per_class,
-    }
-    selected: Dict[str, List[Segment]] = {}
-    for split in ("train", "val", "test"):
-        print(f"Selecting {split} segments")
-        selected[split] = balanced_sample(all_segments[split], limits[split], rng)
     video_paths = {segment.video_path for segments in selected.values() for segment in segments}
     videos = extract_selected_videos(archive, root, video_paths)
     frame_summaries = extract_frames(
@@ -533,8 +703,10 @@ def main() -> None:
         archive_evidence,
         selected,
         frame_summaries,
+        coverage,
         seed=args.seed,
         limits=limits,
+        low_support_exceptions=low_support_exceptions,
         jpeg_quality=args.jpeg_quality,
     )
     report_path = write_preparation_report(root, report)
