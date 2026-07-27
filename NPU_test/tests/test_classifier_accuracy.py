@@ -44,8 +44,14 @@ class ClassifierAccuracyTests(unittest.TestCase):
         )
         metrics = confusion_metrics(confusion)
         self.assertEqual(metrics["accuracy"], 0.8)
+        self.assertLess(metrics["accuracy_ci95"]["lower"], 0.8)
+        self.assertGreater(metrics["accuracy_ci95"]["upper"], 0.8)
         self.assertEqual(metrics["classes"][4]["support"], 2)
         self.assertEqual(metrics["classes"][4]["recall"], 0.5)
+        self.assertEqual(
+            metrics["classes"][4]["recall_ci95"]["method"],
+            "Wilson score",
+        )
 
     def test_真实模型生成带哈希的复测报告(self) -> None:
         with tempfile.TemporaryDirectory(prefix="fallguard-accuracy-") as temporary:

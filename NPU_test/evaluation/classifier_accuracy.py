@@ -44,6 +44,31 @@ def percentile(values: Sequence[float], percentage: float) -> float | None:
     return float(np.percentile(np.asarray(values, dtype=np.float64), percentage))
 
 
+def wilson_interval(successes: int, trials: int) -> dict[str, float | str] | None:
+    """计算二项比例的 95% Wilson 区间，低支持类别也能如实展示不确定性。"""
+
+    if trials <= 0:
+        return None
+    z = 1.959963984540054
+    proportion = successes / trials
+    denominator = 1.0 + (z * z / trials)
+    center = (proportion + z * z / (2.0 * trials)) / denominator
+    radius = (
+        z
+        * math.sqrt(
+            proportion * (1.0 - proportion) / trials
+            + z * z / (4.0 * trials * trials)
+        )
+        / denominator
+    )
+    return {
+        "method": "Wilson score",
+        "confidence_level": 0.95,
+        "lower": round(max(0.0, center - radius), 6),
+        "upper": round(min(1.0, center + radius), 6),
+    }
+
+
 def confusion_metrics(
     confusion: np.ndarray,
     class_names: Sequence[str] = REVIEW_CLASSES,
@@ -72,10 +97,19 @@ def confusion_metrics(
                 "recall": round(recall, 6),
                 "f1": round(f1, 6),
                 "support": int(confusion[index, :].sum()),
+                "precision_ci95": wilson_interval(
+                    true_positive,
+                    true_positive + false_positive,
+                ),
+                "recall_ci95": wilson_interval(
+                    true_positive,
+                    true_positive + false_negative,
+                ),
             }
         )
     return {
         "accuracy": round(accuracy, 6),
+        "accuracy_ci95": wilson_interval(int(np.trace(confusion)), total),
         "macro_f1": round(float(np.mean(f1_values)), 6),
         "classes": class_metrics,
         "confusion_matrix": confusion.tolist(),
