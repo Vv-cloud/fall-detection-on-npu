@@ -16,6 +16,21 @@
 | 代码线 | 可运行基线、固定模型、数据/训练/评测/NPU 脚本、自动测试 | 新环境可复现；真实 ONNX 参与集成；不完整数据和 CPU 回退不能进入正式证据 |
 | 共同证据 | 模型、数据、manifest、报告和提交文件 SHA-256 | 文档结论、代码版本和结构化证据一一对应 |
 
+## 代码发布门禁摘要
+
+详细定义见 `NPU_test/docs/22_代码验收指标与发布门禁.md`。
+
+| 门禁 | 内部最低线 |
+|---|---|
+| 五分类 | Accuracy ≥75%、Macro-F1 ≥70%、`falling` Recall ≥80%、`falling` F1 ≥75% |
+| 视频事件 | Precision ≥80%、Recall ≥85%、F1 ≥82%、FA/h ≤0.20、TTD p95 ≤2.0s |
+| 官方硬指标 | 总参数 ≤20M、FP32 ≤80MB、输入 ≥1080P、端侧推理 ≤100ms、NPU 存储 ≤20MB |
+| NPU 真实性 | 目标 Provider 无 CPU fallback，保存厂商 profiler 和算子分配证据 |
+| 工程质量 | 全量测试、self-test、smoke、真实 ONNX 集成、清单和一致性审计全部通过 |
+
+当前判断：工程链路初步通过；`MODEL_PASS`、`NPU_PASS`、真实 IR 和最终
+`RELEASE_PASS` 仍为 `BLOCKED`。
+
 ## 封板实施顺序
 
 - [x] N. 明确文档与代码双线交付物、最低标准和增强项
@@ -129,6 +144,7 @@
 | 优先级 | 任务 | 具体实施 | 验收条件 |
 |---|---|---|---|
 | P0 | 完成 OF-Syn 五分类精度复测 | 下载完成后核验归档哈希，按固定随机种子生成 800/160/160 每类清单，先跑 full-frame 再跑统一 ROI | 报告包含数据/清单/模型哈希、混淆矩阵、Macro-F1、逐类指标；与历史报告差异可解释 |
+| P0 | 实现统一发布门禁校验器 | 扩展 `npu_acceptance.py`，读取分类/事件 JSON，校验阈值、1080P、样本规模、哈希、RGB/IR、profiler、量化损失和原生 Runtime 证据 | 对每项输出 PASS/FAIL/BLOCKED；边界值和缺失证据均有单元测试；单个脚本 PASS 不再掩盖未验证项 |
 | P0 | 取得真实人体框并完成 ROI 对齐重训 | 为 OF-Syn 或自采集帧生成 bbox 清单，运行 `prepare_roi_dataset.py`，保持 `fallguard-roi-v1`，重训 MobileNetV3 基线 | bbox 缺失率 0；ROI 模型与 full-frame 模型在同一清单对比，至少报告 `falling` Recall 和 Macro-F1 |
 | P0 | 建立完整视频事件集与误报攻坚 | 纳入跌倒、弯腰、坐下、躺床、遮挡、多人和空场景；运行批量预测与事件指标工具 | 同时报告 Precision、Recall、F1、FA/h、TTD p50/p95，并保留失败样例清单 |
 | P0 | 落地轻量人体前端与短时序 | 用真实人体检测/姿态替换运动框占位；实现固定窗口小向量时序头，完成单帧、物理先验、时序和状态机消融 | 每一路有独立开关；同一事件集给出效果、参数量与时延增量 |
@@ -162,6 +178,7 @@
 | 首次测试使用了 `NPU_test/.venv_review` 错误相对路径 | 1 | 确认虚拟环境位于仓库根目录，改用 `../.venv_review/Scripts/python.exe` |
 | 在 `NPU_test` 工作目录中暂存时重复添加了 `NPU_test/` 路径前缀 | 1 | 返回 Git 仓库根目录后使用根目录相对路径暂存 |
 | 首次更新 ROI 进度时把测试表上下文误放到 `findings.md` | 1 | 用 `rg` 定位实际表格所在文件后拆分补丁 |
+| 使用 `unittest` 模块名运行两个仅提供 `main()` 的集成脚本时显示 0 tests | 1 | 改为直接执行 `tests/smoke_test.py` 与 `tests/model_integration_test.py`，两项均通过 |
 
 ## 备注
 

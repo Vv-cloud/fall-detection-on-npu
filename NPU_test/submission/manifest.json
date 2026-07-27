@@ -19,8 +19,8 @@
   "files": [
     {
       "path": "README.md",
-      "size_bytes": 9055,
-      "sha256": "b65a1f3c05478188f67df3ba53e626c21b5d179912e41a5bdbc32c1d0a61f67f"
+      "size_bytes": 9139,
+      "sha256": "aa30a61ad6020e1984ca7070bd2cfc0651c2e310094351344a39faeeb77756de"
     },
     {
       "path": "docs/12_分类准确率复测规范.md",
@@ -64,8 +64,13 @@
     },
     {
       "path": "docs/21_文档与代码双线交付目标.md",
-      "size_bytes": 6199,
-      "sha256": "12be93081e1c2f4e3efcd3c9d284b8a308e1dd1ae3e6c92e1908bc82c2b6459f"
+      "size_bytes": 6476,
+      "sha256": "525aaaa079923d54df79a0dd54b3cc4b9d6b57b91786b089d4ae68f3f8015999"
+    },
+    {
+      "path": "docs/22_代码验收指标与发布门禁.md",
+      "size_bytes": 11340,
+      "sha256": "65e25d76d921eaa396b5beb9241688c94f1e5699343f3cc3b782fb912b3c34d9"
     },
     {
       "path": "evaluation/binary_fall_accuracy.py",
