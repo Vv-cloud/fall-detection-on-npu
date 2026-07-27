@@ -19,13 +19,23 @@
   "files": [
     {
       "path": "README.md",
-      "size_bytes": 9139,
-      "sha256": "aa30a61ad6020e1984ca7070bd2cfc0651c2e310094351344a39faeeb77756de"
+      "size_bytes": 9755,
+      "sha256": "1f2e55d35ae57823d8bbf8c1b00591e2bde08c04ce36aed277aacdf40f916789"
+    },
+    {
+      "path": "docs/09_事件级评测规范.md",
+      "size_bytes": 3860,
+      "sha256": "247f89693d79cb533624c5f88e1ec85b8815f24a4d41a6ffc8bcf211a6b178bf"
     },
     {
       "path": "docs/12_分类准确率复测规范.md",
-      "size_bytes": 1979,
-      "sha256": "73475c0aab702057d93fa8b5ba674b0d6af7e559f264647139c1c87fadccaf11"
+      "size_bytes": 2203,
+      "sha256": "ef0fcad7beb2e61b04a0954a994e0a0f0484d147493c6e065483c551efd92dcf"
+    },
+    {
+      "path": "docs/13_NPU严格验收规范.md",
+      "size_bytes": 5260,
+      "sha256": "efa822db4a19a0304f4d6faf21e5ef9a79b4cad3562e74595d5e59ab33bc8133"
     },
     {
       "path": "docs/14_初赛解题文档.md",
@@ -49,8 +59,8 @@
     },
     {
       "path": "docs/18_OF-Syn可复现准备规范.md",
-      "size_bytes": 6463,
-      "sha256": "3bf067068edd7294a8f6418e467ec6d0dbead484870e7aa88d38d5281dae403c"
+      "size_bytes": 6639,
+      "sha256": "2d9e6d5de243fe1903e548ddead6df28eeff26afb41ca8b4b6a1fcf3bf702679"
     },
     {
       "path": "docs/19_OmniFall人体框标注缺口与格式契约.md",
@@ -69,8 +79,8 @@
     },
     {
       "path": "docs/22_代码验收指标与发布门禁.md",
-      "size_bytes": 11340,
-      "sha256": "65e25d76d921eaa396b5beb9241688c94f1e5699343f3cc3b782fb912b3c34d9"
+      "size_bytes": 12986,
+      "sha256": "da7e9cfc4e135fd2ff8b7224c7b2d9830066babf0b0fd73472bb3b6b5395c81c"
     },
     {
       "path": "evaluation/binary_fall_accuracy.py",
@@ -79,8 +89,48 @@
     },
     {
       "path": "evaluation/classifier_accuracy.py",
-      "size_bytes": 14142,
-      "sha256": "aca0e48880a68ed6308434a991668eacaf05c01407e41e672445ec89c3cb4345"
+      "size_bytes": 19466,
+      "sha256": "422b0197d1f999f3c170b99806985727e65a42a389200390999e36bd0030a913"
+    },
+    {
+      "path": "evaluation/event_metrics.py",
+      "size_bytes": 16602,
+      "sha256": "912451ca60415e12366b08cc553711b4e6075ea022736be19016be4fde40a069"
+    },
+    {
+      "path": "evaluation/engineering_evidence_template.json",
+      "size_bytes": 317,
+      "sha256": "3f9772ef0519acdd06300434a0798302c4db78ebbd772644ae586acd905e1c1e"
+    },
+    {
+      "path": "evaluation/ir_source_report_template.json",
+      "size_bytes": 206,
+      "sha256": "275bdd9afc2e9665611c5063d16ecf2b510700eb6606f1bd8b63cfc2d6054ddc"
+    },
+    {
+      "path": "evaluation/npu_acceptance.py",
+      "size_bytes": 86251,
+      "sha256": "70bd039fc2500c5a84cb2f8d7151958a4404ccd1810760d6b8ee97eee31d57ac"
+    },
+    {
+      "path": "evaluation/npu_evidence_template.json",
+      "size_bytes": 1950,
+      "sha256": "af5db7923a0c356cfce1397c2abdcd97321e36808e91e12270633197c905f550"
+    },
+    {
+      "path": "evaluation/npu_operator_report_template.json",
+      "size_bytes": 246,
+      "sha256": "661c1a3aaf6a252e6291d2684b0576bfc24ff630422421b37313f5bd33438f05"
+    },
+    {
+      "path": "evaluation/npu_profiler_report_template.json",
+      "size_bytes": 312,
+      "sha256": "ebe2cb1fabf84941a9a51f849422e734f480541d47ddbaf5a2a07f77035889ac"
+    },
+    {
+      "path": "evaluation/run_dataset.py",
+      "size_bytes": 6939,
+      "sha256": "b6c028874bed37b3f09bda25e8a9cbee8f45cc48f835a9aa2255fc4b7d715386"
     },
     {
       "path": "evidence/accuracy/le2i_video_level.json",
@@ -149,8 +199,18 @@
     },
     {
       "path": "tests/test_classifier_accuracy.py",
-      "size_bytes": 5997,
-      "sha256": "22aa40e12281cbf7f28e9f87b7cfd912c788911c7b914fa767ad75b3c7e60d15"
+      "size_bytes": 10861,
+      "sha256": "46bb0b377d2d92d96a41bee6cca6ba9560970ea31e212c9d938061ac2a5a7613"
+    },
+    {
+      "path": "tests/test_event_metrics.py",
+      "size_bytes": 7415,
+      "sha256": "b0559bbf3447fca0dd63828a73729c3c932ecf693724dd5d7e6742a9faa332c6"
+    },
+    {
+      "path": "tests/test_npu_acceptance.py",
+      "size_bytes": 51589,
+      "sha256": "2790db4416302b469c6f9634f4eea9691b492460459a8793c6cd082d58e58ce4"
     },
     {
       "path": "tests/test_omnifall_bbox_manifest.py",
@@ -171,6 +231,11 @@
       "path": "tests/test_resume_omnifall.py",
       "size_bytes": 7983,
       "sha256": "b698dfe9c79a4bae558386a2162bf0e303355bfdefb5bf4f6c76553aa4ef7f69"
+    },
+    {
+      "path": "tests/test_run_dataset.py",
+      "size_bytes": 4464,
+      "sha256": "aed29d55ad1cb0fe8249831c991267f727d3a5a41d4eee62f668a215a6461d62"
     },
     {
       "path": "tests/test_submission_consistency.py",
