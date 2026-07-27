@@ -159,5 +159,7 @@ python -m evaluation.classifier_accuracy `
 ```
 
 报告必须单独呈现 Accuracy、Macro-F1、混淆矩阵、逐类 Precision/Recall/F1，
-并解释与历史基线的差异。只有在同一 test manifest 上，full-frame、统一 ROI
+并同时给出 Accuracy 与逐类 Precision/Recall 的 95% Wilson 置信区间。
+`LOW_SUPPORT` 类别必须连同实际 support 和宽置信区间展示，不得重复采样后
+宣称达到独立样本下限。只有在同一 test manifest 上，full-frame、统一 ROI
 和短时序方案才允许直接对比。
