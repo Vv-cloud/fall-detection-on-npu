@@ -24,7 +24,48 @@
 - 任一代表帧解码或写入失败；
 - 模型、manifest 或 metadata 哈希缺失。
 
-## 3. 固定准备命令
+## 3. 归档安全恢复
+
+不要把大文件恢复点放在可能被系统清理的临时目录，也不要手工覆盖内容不一致
+的残片。先显式审计候选并复制到项目已忽略的持久路径：
+
+```powershell
+python -m training.resume_omnifall audit `
+  --candidate <候选残片1> `
+  --candidate <候选残片2>
+
+python -m training.resume_omnifall prepare `
+  --candidate <候选残片1> `
+  --candidate <候选残片2> `
+  --destination data/omnifall/data_files/omnifall-synthetic_av1.tar.candidate
+```
+
+`audit` 会逐字节验证小文件是否为最大候选的前缀；任一残片冲突、为空或超过
+9,716,480,000 字节都会失败。`prepare` 使用临时文件、SHA-256 和原子替换，
+不会静默覆盖内容不同的持久候选。
+
+默认 `resume` 只打印 curl 参数数组，不访问网络；确认目标后才显式执行：
+
+```powershell
+python -m training.resume_omnifall resume `
+  --candidate data/omnifall/data_files/omnifall-synthetic_av1.tar.candidate
+
+python -m training.resume_omnifall resume `
+  --candidate data/omnifall/data_files/omnifall-synthetic_av1.tar.candidate `
+  --execute
+```
+
+下载结束后必须严格核对字节数并完整扫描 tar，成功后才可晋升正式归档：
+
+```powershell
+python -m training.resume_omnifall finalize `
+  --candidate data/omnifall/data_files/omnifall-synthetic_av1.tar.candidate `
+  --archive data/omnifall/data_files/omnifall-synthetic_av1.tar
+```
+
+`finalize` 只允许替换与完整候选前缀一致的旧残片；内容冲突时拒绝覆盖。
+
+## 4. 固定准备命令
 
 在 `NPU_test` 目录执行：
 
@@ -64,7 +105,7 @@ bending=239,26,27
 一旦传入任意 `--low-support-exception`，显式列表将完全替代默认例外，且每个
 例外都必须依次给出 train、val、test 三个正整数。
 
-## 4. 可复现性规则
+## 5. 可复现性规则
 
 1. 每类候选片段先按视频路径、起止时间和源标签排序，再使用固定种子打乱。
 2. train、val、test 沿用官方源视频划分，并在选样前验证三者互斥。
@@ -73,7 +114,7 @@ bending=239,26,27
 5. 准备报告不写本机时间戳，避免相同输入产生无意义的文件差异。
 6. 抽样不放回；`LOW_SUPPORT` 类别选择全部真实可用片段，不生成重复行。
 
-## 5. 输出与验收
+## 6. 输出与验收
 
 成功后必须存在：
 
@@ -104,7 +145,7 @@ bending=239,26,27
 - 模型 SHA-256 为本次计划使用的固定模型；
 - `dataset_kind` 明确写为 `full-frame` 或 `roi`。
 
-## 6. 五分类复测
+## 7. 五分类复测
 
 ```powershell
 python -m evaluation.classifier_accuracy `
