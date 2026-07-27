@@ -1,0 +1,16 @@
+{
+  "schema_version": "fallguard-engineering-evidence-v1",
+  "tests": {
+    "total": null,
+    "failed": null,
+    "errors": null
+  },
+  "checks": {
+    "self_test": null,
+    "smoke_test": null,
+    "onnx_integration": null,
+    "submission_manifest": null,
+    "consistency_audit": null
+  },
+  "commit_sha": null
+}

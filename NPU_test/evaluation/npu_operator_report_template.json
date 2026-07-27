@@ -1,0 +1,10 @@
+{
+  "schema_version": "fallguard-npu-operator-allocation-v1",
+  "model_sha256": null,
+  "device_name": null,
+  "chip": null,
+  "runtime_kind": null,
+  "runtime_backend": null,
+  "npu_operator_count": null,
+  "cpu_fallback_operator_count": null
+}

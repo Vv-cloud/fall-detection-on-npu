@@ -1,0 +1,13 @@
+{
+  "schema_version": "fallguard-npu-profiler-v1",
+  "model_sha256": null,
+  "device_name": null,
+  "chip": null,
+  "runtime_kind": null,
+  "runtime_backend": null,
+  "input_resolution": "1920x1080",
+  "warmup_runs": null,
+  "measured_runs": null,
+  "end_to_end_p95_ms": null,
+  "npu_peak_storage_bytes": null
+}
