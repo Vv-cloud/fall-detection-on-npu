@@ -21,6 +21,7 @@ REQUIRED_FILES = (
     "docs/18_OF-Syn可复现准备规范.md",
     "docs/19_OmniFall人体框标注缺口与格式契约.md",
     "docs/20_真实人体前端稳定契约.md",
+    "docs/21_文档与代码双线交付目标.md",
     "evaluation/binary_fall_accuracy.py",
     "evaluation/classifier_accuracy.py",
     "evidence/accuracy/le2i_video_level.json",

@@ -19,8 +19,8 @@
   "files": [
     {
       "path": "README.md",
-      "size_bytes": 8971,
-      "sha256": "91cd93fa01e1eb7586a6ca4cf218e5d065586c7d70ea96d08a445b3c83f6b2bb"
+      "size_bytes": 9055,
+      "sha256": "b65a1f3c05478188f67df3ba53e626c21b5d179912e41a5bdbc32c1d0a61f67f"
     },
     {
       "path": "docs/12_分类准确率复测规范.md",
@@ -61,6 +61,11 @@
       "path": "docs/20_真实人体前端稳定契约.md",
       "size_bytes": 3750,
       "sha256": "08e0f83a463cc8d2e517db7a37d50b7048e19171cbff87e3b400f0ebe7adc128"
+    },
+    {
+      "path": "docs/21_文档与代码双线交付目标.md",
+      "size_bytes": 6199,
+      "sha256": "12be93081e1c2f4e3efcd3c9d284b8a308e1dd1ae3e6c92e1908bc82c2b6459f"
     },
     {
       "path": "evaluation/binary_fall_accuracy.py",

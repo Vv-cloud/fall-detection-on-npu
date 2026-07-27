@@ -246,3 +246,16 @@
     --output "$env:LOCALAPPDATA\Temp\omnifall_candidate\omnifall-synthetic_av1.tar.candidate" `
     "https://huggingface.co/datasets/simplexsigil2/omnifall/resolve/main/data_files/omnifall-synthetic_av1.tar?download=true"
   ```
+
+## 2026-07-27 双线交付目标细化
+
+- 新增 `NPU_test/docs/21_文档与代码双线交付目标.md`，将成果拆分为 6 项文档
+  交付、7 项代码交付、共同证据映射、最低交付和竞争力增强两级目标。
+- 在 `task_plan.md` 中增加 N-R 封板顺序，最终以代码、数据、证据、文档和
+  打包六类门禁共同判断是否可提交。
+- README 增加双线交付目标入口，便于团队成员统一理解验收标准。
+- 规划恢复脚本首次在受限环境中因 Python 子进程权限不足失败；随后以获准的
+  只读提升权限运行成功，未发现未同步上下文。
+- 项目虚拟环境在受限沙箱中执行清单和一致性测试时同样被 `uv trampoline`
+  权限拦截；改为获准的沙箱外验证后，提交清单生成/复核通过，一致性单测
+  3/3 通过，材料审计保持 34/34 通过。

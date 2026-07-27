@@ -193,6 +193,7 @@ python -m evaluation.run_dataset `
 - [OF-Syn 可复现准备规范](docs/18_OF-Syn可复现准备规范.md)
 - [OmniFall 人体框标注缺口与格式契约](docs/19_OmniFall人体框标注缺口与格式契约.md)
 - [真实人体前端稳定契约](docs/20_真实人体前端稳定契约.md)
+- [文档与代码双线交付目标](docs/21_文档与代码双线交付目标.md)
 - [训练说明](training/README.md)
 
 初赛交付物位于 `submission/`。解题文档可使用内置文档运行时重新生成：
