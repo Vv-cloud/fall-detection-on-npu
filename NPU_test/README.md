@@ -106,13 +106,22 @@ python training/benchmark_npu.py --provider <目标平台>
 
 详细命令见[NPU 多平台测试](NPU多平台测试.md)。仓库当前没有可证明满足赛题要求的目标板卡日志，因此 NPU 峰值存储和端到端时延仍标记为待验证。
 
-基准脚本即使因无 NPU Provider 而失败，也会写出 `status=blocked` 的 JSON。最终硬指标使用 `evaluation/npu_evidence_template.json` 收集，并由以下命令审计：
+基准脚本即使因无 NPU Provider 而失败，也会写出 `status=blocked` 的 JSON。
+最终发布门禁需要 `requirements-training.txt` 中的 ONNX 依赖，并使用
+`evaluation/npu_evidence_template.json` 收集统一证据。算子、profiler、
+真实 IR 来源和工程回归分别使用 `evaluation/` 下对应的
+`*_template.json`，再由以下命令审计：
 
 ```powershell
 python -m evaluation.npu_acceptance `
   --evidence runs/npu/evidence.json `
   --output runs/npu/acceptance.json
 ```
+
+审计器会从实际 ONNX、分类 manifest/preparation/archive、事件
+ground truth/predictions 和厂商报告复算关键字段；只有
+`ENGINEERING/MODEL/NPU/QUANTIZATION` 全部通过才返回总 `PASS`。详细字段
+见 [NPU 严格验收规范](docs/13_NPU严格验收规范.md)。
 
 ## 5. 验证工程基线
 
@@ -137,6 +146,8 @@ python -B tests/test_event_metrics.py
 
 正式运行前必须先确认 `data/omnifall/preparation_report.json` 存在，
 `failures` 全部为 0，且其中 test manifest 的 SHA-256 与本次输入文件一致。
+正式报告还会校验逐类 `PASS/LOW_SUPPORT` 覆盖，并输出 Accuracy 与逐类
+Precision/Recall 的 95% Wilson 置信区间。
 
 ```powershell
 python -m evaluation.classifier_accuracy `
