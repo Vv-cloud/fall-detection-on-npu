@@ -12,6 +12,22 @@ from typing import Any
 from fallguard.processor import VideoProcessor
 
 
+def _sha256_file(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as handle:
+        for chunk in iter(lambda: handle.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def _portable_path(path: Path) -> str:
+    resolved = path.resolve()
+    try:
+        return resolved.relative_to(Path.cwd().resolve()).as_posix()
+    except ValueError:
+        return str(resolved)
+
+
 def _load_manifest(path: Path) -> dict[str, Any]:
     if not path.is_file():
         raise FileNotFoundError(f"找不到视频清单：{path}")
@@ -116,9 +132,23 @@ def run_dataset(
 
     report = {
         "schema_version": "fallguard-predictions-v1",
-        "manifest": str(manifest_path),
+        "manifest": _portable_path(manifest_path),
+        "input_manifest": {
+            "path": _portable_path(manifest_path),
+            "sha256": _sha256_file(manifest_path),
+            "videos": len(manifest["videos"]),
+        },
         "pose_backend": pose_backend,
-        "model_path": str(model_path.resolve()) if model_path else None,
+        "model_path": _portable_path(model_path) if model_path else None,
+        "model": (
+            {
+                "path": _portable_path(model_path),
+                "size_bytes": model_path.stat().st_size,
+                "sha256": _sha256_file(model_path),
+            }
+            if model_path
+            else None
+        ),
         "elapsed_seconds": round(time.perf_counter() - started, 3),
         "videos": prediction_videos,
         "failures": failures,

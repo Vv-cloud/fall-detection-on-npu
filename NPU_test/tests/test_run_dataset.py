@@ -81,6 +81,9 @@ class RunDatasetTests(unittest.TestCase):
             self.assertEqual(len(report["videos"]), 1)
             self.assertEqual(report["failures"], [])
             self.assertTrue((root / "output" / "predictions.json").is_file())
+            self.assertEqual(report["input_manifest"]["videos"], 1)
+            self.assertEqual(len(report["input_manifest"]["sha256"]), 64)
+            self.assertIsNone(report["model"])
             self.assertGreaterEqual(
                 report["videos"][0]["summary"]["confirmed_falls"],
                 1,
