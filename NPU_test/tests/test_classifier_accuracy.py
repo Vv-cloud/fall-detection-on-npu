@@ -121,6 +121,7 @@ class ClassifierAccuracyTests(unittest.TestCase):
                 report["source_report_comparison"]["sample_count_matches"]
             )
             self.assertTrue(report["dataset_preparation"]["manifest_verified"])
+            self.assertFalse(report["dataset_preparation"]["coverage_verified"])
             self.assertEqual(report["dataset_preparation"]["split"], "test")
 
     def test_准备报告与当前清单哈希不一致时拒绝复测(self) -> None:
@@ -157,6 +158,117 @@ class ClassifierAccuracyTests(unittest.TestCase):
                     manifest,
                     sha256_file(manifest),
                     1,
+                )
+
+    def test_准备报告验证普通类与稀缺类覆盖(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="fallguard-coverage-") as temporary:
+            root = Path(temporary)
+            manifest = root / "test_manifest.csv"
+            manifest.write_text(
+                "image,class_index\n"
+                + "".join(
+                    f"test/{class_index}-{sample}.jpg,{class_index}\n"
+                    for class_index, count in enumerate((2, 1, 2, 2, 2))
+                    for sample in range(count)
+                ),
+                encoding="utf-8",
+            )
+            coverage = {}
+            for class_name, count in zip(
+                ("standing", "bending", "sitting", "lying", "falling"),
+                (2, 1, 2, 2, 2),
+            ):
+                low_support = class_name == "bending"
+                coverage[class_name] = {
+                    "available_segments": 1 if low_support else 3,
+                    "selected_segments": count,
+                    "written_samples": count,
+                    "unique_videos": count,
+                    "target_max": 2,
+                    "coverage_status": "LOW_SUPPORT" if low_support else "PASS",
+                    "low_support_expected_available": 1 if low_support else None,
+                }
+            preparation_report = root / "preparation_report.json"
+            preparation_report.write_text(
+                json.dumps(
+                    {
+                        "schema_version": "phasefall-omnifall-preparation-v1",
+                        "dataset": {"archive": {"sha256": "a" * 64}},
+                        "configuration": {
+                            "low_support_exceptions": {
+                                "bending": {"train": 1, "val": 1, "test": 1}
+                            }
+                        },
+                        "splits": {
+                            "test": {
+                                "manifest": manifest.name,
+                                "manifest_sha256": sha256_file(manifest),
+                                "selected_segments": 9,
+                                "written_samples": 9,
+                                "failures": 0,
+                                "class_coverage": coverage,
+                            }
+                        },
+                    }
+                ),
+                encoding="utf-8",
+            )
+
+            verified = verify_preparation_report(
+                preparation_report,
+                manifest,
+                sha256_file(manifest),
+                9,
+                {
+                    "standing": 2,
+                    "bending": 1,
+                    "sitting": 2,
+                    "lying": 2,
+                    "falling": 2,
+                },
+            )
+
+            self.assertTrue(verified["coverage_verified"])
+            self.assertEqual(
+                verified["class_coverage"]["bending"]["coverage_status"],
+                "LOW_SUPPORT",
+            )
+            self.assertEqual(
+                verified["low_support_exceptions"]["bending"]["test"],
+                1,
+            )
+
+            coverage["bending"]["written_samples"] = 2
+            preparation_report.write_text(
+                json.dumps(
+                    {
+                        "schema_version": "phasefall-omnifall-preparation-v1",
+                        "dataset": {"archive": {"sha256": "a" * 64}},
+                        "configuration": {
+                            "low_support_exceptions": {
+                                "bending": {"train": 1, "val": 1, "test": 1}
+                            }
+                        },
+                        "splits": {
+                            "test": {
+                                "manifest": manifest.name,
+                                "manifest_sha256": sha256_file(manifest),
+                                "selected_segments": 9,
+                                "written_samples": 9,
+                                "failures": 0,
+                                "class_coverage": coverage,
+                            }
+                        },
+                    }
+                ),
+                encoding="utf-8",
+            )
+            with self.assertRaisesRegex(ValueError, "覆盖数量不一致"):
+                verify_preparation_report(
+                    preparation_report,
+                    manifest,
+                    sha256_file(manifest),
+                    9,
                 )
 
 

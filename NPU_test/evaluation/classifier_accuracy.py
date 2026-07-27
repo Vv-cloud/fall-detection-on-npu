@@ -145,6 +145,7 @@ def verify_preparation_report(
     manifest_path: Path,
     manifest_sha256: str,
     manifest_samples: int,
+    manifest_class_counts: dict[str, int] | None = None,
 ) -> dict[str, Any]:
     """核对数据准备报告，防止正式复测误用被替换或不完整的清单。"""
 
@@ -194,12 +195,102 @@ def verify_preparation_report(
         or any(character not in "0123456789abcdef" for character in archive_hash.lower())
     ):
         raise ValueError("数据准备报告缺少有效的 archive SHA-256")
+    class_coverage = summary.get("class_coverage")
+    coverage_verified = False
+    if isinstance(class_coverage, dict):
+        if set(class_coverage) != set(REVIEW_CLASSES):
+            raise ValueError("数据准备报告的 class_coverage 类别不完整")
+        configuration = (
+            payload.get("configuration")
+            if isinstance(payload.get("configuration"), dict)
+            else {}
+        )
+        exceptions = (
+            configuration.get("low_support_exceptions")
+            if isinstance(configuration.get("low_support_exceptions"), dict)
+            else {}
+        )
+        coverage_total = 0
+        for class_name in REVIEW_CLASSES:
+            item = class_coverage.get(class_name)
+            if not isinstance(item, dict):
+                raise ValueError(f"{split}/{class_name} 覆盖证据不是对象")
+            integer_fields = (
+                "available_segments",
+                "selected_segments",
+                "written_samples",
+                "unique_videos",
+                "target_max",
+            )
+            if not all(
+                isinstance(item.get(field), int)
+                and not isinstance(item.get(field), bool)
+                and item[field] >= 0
+                for field in integer_fields
+            ):
+                raise ValueError(f"{split}/{class_name} 覆盖数量字段无效")
+            available = item["available_segments"]
+            selected_count = item["selected_segments"]
+            written_count = item["written_samples"]
+            unique_videos = item["unique_videos"]
+            target_max = item["target_max"]
+            status = item.get("coverage_status")
+            if selected_count != written_count or unique_videos > written_count:
+                raise ValueError(f"{split}/{class_name} 覆盖数量不一致")
+            if status == "PASS":
+                valid_status = (
+                    target_max > 0
+                    and available >= target_max
+                    and selected_count == target_max
+                )
+            elif status == "LOW_SUPPORT":
+                exception = (
+                    exceptions.get(class_name)
+                    if isinstance(exceptions.get(class_name), dict)
+                    else {}
+                )
+                expected_available = exception.get(split)
+                valid_status = (
+                    target_max > 0
+                    and isinstance(expected_available, int)
+                    and not isinstance(expected_available, bool)
+                    and item.get("low_support_expected_available")
+                    == expected_available
+                    and available
+                    == selected_count
+                    == written_count
+                    == expected_available
+                    and available < target_max
+                )
+            else:
+                valid_status = False
+            if not valid_status:
+                raise ValueError(
+                    f"{split}/{class_name} coverage_status={status!r} 与数量不一致"
+                )
+            if (
+                manifest_class_counts is not None
+                and manifest_class_counts.get(class_name, 0) != written_count
+            ):
+                raise ValueError(
+                    f"{split}/{class_name} manifest 数量与准备报告不一致"
+                )
+            coverage_total += written_count
+        if coverage_total != manifest_samples:
+            raise ValueError(
+                f"{split} class_coverage 总数 {coverage_total} "
+                f"与 manifest {manifest_samples} 不一致"
+            )
+        coverage_verified = True
     return {
         "path": portable_path(preparation_report),
         "sha256": sha256_file(preparation_report),
         "schema_version": payload["schema_version"],
         "split": split,
         "manifest_verified": True,
+        "coverage_verified": coverage_verified,
+        "class_coverage": class_coverage,
+        "low_support_exceptions": exceptions if coverage_verified else {},
         "archive": archive,
         "metadata": dataset.get("metadata") if isinstance(dataset, dict) else None,
     }
@@ -225,12 +316,20 @@ def evaluate_classifier(
 
     rows = _load_rows(manifest_path)
     manifest_hash = sha256_file(manifest_path)
+    manifest_class_counts = {
+        class_name: sum(
+            int(row["class_index"]) == class_index
+            for row in rows
+        )
+        for class_index, class_name in enumerate(REVIEW_CLASSES)
+    }
     preparation_evidence = (
         verify_preparation_report(
             preparation_report,
             manifest_path,
             manifest_hash,
             len(rows),
+            manifest_class_counts,
         )
         if preparation_report is not None
         else None
