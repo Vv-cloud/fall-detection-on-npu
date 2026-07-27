@@ -263,3 +263,73 @@
 - 因此后续文档必须把 20M/80MB/1080P/100ms/20MB 标为官方硬要求，把
   Accuracy、Macro-F1、`falling` Recall、事件 Recall、FA/h 和 TTD 的数字线
   标为团队内部最低验收线或竞争目标，不能混淆两者。
+
+## 2026-07-27 下一批真实数据初查
+
+- 仓库内正式归档路径、Hugging Face `.incomplete` 缓存和系统临时目录中的
+  `.candidate` 文件当前都存在；需要进一步比较精确字节数、修改时间和前缀，
+  才能决定哪一份可安全续传或晋升，不能仅凭文件存在开始抽帧。
+- 当前仍未发现 `test_manifest.csv`、正式 preparation report 或可用于
+  `fallguard-roi-v1` 的真实 bbox 清单，因此 full-frame 正式复测和 ROI 重训
+  尚不能直接启动。
+- 精确复查显示：仓库公开归档残片为 366,178,167 bytes，Hugging Face
+  `.incomplete` 为 524,288,000 bytes；进度日志曾记录到 1,806,799,606
+  bytes 的系统临时候选文件当前已经不存在。最大可恢复副本因此退回
+  524,288,000 bytes，不能沿用“18.60% 已保留”的旧表述。
+- 普通进程列表中没有 `curl`、`python`、`aria2c` 或 `wget` 下载进程；两份
+  残片修改时间均停留在 2026-07-25。
+- 已重新计算 366,178,167-byte 仓库残片的完整 SHA-256，以及 524,288,000-byte
+  `.incomplete` 的同长度前缀 SHA-256；两者均为
+  `4f9922016d3f1e8ffd71d1df9d731aff369f350df5c1e8ff22821e5b122cc5ae`，
+  证明较大的缓存文件可作为安全续传起点。
+- 持久候选路径
+  `NPU_test/data/omnifall/data_files/omnifall-synthetic_av1.tar.candidate`
+  受 `NPU_test/.gitignore` 的 `data/` 规则保护，不会被误提交；把续传目标迁到
+  这里可避免再次被系统临时目录自动清理。
+- 系统临时目录实际还保留了
+  `omnifall-synthetic_av1.tar.checkpoint-787626433.partial`，其大小
+  787,626,433 bytes、SHA-256
+  `15a7801c5924785f1af5496e10690e48e8e782514a4429fded3dbf1ddb06f3b2`。
+  已复制并逐字节哈希验证到持久候选路径；源检查点带只读属性，清除候选副本
+  的只读属性后已从该恢复点重新启动官方 HTTP 续传。
+- 正式分类报告应读取 `metrics.accuracy/macro_f1/classes` 并验证
+  `schema_version`、`dataset.limited=false`、support/混淆矩阵/样本数一致及
+  模型、manifest、准备报告哈希。事件报告现缺少 schema、输入哈希和
+  10 小时纯负样本时长字段，不能直接满足正式门禁。
+- `evaluation/event_metrics.py` 当前把所有视频总时长作为 FA/h 分母，而门禁
+  要求使用没有真实跌倒事件的视频时长；报告也没有 `schema_version`、
+  ground-truth/predictions SHA-256、纯负样本时长或代码/模型追踪字段。
+  下一代码增量需要先升级事件证据 schema，否则统一门禁只能把事件证据判为
+  `BLOCKED`。
+- `docs/09_事件级评测规范.md` 仍把 FA/h 写成“FP / 测试视频总时长”，与
+  新发布门禁的“每小时非跌倒视频误报警数”冲突；代码修正时必须同步文档，
+  并保留总 FP 用于 Event Precision、只用纯负视频 FP 计算 FA/h。
+- 官方 random split 在一段一帧并过滤短片段后，`bending` 可用段只有
+  train/val/test=239/26/27；其余类别足够。当前“test 每类至少160”的统一
+  下限对官方独立片段口径不可实现，需要改成“各类覆盖全部可用独立片段，
+  常规类至少160，稀缺类报告实际 support 与置信区间”，或明确采用同视频
+  多时间点采样且不把帧数写成独立事件数。
+
+## 2026-07-27 统一发布门禁实现结论
+
+- 仅检查 JSON 字段存在会允许旧 profiler、任意文本和自报数字误放行；正式
+  门禁必须实算文件 SHA-256，并绑定模型、设备、Runtime、分辨率与采样口径。
+- 分类报告中的混淆矩阵可以复算点估计，但稀缺类别还必须校验 95% Wilson
+  区间；`LOW_SUPPORT` 允许继续评测，不代表达到 160 个独立样本。
+- 分类证据只有同时读取实际 test CSV、preparation report 和数据归档，才能
+  防止报告内嵌哈希被整体改写后继续通过。
+- 事件报告仅复算 counts 仍不足以证明来源；当前门禁会从 ground truth 与
+  predictions 重新调用事件评测器，并要求 input manifest、GT、预测三者的
+  唯一 `video_id` 集合完全相同。
+- “真实 IR”字符串声明无法自动验收，现要求
+  `fallguard-ir-source-v1` 元数据绑定传感器、真实视频数、GT 和 manifest
+  哈希；没有真实来源文件时保持 `BLOCKED`。
+- 官方 20MB 指的是推理时 NPU 存储，不是部署产物大小。部署产物在统一门禁
+  中为可选信息项；提供时核对实际大小，但不拿它替代厂商 profiler。
+- 对门禁输入的 NaN、Inf、超大整数、错误 JSON 类型、哈希冲突和缺失文件
+  必须稳定输出 `FAIL/BLOCKED`，不能抛异常令 CI 失去结论。
+- 声明 `quantization.applied=true` 还必须证明部署产物与 FP32 源模型不是
+  同一字节文件；仅让前后指标一致不能证明量化实际发生。
+- Windows 路径中的空字符、超长分辨率数字、极小浮点时长和 JSON 未配对
+  Unicode 代理字符都可能绕过普通类型检查并令 CLI 崩溃；门禁现统一把它们
+  转为可序列化的 `FAIL/BLOCKED` 证据。独立模糊复核确认修复后无遗留 P0/P1。
