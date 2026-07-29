@@ -601,6 +601,9 @@ def _replace_classifier_with_formal_roi(
     source_manifest = source_root / "test_manifest.csv"
     source_preparation = source_root / "preparation_report.json"
     bbox_manifest = root / "roi_boxes.csv"
+    bbox_report = root / "roi_boxes.report.json"
+    detector_report = root / "person_detections.report.json"
+    bbox_model_sha256 = "a" * 64
     source_root.mkdir(parents=True, exist_ok=True)
     class_names = ("standing", "bending", "sitting", "lying", "falling")
     manifest_rows: list[dict[str, object]] = []
@@ -631,6 +634,10 @@ def _replace_classifier_with_formal_roi(
                 "w": 0.8,
                 "h": 0.8,
                 "confidence": 0.9,
+                "track_id": str(class_index),
+                "bbox_source": "fixture-person-detector",
+                "bbox_source_version": "1.0",
+                "bbox_model_sha256": bbox_model_sha256,
             }
         )
     with source_manifest.open("w", encoding="utf-8", newline="") as handle:
@@ -648,10 +655,57 @@ def _replace_classifier_with_formal_roi(
     with bbox_manifest.open("w", encoding="utf-8", newline="") as handle:
         writer = csv.DictWriter(
             handle,
-            fieldnames=("image", "x", "y", "w", "h", "confidence"),
+            fieldnames=(
+                "image",
+                "x",
+                "y",
+                "w",
+                "h",
+                "confidence",
+                "track_id",
+                "bbox_source",
+                "bbox_source_version",
+                "bbox_model_sha256",
+            ),
         )
         writer.writeheader()
         writer.writerows(bbox_rows)
+    _write_json(
+        detector_report,
+        {
+            "schema_version": "phasefall-person-detection-v1",
+            "formal_eligible": True,
+            "model": {"sha256": bbox_model_sha256},
+        },
+    )
+    _write_json(
+        bbox_report,
+        {
+            "schema_version": "omnifall-detector-bbox-v1",
+            "formal_eligible": True,
+            "detector": "fixture-person-detector",
+            "detector_version": "1.0",
+            "model_sha256": bbox_model_sha256,
+            "output_manifest": bbox_manifest.name,
+            "output_manifest_sha256": _sha256(bbox_manifest),
+            "box_count": len(bbox_rows),
+            "expected_image_count": len(manifest_rows),
+            "covered_image_count": len(manifest_rows),
+            "missing_image_count": 0,
+            "missing_rate": 0.0,
+            "coverage": {
+                "expected_images": len(manifest_rows),
+                "covered_images": len(manifest_rows),
+                "missing_images": 0,
+                "missing_rate": 0.0,
+            },
+            "detector_report": {
+                "path": detector_report.name,
+                "sha256": _sha256(detector_report),
+                "schema_version": "phasefall-person-detection-v1",
+            },
+        },
+    )
 
     archive_path = source_root / "dataset_archive.tar"
     archive_path.write_bytes(TEST_ARCHIVE_BYTES)
@@ -739,6 +793,7 @@ def _replace_classifier_with_formal_roi(
         bbox_manifest=bbox_manifest,
         output_root=output_root,
         source_preparation_report=source_preparation,
+        bbox_report=bbox_report,
         splits=("test",),
         roi_size=16,
     )
@@ -784,6 +839,8 @@ def _replace_classifier_with_formal_roi(
         "derived_preparation": derived_preparation,
         "derived_manifest": derived_manifest,
         "bbox_manifest": bbox_manifest,
+        "bbox_report": bbox_report,
+        "detector_report": detector_report,
         "output_root": output_root,
     }
 

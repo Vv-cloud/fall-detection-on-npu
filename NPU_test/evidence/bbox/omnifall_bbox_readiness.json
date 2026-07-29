@@ -55,12 +55,15 @@
     "videos_missing_from_splits": 0,
     "unknown_split_videos": 0
   },
-  "sampled_frame_manifest_counts": {},
+  "sampled_frame_manifest_counts": {
+    "train": 3439,
+    "val": 666,
+    "test": 667
+  },
   "can_generate_ground_truth_bbox_from_metadata": false,
-  "detector_conversion_ready": false,
+  "detector_conversion_ready": true,
   "reason_codes": [
-    "official_segment_labels_have_no_spatial_coordinates",
-    "sampled_frame_manifests_not_available"
+    "official_segment_labels_have_no_spatial_coordinates"
   ],
   "boundary": "该审计只判断官方本地元数据是否含真实空间标注；外部人体检测器输出属于检测派生框，不属于 OmniFall ground truth。"
 }

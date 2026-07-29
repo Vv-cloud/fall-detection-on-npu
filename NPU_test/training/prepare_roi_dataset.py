@@ -4,6 +4,7 @@ import argparse
 import csv
 import hashlib
 import json
+import math
 import os
 from dataclasses import dataclass
 from pathlib import Path
@@ -27,6 +28,15 @@ from training.image_artifacts import write_jpeg_verified
 
 
 REQUIRED_BOX_FIELDS = ("image", "x", "y", "w", "h")
+FORMAL_BOX_FIELDS = (
+    "confidence",
+    "track_id",
+    "bbox_source",
+    "bbox_source_version",
+    "bbox_model_sha256",
+)
+BBOX_REPORT_SCHEMA = "omnifall-detector-bbox-v1"
+DETECTOR_REPORT_SCHEMA = "phasefall-person-detection-v1"
 ROI_PREPARATION_SCHEMA = "phasefall-omnifall-roi-preparation-v1"
 ROI_PREPARATION_REPORT_NAME = "roi_preparation_report.json"
 ROI_MANIFEST_FIELDS = (
@@ -50,6 +60,20 @@ class BoxRecord:
     bbox: BBox
     confidence: float
     track_id: str
+    source: str
+    source_version: str
+    model_sha256: str
+
+
+@dataclass(frozen=True)
+class VerifiedBBoxReport:
+    path: Path
+    sha256: str
+    schema_version: str
+    model_sha256: str
+    detector_report_path: Path
+    detector_report_sha256: str
+    detector_report_schema: str
 
 
 def sha256_file(path: Path) -> str:
@@ -60,16 +84,33 @@ def sha256_file(path: Path) -> str:
     return digest.hexdigest()
 
 
-def load_bbox_manifest(path: Path) -> dict[str, list[BoxRecord]]:
+def _is_sha256(value: str) -> bool:
+    return len(value) == 64 and all(
+        character in "0123456789abcdef" for character in value
+    )
+
+
+def load_bbox_manifest(
+    path: Path,
+    *,
+    require_formal: bool = False,
+) -> dict[str, list[BoxRecord]]:
+    """读取归一化人体框；正式模式约束 track 身份与完整来源。"""
+
     if not path.is_file():
         raise FileNotFoundError(f"找不到 bbox 清单：{path}")
 
     records: dict[str, list[BoxRecord]] = {}
     with path.open("r", encoding="utf-8-sig", newline="") as handle:
         reader = csv.DictReader(handle)
+        fieldnames = list(reader.fieldnames or [])
         missing_fields = [
-            field for field in REQUIRED_BOX_FIELDS if field not in (reader.fieldnames or [])
+            field for field in REQUIRED_BOX_FIELDS if field not in fieldnames
         ]
+        if require_formal:
+            missing_fields.extend(
+                field for field in FORMAL_BOX_FIELDS if field not in fieldnames
+            )
         if missing_fields:
             raise ValueError(f"bbox 清单缺少字段：{missing_fields}")
 
@@ -85,8 +126,21 @@ def load_bbox_manifest(path: Path) -> dict[str, list[BoxRecord]]:
                 confidence = float(row.get("confidence") or 0.0)
             except (TypeError, ValueError) as exc:
                 raise ValueError(f"bbox 清单第 {line_number} 行格式错误") from exc
+            numeric = (
+                bbox.x,
+                bbox.y,
+                bbox.w,
+                bbox.h,
+                confidence,
+            )
+            if not all(math.isfinite(value) for value in numeric):
+                raise ValueError(f"bbox 清单第 {line_number} 行包含 NaN 或 Inf")
             if bbox.w <= 0 or bbox.h <= 0:
                 raise ValueError(f"bbox 清单第 {line_number} 行宽高必须大于 0")
+            if not 0.0 <= confidence <= 1.0:
+                raise ValueError(
+                    f"bbox 清单第 {line_number} 行 confidence 必须位于 [0, 1]"
+                )
             if (
                 bbox.x >= 1.0
                 or bbox.y >= 1.0
@@ -94,12 +148,42 @@ def load_bbox_manifest(path: Path) -> dict[str, list[BoxRecord]]:
                 or bbox.y + bbox.h <= 0.0
             ):
                 raise ValueError(f"bbox 清单第 {line_number} 行未与图片范围相交")
+            track_id = str(row.get("track_id") or "").strip()
+            source = str(row.get("bbox_source") or "").strip()
+            source_version = str(row.get("bbox_source_version") or "").strip()
+            model_sha256 = (
+                str(row.get("bbox_model_sha256") or "").strip().casefold()
+            )
+            if require_formal:
+                if not track_id:
+                    raise ValueError(
+                        f"正式 bbox 清单第 {line_number} 行 track_id 不能为空"
+                    )
+                if any(
+                    existing.track_id == track_id
+                    for existing in records.get(image, ())
+                ):
+                    raise ValueError(
+                        "正式 bbox 清单存在同图同 track_id 重复记录："
+                        f"{image} / {track_id}"
+                    )
+                if not source or not source_version:
+                    raise ValueError(
+                        f"正式 bbox 清单第 {line_number} 行缺少检测器来源"
+                    )
+                if not _is_sha256(model_sha256):
+                    raise ValueError(
+                        f"正式 bbox 清单第 {line_number} 行模型 SHA-256 无效"
+                    )
             records.setdefault(image, []).append(
                 BoxRecord(
                     image=image,
                     bbox=bbox.clipped(),
                     confidence=confidence,
-                    track_id=str(row.get("track_id") or ""),
+                    track_id=track_id,
+                    source=source,
+                    source_version=source_version,
+                    model_sha256=model_sha256,
                 )
             )
     return records
@@ -196,6 +280,227 @@ def _reference_path(path: Path, report_parent: Path) -> str:
     return relative.as_posix()
 
 
+def _load_json_object(path: Path, label: str) -> dict[str, Any]:
+    if not path.is_file():
+        raise FileNotFoundError(f"找不到{label}：{path}")
+    try:
+        payload = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeError, json.JSONDecodeError) as exc:
+        raise ValueError(f"{label}不是有效 UTF-8 JSON") from exc
+    if not isinstance(payload, dict):
+        raise ValueError(f"{label}根节点必须是 JSON object")
+    return payload
+
+
+def _strict_nonnegative_int(value: Any, field: str) -> int:
+    if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+        raise ValueError(f"正式 bbox report 的 {field} 必须是非负整数")
+    return value
+
+
+def _resolve_report_reference(
+    report_path: Path,
+    raw_reference: Any,
+    field: str,
+) -> Path:
+    if not isinstance(raw_reference, str) or not raw_reference.strip():
+        raise ValueError(f"正式 bbox report 缺少 {field} 路径")
+    candidate = Path(raw_reference.strip())
+    if not candidate.is_absolute():
+        candidate = report_path.parent / candidate
+    return candidate.resolve()
+
+
+def _verify_formal_bbox_report(
+    report_path: Path,
+    bbox_manifest: Path,
+    bbox_manifest_sha256: str,
+    boxes_by_image: dict[str, list[BoxRecord]],
+    expected_images: set[str],
+) -> VerifiedBBoxReport:
+    """验证正式人体框报告、模型身份、覆盖率与上游检测报告。"""
+
+    payload = _load_json_object(report_path, "正式 bbox report")
+    schema_version = payload.get("schema_version")
+    if schema_version != BBOX_REPORT_SCHEMA:
+        raise ValueError(
+            "正式 bbox report schema_version 无效："
+            f"{schema_version!r}"
+        )
+    if payload.get("formal_eligible") is not True:
+        raise ValueError("正式 bbox report 的 formal_eligible 必须为 true")
+
+    output_reference = payload.get("output_manifest")
+    reported_manifest_sha256 = str(
+        payload.get("output_manifest_sha256") or ""
+    ).strip().casefold()
+    reported_row_count = payload.get("box_count")
+    resolved_manifest = _resolve_report_reference(
+        report_path,
+        output_reference,
+        "output_manifest",
+    )
+    if resolved_manifest != bbox_manifest:
+        raise ValueError(
+            "正式 bbox report 引用的 person_boxes CSV 与输入不一致"
+        )
+    if (
+        not _is_sha256(reported_manifest_sha256)
+        or reported_manifest_sha256 != bbox_manifest_sha256
+    ):
+        raise ValueError(
+            "正式 bbox report 的 person_boxes CSV SHA-256 与输入不一致"
+        )
+
+    actual_row_count = sum(len(records) for records in boxes_by_image.values())
+    if (
+        _strict_nonnegative_int(
+            reported_row_count,
+            "box_count",
+        )
+        != actual_row_count
+    ):
+        raise ValueError("正式 bbox report 的 person_boxes 行数与输入不一致")
+
+    model_sha256 = str(
+        payload.get("model_sha256") or ""
+    ).strip().casefold()
+    if not _is_sha256(model_sha256):
+        raise ValueError("正式 bbox report 缺少有效模型 SHA-256")
+    provenance = {
+        (record.source, record.source_version, record.model_sha256)
+        for records in boxes_by_image.values()
+        for record in records
+    }
+    if len(provenance) != 1:
+        raise ValueError("正式 bbox 清单必须对应唯一检测器版本与模型 SHA-256")
+    source, source_version, manifest_model_sha256 = next(iter(provenance))
+    if manifest_model_sha256 != model_sha256:
+        raise ValueError("正式 bbox report 的模型 SHA-256 与清单不一致")
+    if (
+        payload.get("detector") != source
+        or payload.get("detector_version") != source_version
+    ):
+        raise ValueError("正式 bbox report 的检测器身份与清单不一致")
+
+    coverage = payload.get("coverage")
+    if not isinstance(coverage, dict):
+        raise ValueError("正式 bbox report 缺少 coverage")
+    expected_count = _strict_nonnegative_int(
+        coverage.get("expected_images"),
+        "coverage.expected_images",
+    )
+    covered_count = _strict_nonnegative_int(
+        coverage.get("covered_images"),
+        "coverage.covered_images",
+    )
+    missing_count = _strict_nonnegative_int(
+        coverage.get("missing_images"),
+        "coverage.missing_images",
+    )
+    actual_covered = len(set(boxes_by_image) & expected_images)
+    actual_missing = len(expected_images - set(boxes_by_image))
+    if expected_count != len(expected_images):
+        raise ValueError("正式 bbox report 的预期图片数与源 manifest 不一致")
+    if covered_count != actual_covered:
+        raise ValueError("正式 bbox report 的人体框覆盖图片数与清单不一致")
+    if missing_count != actual_missing:
+        raise ValueError("正式 bbox report 的缺失图片数与清单不一致")
+    try:
+        missing_rate = float(coverage.get("missing_rate"))
+    except (TypeError, ValueError) as exc:
+        raise ValueError("正式 bbox report 的缺失率格式无效") from exc
+    if not math.isfinite(missing_rate) or missing_rate != 0.0:
+        raise ValueError("正式 bbox report 必须达到人体框零缺失")
+    if covered_count != expected_count or missing_count != 0:
+        raise ValueError("正式 bbox report 必须达到人体框零缺失")
+    compatibility_counts = {
+        "expected_image_count": expected_count,
+        "covered_image_count": covered_count,
+        "missing_image_count": missing_count,
+    }
+    for field, expected_value in compatibility_counts.items():
+        if (
+            _strict_nonnegative_int(payload.get(field), field)
+            != expected_value
+        ):
+            raise ValueError(
+                f"正式 bbox report 的 {field} 与 coverage 不一致"
+            )
+    try:
+        compatibility_missing_rate = float(payload.get("missing_rate"))
+    except (TypeError, ValueError) as exc:
+        raise ValueError("正式 bbox report 的 missing_rate 格式无效") from exc
+    if (
+        not math.isfinite(compatibility_missing_rate)
+        or compatibility_missing_rate != missing_rate
+    ):
+        raise ValueError(
+            "正式 bbox report 的 missing_rate 与 coverage 不一致"
+        )
+    if "extra_images" in coverage:
+        extra_count = _strict_nonnegative_int(
+            coverage.get("extra_images"),
+            "coverage.extra_images",
+        )
+        if extra_count != 0:
+            raise ValueError("正式 bbox report 不允许引用未知额外图片")
+
+    detector_report = payload.get("detector_report")
+    if not isinstance(detector_report, dict):
+        raise ValueError("正式 bbox report 缺少 detector_report")
+    detector_report_schema = detector_report.get("schema_version")
+    if detector_report_schema != DETECTOR_REPORT_SCHEMA:
+        raise ValueError(
+            "正式 bbox report 的 detector_report schema_version 无效"
+        )
+    detector_report_sha256 = str(
+        detector_report.get("sha256") or ""
+    ).strip().casefold()
+    if not _is_sha256(detector_report_sha256):
+        raise ValueError("正式 bbox report 缺少有效 detector_report SHA-256")
+    detector_report_path = _resolve_report_reference(
+        report_path,
+        detector_report.get("path"),
+        "detector_report",
+    )
+    if not detector_report_path.is_file():
+        raise FileNotFoundError(
+            f"找不到正式 detector report：{detector_report_path}"
+        )
+    if sha256_file(detector_report_path) != detector_report_sha256:
+        raise ValueError("正式 detector report 的 SHA-256 与 bbox report 不一致")
+    detector_payload = _load_json_object(
+        detector_report_path,
+        "正式 detector report",
+    )
+    if detector_payload.get("schema_version") != DETECTOR_REPORT_SCHEMA:
+        raise ValueError("正式 detector report schema_version 无效")
+    if detector_payload.get("formal_eligible") is not True:
+        raise ValueError("正式 detector report 的 formal_eligible 必须为 true")
+    detector_model = detector_payload.get("model")
+    if isinstance(detector_model, dict):
+        detector_model_sha256 = str(
+            detector_model.get("sha256") or ""
+        ).strip().casefold()
+    else:
+        detector_model_sha256 = str(
+            detector_payload.get("model_sha256") or ""
+        ).strip().casefold()
+    if detector_model_sha256 != model_sha256:
+        raise ValueError("正式 detector report 与 bbox report 的模型 SHA-256 不一致")
+
+    return VerifiedBBoxReport(
+        path=report_path,
+        sha256=sha256_file(report_path),
+        schema_version=str(schema_version),
+        model_sha256=model_sha256,
+        detector_report_path=detector_report_path,
+        detector_report_sha256=detector_report_sha256,
+        detector_report_schema=str(detector_report_schema),
+    )
+
+
 def _format_float(value: float) -> str:
     return f"{value:.8f}".rstrip("0").rstrip(".")
 
@@ -205,6 +510,7 @@ def convert_dataset(
     bbox_manifest: Path,
     output_root: Path,
     source_preparation_report: Path | None = None,
+    bbox_report: Path | None = None,
     splits: Sequence[str] = ("train", "val", "test"),
     roi_size: int = 256,
     roi_margin: float = DEFAULT_ROI_MARGIN,
@@ -213,8 +519,8 @@ def convert_dataset(
 ) -> dict[str, Any]:
     if roi_size <= 0:
         raise ValueError("ROI 输出尺寸必须大于 0")
-    if roi_margin < 0:
-        raise ValueError("ROI 扩边比例不能小于 0")
+    if not math.isfinite(roi_margin) or roi_margin < 0:
+        raise ValueError("ROI 扩边比例必须是大于等于 0 的有限数")
     if not 0.0 <= max_missing_rate <= 1.0:
         raise ValueError("允许缺失率必须位于 0 到 1 之间")
 
@@ -226,13 +532,23 @@ def convert_dataset(
         if source_preparation_report is not None
         else None
     )
+    bbox_report_path = bbox_report.resolve() if bbox_report is not None else None
+    formal_mode = source_preparation_path is not None
+    if formal_mode and bbox_report_path is None:
+        raise ValueError(
+            "正式 ROI preparation 必须提供 --bbox-report"
+        )
     bbox_manifest_input_sha256 = sha256_file(bbox_manifest)
-    boxes_by_image = load_bbox_manifest(bbox_manifest)
+    boxes_by_image = load_bbox_manifest(
+        bbox_manifest,
+        require_formal=formal_mode,
+    )
 
     manifests: dict[str, tuple[list[str], list[dict[str, str]]]] = {}
     source_manifest_evidence: dict[str, dict[str, Any]] = {}
     missing_boxes: list[str] = []
     missing_images: list[str] = []
+    expected_images: set[str] = set()
     total_rows = 0
     for split in splits:
         manifest_path = data_root / f"{split}_manifest.csv"
@@ -241,6 +557,11 @@ def convert_dataset(
         total_rows += len(rows)
         for row in rows:
             image = normalize_manifest_image_path(row["image"])
+            if formal_mode and image in expected_images:
+                raise ValueError(
+                    f"正式源 manifest 跨划分重复引用图片：{image}"
+                )
+            expected_images.add(image)
             if image not in boxes_by_image:
                 missing_boxes.append(image)
             if not (data_root / "frames" / image).is_file():
@@ -251,8 +572,15 @@ def convert_dataset(
     if missing_images:
         preview = sorted(set(missing_images))[:5]
         raise FileNotFoundError(f"存在缺失源图片，共 {len(missing_images)} 个：{preview}")
+    unknown_box_images = sorted(set(boxes_by_image) - expected_images)
+    if formal_mode and unknown_box_images:
+        raise ValueError(
+            "正式 bbox 清单引用未知额外图片："
+            f"共 {len(unknown_box_images)} 个，示例 {unknown_box_images[:5]}"
+        )
     source_preparation_payload: dict[str, Any] | None = None
     source_preparation_sha256: str | None = None
+    verified_bbox_report: VerifiedBBoxReport | None = None
     if source_preparation_path is not None:
         if not source_preparation_path.is_file():
             raise FileNotFoundError(
@@ -308,6 +636,15 @@ def convert_dataset(
                 "正式 ROI preparation 不允许缺失人体框："
                 f"共 {len(missing_boxes)} 个，示例 {preview}"
             )
+        if bbox_report_path is None:
+            raise AssertionError("正式 bbox report 路径未初始化")
+        verified_bbox_report = _verify_formal_bbox_report(
+            bbox_report_path,
+            bbox_manifest,
+            bbox_manifest_input_sha256,
+            boxes_by_image,
+            expected_images,
+        )
     missing_rate = len(missing_boxes) / total_rows
     if missing_rate > max_missing_rate:
         preview = sorted(set(missing_boxes))[:5]
@@ -424,6 +761,15 @@ def convert_dataset(
             raise ValueError("正式源 preparation report 在 ROI 转换期间发生变化")
         if sha256_file(bbox_manifest) != bbox_manifest_input_sha256:
             raise ValueError("bbox manifest 在 ROI 转换期间发生变化")
+        if verified_bbox_report is None:
+            raise AssertionError("正式 bbox report 尚未完成验证")
+        if sha256_file(verified_bbox_report.path) != verified_bbox_report.sha256:
+            raise ValueError("正式 bbox report 在 ROI 转换期间发生变化")
+        if (
+            sha256_file(verified_bbox_report.detector_report_path)
+            != verified_bbox_report.detector_report_sha256
+        ):
+            raise ValueError("正式 detector report 在 ROI 转换期间发生变化")
         derived_splits: dict[str, dict[str, Any]] = {}
         for split, split_report in split_reports.items():
             source_evidence = source_manifest_evidence[split]
@@ -472,6 +818,27 @@ def convert_dataset(
                     "path": _reference_path(bbox_manifest, output_root),
                     "sha256": bbox_manifest_input_sha256,
                 },
+                "bbox_report": {
+                    "path": _reference_path(
+                        verified_bbox_report.path,
+                        output_root,
+                    ),
+                    "sha256": verified_bbox_report.sha256,
+                    "schema_version": verified_bbox_report.schema_version,
+                    "model_sha256": verified_bbox_report.model_sha256,
+                    "detector_report": {
+                        "path": _reference_path(
+                            verified_bbox_report.detector_report_path,
+                            output_root,
+                        ),
+                        "sha256": (
+                            verified_bbox_report.detector_report_sha256
+                        ),
+                        "schema_version": (
+                            verified_bbox_report.detector_report_schema
+                        ),
+                    },
+                },
                 "total_input": total_rows,
                 "total_written": sum(
                     int(item["written"]) for item in split_reports.values()
@@ -487,6 +854,7 @@ def convert_dataset(
         )
         report["formal_eligible"] = True
         report["source_preparation"] = derived_report["source_preparation"]
+        report["bbox_report"] = derived_report["roi"]["bbox_report"]
         report["derived_preparation"] = {
             "path": derived_path.name,
             "sha256": sha256_file(derived_path),
@@ -514,6 +882,14 @@ def build_parser() -> argparse.ArgumentParser:
             "转换器会核对源 manifest、逐图 SHA-256 和官方数据身份"
         ),
     )
+    parser.add_argument(
+        "--bbox-report",
+        type=Path,
+        help=(
+            "正式 ROI 必须提供可追溯的 bbox report；"
+            "转换器会核对 person_boxes、模型、覆盖率与 detector report"
+        ),
+    )
     parser.add_argument("--splits", nargs="+", default=("train", "val", "test"))
     parser.add_argument("--roi-size", type=int, default=256)
     parser.add_argument("--roi-margin", type=float, default=DEFAULT_ROI_MARGIN)
@@ -529,6 +905,7 @@ def main() -> None:
         bbox_manifest=args.bbox_manifest,
         output_root=args.output_root,
         source_preparation_report=args.source_preparation_report,
+        bbox_report=args.bbox_report,
         splits=args.splits,
         roi_size=args.roi_size,
         roi_margin=args.roi_margin,

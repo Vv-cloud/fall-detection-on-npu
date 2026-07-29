@@ -46,6 +46,9 @@ class PrepareRoiDatasetTest(unittest.TestCase):
     def _formal_source_fixture(self, root: Path) -> dict[str, Path]:
         data_root = root / "source"
         bbox_manifest = root / "boxes.csv"
+        detector_report = root / "person_detections.report.json"
+        bbox_report = root / "boxes.report.json"
+        model_sha256 = "a" * 64
         class_names = ("standing", "bending", "sitting", "lying", "falling")
         manifest_rows: list[dict[str, object]] = []
         bbox_rows: list[dict[str, object]] = []
@@ -79,8 +82,29 @@ class PrepareRoiDatasetTest(unittest.TestCase):
                     "h": 0.8,
                     "confidence": 0.9,
                     "track_id": str(class_index),
+                    "bbox_source": "fixture-detector",
+                    "bbox_source_version": "1.0",
+                    "bbox_model_sha256": model_sha256,
+                    "source_width": 48,
+                    "source_height": 32,
                 }
             )
+        bbox_rows.append(
+            {
+                "image": "test/standing/sample.jpg.bin",
+                "x": 0.2,
+                "y": 0.2,
+                "w": 0.2,
+                "h": 0.3,
+                "confidence": 0.95,
+                "track_id": "standing-secondary",
+                "bbox_source": "fixture-detector",
+                "bbox_source_version": "1.0",
+                "bbox_model_sha256": model_sha256,
+                "source_width": 48,
+                "source_height": 32,
+            }
+        )
         source_manifest = data_root / "test_manifest.csv"
         write_csv(
             source_manifest,
@@ -89,8 +113,63 @@ class PrepareRoiDatasetTest(unittest.TestCase):
         )
         write_csv(
             bbox_manifest,
-            ["image", "x", "y", "w", "h", "confidence", "track_id"],
+            [
+                "image",
+                "x",
+                "y",
+                "w",
+                "h",
+                "confidence",
+                "track_id",
+                "bbox_source",
+                "bbox_source_version",
+                "bbox_model_sha256",
+                "source_width",
+                "source_height",
+            ],
             bbox_rows,
+        )
+        detector_report.write_text(
+            json.dumps(
+                {
+                    "schema_version": "phasefall-person-detection-v1",
+                    "formal_eligible": True,
+                    "model_sha256": model_sha256,
+                },
+                ensure_ascii=False,
+            ),
+            encoding="utf-8",
+        )
+        bbox_report.write_text(
+            json.dumps(
+                {
+                    "schema_version": "omnifall-detector-bbox-v1",
+                    "formal_eligible": True,
+                    "detector": "fixture-detector",
+                    "detector_version": "1.0",
+                    "model_sha256": model_sha256,
+                    "output_manifest": bbox_manifest.name,
+                    "output_manifest_sha256": self._sha256(bbox_manifest),
+                    "box_count": len(bbox_rows),
+                    "expected_image_count": len(manifest_rows),
+                    "covered_image_count": len(manifest_rows),
+                    "missing_image_count": 0,
+                    "missing_rate": 0.0,
+                    "coverage": {
+                        "expected_images": len(manifest_rows),
+                        "covered_images": len(manifest_rows),
+                        "missing_images": 0,
+                        "missing_rate": 0.0,
+                    },
+                    "detector_report": {
+                        "path": detector_report.name,
+                        "sha256": self._sha256(detector_report),
+                        "schema_version": "phasefall-person-detection-v1",
+                    },
+                },
+                ensure_ascii=False,
+            ),
+            encoding="utf-8",
         )
         path_set_hash = "e" * 64
         dataset = {
@@ -168,6 +247,8 @@ class PrepareRoiDatasetTest(unittest.TestCase):
         return {
             "data_root": data_root,
             "bbox_manifest": bbox_manifest,
+            "bbox_report": bbox_report,
+            "detector_report": detector_report,
             "source_manifest": source_manifest,
             "source_preparation": source_preparation,
             "first_image": data_root / "frames/test/standing/sample.jpg.bin",
@@ -215,7 +296,7 @@ class PrepareRoiDatasetTest(unittest.TestCase):
                         "w": 0.2,
                         "h": 0.3,
                         "confidence": 0.99,
-                        "track_id": "small",
+                        "track_id": "",
                     },
                     {
                         "image": image_name,
@@ -317,6 +398,56 @@ class PrepareRoiDatasetTest(unittest.TestCase):
                     splits=("train",),
                 )
 
+    def test_bbox清单拒绝NaN与Inf(self) -> None:
+        for field, value in (
+            ("x", "NaN"),
+            ("w", "-Inf"),
+            ("confidence", "Inf"),
+        ):
+            with self.subTest(field=field):
+                with tempfile.TemporaryDirectory(
+                    prefix=f"fallguard-roi-non-finite-{field}-"
+                ) as temporary:
+                    root = Path(temporary)
+                    row: dict[str, object] = {
+                        "image": "test/standing/sample.jpg.bin",
+                        "x": 0.1,
+                        "y": 0.1,
+                        "w": 0.8,
+                        "h": 0.8,
+                        "confidence": 0.9,
+                    }
+                    row[field] = value
+                    bbox_manifest = root / "boxes.csv"
+                    write_csv(
+                        bbox_manifest,
+                        ["image", "x", "y", "w", "h", "confidence"],
+                        [row],
+                    )
+
+                    with self.assertRaisesRegex(
+                        ValueError,
+                        "NaN 或 Inf",
+                    ):
+                        convert_dataset(
+                            data_root=root / "source",
+                            bbox_manifest=bbox_manifest,
+                            output_root=root / "output",
+                            splits=("test",),
+                        )
+
+    def test_ROI扩边拒绝NaN与Inf(self) -> None:
+        for margin in (float("nan"), float("inf")):
+            with self.subTest(margin=margin):
+                with self.assertRaisesRegex(ValueError, "有限数"):
+                    convert_dataset(
+                        data_root=Path("unused-source"),
+                        bbox_manifest=Path("unused-boxes.csv"),
+                        output_root=Path("unused-output"),
+                        splits=("test",),
+                        roi_margin=margin,
+                    )
+
     def test_正式ROI派生报告可被classifier完整验证(self) -> None:
         with tempfile.TemporaryDirectory(prefix="fallguard-roi-formal-") as temporary:
             root = Path(temporary)
@@ -328,6 +459,7 @@ class PrepareRoiDatasetTest(unittest.TestCase):
                 bbox_manifest=fixture["bbox_manifest"],
                 output_root=output_root,
                 source_preparation_report=fixture["source_preparation"],
+                bbox_report=fixture["bbox_report"],
                 splits=("test",),
                 roi_size=32,
             )
@@ -361,6 +493,148 @@ class PrepareRoiDatasetTest(unittest.TestCase):
                 evidence["roi_derivation"]["replayed_samples"],
                 5,
             )
+            derived = json.loads(derived_path.read_text(encoding="utf-8"))
+            bbox_evidence = derived["roi"]["bbox_report"]
+            self.assertEqual(
+                bbox_evidence["sha256"],
+                self._sha256(fixture["bbox_report"]),
+            )
+            self.assertEqual(
+                bbox_evidence["schema_version"],
+                "omnifall-detector-bbox-v1",
+            )
+            self.assertEqual(
+                bbox_evidence["detector_report"]["sha256"],
+                self._sha256(fixture["detector_report"]),
+            )
+            self.assertEqual(
+                report["bbox_report"]["sha256"],
+                bbox_evidence["sha256"],
+            )
+
+    def test_正式ROI必须提供bbox报告(self) -> None:
+        with tempfile.TemporaryDirectory(
+            prefix="fallguard-roi-bbox-report-required-"
+        ) as temporary:
+            root = Path(temporary)
+            fixture = self._formal_source_fixture(root)
+
+            with self.assertRaisesRegex(ValueError, "--bbox-report"):
+                convert_dataset(
+                    data_root=fixture["data_root"],
+                    bbox_manifest=fixture["bbox_manifest"],
+                    output_root=root / "output",
+                    source_preparation_report=fixture["source_preparation"],
+                    splits=("test",),
+                )
+
+    def test_正式ROI拒绝bbox报告关键证据篡改(self) -> None:
+        mutations = {
+            "schema": lambda payload: payload.update(
+                {"schema_version": "tampered-schema"}
+            ),
+            "formal": lambda payload: payload.update(
+                {"formal_eligible": False}
+            ),
+            "person_boxes_sha": lambda payload: payload.update(
+                {"output_manifest_sha256": "b" * 64}
+            ),
+            "model_sha": lambda payload: payload.update(
+                {"model_sha256": "b" * 64}
+            ),
+            "coverage": lambda payload: payload["coverage"].update(
+                {
+                    "covered_images": 4,
+                    "missing_images": 1,
+                    "missing_rate": 0.2,
+                }
+            ),
+            "detector_report_sha": lambda payload: payload[
+                "detector_report"
+            ].update({"sha256": "b" * 64}),
+        }
+        for label, mutate in mutations.items():
+            with self.subTest(label=label):
+                with tempfile.TemporaryDirectory(
+                    prefix=f"fallguard-roi-bbox-report-{label}-"
+                ) as temporary:
+                    root = Path(temporary)
+                    fixture = self._formal_source_fixture(root)
+                    payload = json.loads(
+                        fixture["bbox_report"].read_text(encoding="utf-8")
+                    )
+                    mutate(payload)
+                    fixture["bbox_report"].write_text(
+                        json.dumps(payload, ensure_ascii=False),
+                        encoding="utf-8",
+                    )
+
+                    with self.assertRaisesRegex(
+                        ValueError,
+                        (
+                            "schema_version|formal_eligible|SHA-256|"
+                            "模型|覆盖|缺失"
+                        ),
+                    ):
+                        convert_dataset(
+                            data_root=fixture["data_root"],
+                            bbox_manifest=fixture["bbox_manifest"],
+                            output_root=root / "output",
+                            source_preparation_report=fixture[
+                                "source_preparation"
+                            ],
+                            bbox_report=fixture["bbox_report"],
+                            splits=("test",),
+                        )
+                    self.assertFalse((root / "output").exists())
+
+    def test_正式ROI拒绝不唯一track与未知额外图片(self) -> None:
+        for mutation in ("empty_track", "duplicate_track", "unknown_image"):
+            with self.subTest(mutation=mutation):
+                with tempfile.TemporaryDirectory(
+                    prefix=f"fallguard-roi-formal-box-{mutation}-"
+                ) as temporary:
+                    root = Path(temporary)
+                    fixture = self._formal_source_fixture(root)
+                    with fixture["bbox_manifest"].open(
+                        "r",
+                        encoding="utf-8",
+                        newline="",
+                    ) as handle:
+                        reader = csv.DictReader(handle)
+                        fieldnames = list(reader.fieldnames or [])
+                        rows = [dict(row) for row in reader]
+                    if mutation == "empty_track":
+                        rows[0]["track_id"] = ""
+                        expected_error = "track_id 不能为空"
+                    elif mutation == "duplicate_track":
+                        rows.append(dict(rows[0]))
+                        expected_error = "同图同 track_id 重复"
+                    else:
+                        extra = dict(rows[0])
+                        extra["image"] = "test/standing/unknown-extra.jpg.bin"
+                        rows.append(extra)
+                        expected_error = "未知额外图片"
+                    write_csv(
+                        fixture["bbox_manifest"],
+                        fieldnames,
+                        rows,
+                    )
+
+                    with self.assertRaisesRegex(
+                        ValueError,
+                        expected_error,
+                    ):
+                        convert_dataset(
+                            data_root=fixture["data_root"],
+                            bbox_manifest=fixture["bbox_manifest"],
+                            output_root=root / "output",
+                            source_preparation_report=fixture[
+                                "source_preparation"
+                            ],
+                            bbox_report=fixture["bbox_report"],
+                            splits=("test",),
+                        )
 
     def test_正式ROI转换拒绝被替换的源图(self) -> None:
         with tempfile.TemporaryDirectory(prefix="fallguard-roi-source-") as temporary:
@@ -377,6 +651,7 @@ class PrepareRoiDatasetTest(unittest.TestCase):
                     bbox_manifest=fixture["bbox_manifest"],
                     output_root=root / "output",
                     source_preparation_report=fixture["source_preparation"],
+                    bbox_report=fixture["bbox_report"],
                     splits=("test",),
                 )
 
@@ -398,6 +673,7 @@ class PrepareRoiDatasetTest(unittest.TestCase):
                         bbox_manifest=fixture["bbox_manifest"],
                         output_root=output_root,
                         source_preparation_report=fixture["source_preparation"],
+                        bbox_report=fixture["bbox_report"],
                         splits=("test",),
                     )
                     fixture[target_name].write_bytes(
@@ -432,6 +708,7 @@ class PrepareRoiDatasetTest(unittest.TestCase):
                 bbox_manifest=fixture["bbox_manifest"],
                 output_root=output_root,
                 source_preparation_report=fixture["source_preparation"],
+                bbox_report=fixture["bbox_report"],
                 splits=("test",),
                 roi_size=32,
             )
@@ -491,6 +768,7 @@ class PrepareRoiDatasetTest(unittest.TestCase):
                 bbox_manifest=fixture["bbox_manifest"],
                 output_root=output_root,
                 source_preparation_report=fixture["source_preparation"],
+                bbox_report=fixture["bbox_report"],
                 splits=("test",),
                 roi_size=32,
             )
@@ -547,6 +825,7 @@ class PrepareRoiDatasetTest(unittest.TestCase):
                 bbox_manifest=fixture["bbox_manifest"],
                 output_root=output_root,
                 source_preparation_report=fixture["source_preparation"],
+                bbox_report=fixture["bbox_report"],
                 splits=("test",),
                 roi_size=32,
             )
@@ -615,6 +894,7 @@ class PrepareRoiDatasetTest(unittest.TestCase):
                         source_preparation_report=fixture[
                             "source_preparation"
                         ],
+                        bbox_report=fixture["bbox_report"],
                         splits=("test",),
                         roi_size=32,
                     )
@@ -662,6 +942,7 @@ class PrepareRoiDatasetTest(unittest.TestCase):
                 bbox_manifest=fixture["bbox_manifest"],
                 output_root=output_root,
                 source_preparation_report=fixture["source_preparation"],
+                bbox_report=fixture["bbox_report"],
                 splits=("test",),
                 roi_size=32,
             )
