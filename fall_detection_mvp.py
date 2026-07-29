@@ -577,17 +577,37 @@ class HeuristicReviewBackend(ReviewBackend):
         return softmax(logits)
 
 
+REVIEW_INFERENCE_PROFILES = ("single", "edge-dual-view", "edge-multiview")
+
+
+def review_inference_views(profile: str) -> tuple[str, ...]:
+    if profile == "single":
+        return ("stretch",)
+    if profile == "edge-dual-view":
+        return ("stretch", "center-crop-flip")
+    if profile == "edge-multiview":
+        return ("center-crop", "stretch-flip", "center-crop-flip")
+    raise ValueError(f"Unsupported review inference profile: {profile}")
+
+
 class OpenCvOnnxReviewBackend(ReviewBackend):
     """CPU reference backend for a five-class ONNX model.
 
     Replace this class with a vendor SDK implementation on the target NPU.
     """
 
-    def __init__(self, model_path: Path, input_size: int = 224) -> None:
+    def __init__(
+        self,
+        model_path: Path,
+        input_size: int = 224,
+        inference_profile: str = "single",
+    ) -> None:
         if not model_path.is_file():
             raise FileNotFoundError(f"ONNX model not found: {model_path}")
         self.net = cv2.dnn.readNetFromONNX(str(model_path))
         self.input_size = input_size
+        self.inference_profile = inference_profile
+        self.inference_views = review_inference_views(inference_profile)
 
     def warmup(self, roi_size: int, iterations: int = 10) -> None:
         dummy = np.zeros((roi_size, roi_size, 3), dtype=np.uint8)
@@ -595,8 +615,11 @@ class OpenCvOnnxReviewBackend(ReviewBackend):
             self.infer(dummy, SkeletonFeatures())
 
     def infer(self, roi: np.ndarray, features: SkeletonFeatures) -> np.ndarray:
-        self.net.setInput(preprocess_review_roi(roi, self.input_size))
-        output = np.asarray(self.net.forward(), dtype=np.float32).reshape(-1)
+        outputs = []
+        for view in self.inference_views:
+            self.net.setInput(preprocess_review_roi(roi, self.input_size, view))
+            outputs.append(np.asarray(self.net.forward(), dtype=np.float32).reshape(-1))
+        output = np.mean(outputs, axis=0, dtype=np.float32)
         if output.size != len(REVIEW_CLASSES):
             raise RuntimeError(
                 f"Expected {len(REVIEW_CLASSES)} ONNX outputs, got {output.size}. "
@@ -607,8 +630,34 @@ class OpenCvOnnxReviewBackend(ReviewBackend):
         return softmax(output)
 
 
-def preprocess_review_roi(roi: np.ndarray, input_size: int = 224) -> np.ndarray:
-    resized = cv2.resize(roi, (input_size, input_size), interpolation=cv2.INTER_AREA)
+def preprocess_review_roi(
+    roi: np.ndarray,
+    input_size: int = 224,
+    view: str = "stretch",
+) -> np.ndarray:
+    if view in {"stretch", "stretch-flip"}:
+        resized = cv2.resize(roi, (input_size, input_size), interpolation=cv2.INTER_AREA)
+        if view == "stretch-flip":
+            resized = cv2.flip(resized, 1)
+    elif view in {"center-crop", "center-crop-flip"}:
+        height, width = roi.shape[:2]
+        if height <= 0 or width <= 0:
+            raise ValueError("Review ROI must have positive dimensions")
+        scale = input_size / min(height, width)
+        scaled_width = max(input_size, int(round(width * scale)))
+        scaled_height = max(input_size, int(round(height * scale)))
+        scaled = cv2.resize(
+            roi,
+            (scaled_width, scaled_height),
+            interpolation=cv2.INTER_AREA,
+        )
+        left = (scaled_width - input_size) // 2
+        top = (scaled_height - input_size) // 2
+        resized = scaled[top : top + input_size, left : left + input_size]
+        if view == "center-crop-flip":
+            resized = cv2.flip(resized, 1)
+    else:
+        raise ValueError(f"Unsupported review inference view: {view}")
     rgb = cv2.cvtColor(resized, cv2.COLOR_BGR2RGB).astype(np.float32) / 255.0
     mean = np.array((0.485, 0.456, 0.406), dtype=np.float32).reshape(1, 1, 3)
     std = np.array((0.229, 0.224, 0.225), dtype=np.float32).reshape(1, 1, 3)
@@ -694,7 +743,12 @@ def npu_provider_options(provider: str, model_path: Path) -> Dict[str, str]:
 class OnnxRuntimeNpuReviewBackend(ReviewBackend):
     """Portable NPU backend using a selected ONNX Runtime execution provider."""
 
-    def __init__(self, model_path: Path, requested_provider: str = "auto") -> None:
+    def __init__(
+        self,
+        model_path: Path,
+        requested_provider: str = "auto",
+        inference_profile: str = "single",
+    ) -> None:
         try:
             import onnxruntime as ort
         except ImportError as exc:
@@ -725,6 +779,8 @@ class OnnxRuntimeNpuReviewBackend(ReviewBackend):
         input_meta = self.session.get_inputs()[0]
         self.input_name = input_meta.name
         self.input_size = int(input_meta.shape[-1]) if isinstance(input_meta.shape[-1], int) else 224
+        self.inference_profile = inference_profile
+        self.inference_views = review_inference_views(inference_profile)
         self.runtime_name = self.provider_name
 
     def warmup(self, roi_size: int, iterations: int = 10) -> None:
@@ -733,10 +789,17 @@ class OnnxRuntimeNpuReviewBackend(ReviewBackend):
             self.infer(dummy, SkeletonFeatures())
 
     def infer(self, roi: np.ndarray, features: SkeletonFeatures) -> np.ndarray:
-        output = np.asarray(
-            self.session.run(None, {self.input_name: preprocess_review_roi(roi, self.input_size)})[0],
-            dtype=np.float32,
-        ).reshape(-1)
+        outputs = [
+            np.asarray(
+                self.session.run(
+                    None,
+                    {self.input_name: preprocess_review_roi(roi, self.input_size, view)},
+                )[0],
+                dtype=np.float32,
+            ).reshape(-1)
+            for view in self.inference_views
+        ]
+        output = np.mean(outputs, axis=0, dtype=np.float32)
         if output.size != len(REVIEW_CLASSES):
             raise RuntimeError(
                 f"Expected {len(REVIEW_CLASSES)} NPU outputs, got {output.size}."
@@ -1214,7 +1277,10 @@ def create_pose_backend(name: str) -> PoseBackend:
         return motion
 
 
-def create_review_backend(model: Optional[str]) -> ReviewBackend:
+def create_review_backend(
+    model: Optional[str],
+    inference_profile: str = "single",
+) -> ReviewBackend:
     if model:
         path = Path(model).expanduser().resolve()
         device = os.getenv("FALL_REVIEW_DEVICE", "auto").strip().lower()
@@ -1226,7 +1292,11 @@ def create_review_backend(model: Optional[str]) -> ReviewBackend:
         strict_request = device != "auto" or configured_provider.lower() not in {"", "auto"}
         if use_npu:
             try:
-                backend = OnnxRuntimeNpuReviewBackend(path, provider_hint)
+                backend = OnnxRuntimeNpuReviewBackend(
+                    path,
+                    provider_hint,
+                    inference_profile,
+                )
                 LOG.info("Using NPU provider %s: %s", backend.provider_name, path)
                 return backend
             except RuntimeError:
@@ -1234,7 +1304,10 @@ def create_review_backend(model: Optional[str]) -> ReviewBackend:
                     raise
                 LOG.info("NPU provider unavailable; using OpenCV reference backend")
         LOG.info("Using OpenCV ONNX reference review backend: %s", path)
-        return OpenCvOnnxReviewBackend(path)
+        return OpenCvOnnxReviewBackend(
+            path,
+            inference_profile=inference_profile,
+        )
     LOG.warning("No ONNX/NPU model supplied; using heuristic review backend")
     return HeuristicReviewBackend()
 
@@ -1264,7 +1337,7 @@ def run_video(args: argparse.Namespace) -> int:
         return 2
 
     pose_backend = create_pose_backend(args.pose_backend)
-    review_backend = create_review_backend(args.model)
+    review_backend = create_review_backend(args.model, args.review_inference_profile)
     started_warmup = time.perf_counter()
     review_backend.warmup(config.roi_size, 10)
     LOG.info("Review backend warmed up in %.1fms", (time.perf_counter() - started_warmup) * 1000.0)
@@ -1412,6 +1485,12 @@ def build_parser() -> argparse.ArgumentParser:
         help="CPU pose backend",
     )
     parser.add_argument("--model", help="Optional five-class ONNX review model")
+    parser.add_argument(
+        "--review-inference-profile",
+        choices=REVIEW_INFERENCE_PROFILES,
+        default="single",
+        help="Review-model preprocessing and view-ensemble profile",
+    )
     parser.add_argument("--ir", action="store_true", help="Convert input to three-channel grayscale")
     parser.add_argument("--no-display", action="store_true", help="Disable the OpenCV preview window")
     parser.add_argument("--output", help="Optional annotated MP4 output path")

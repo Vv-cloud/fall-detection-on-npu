@@ -16,7 +16,14 @@ PROJECT_ROOT = Path(__file__).resolve().parents[1]
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
-from fall_detection_mvp import npu_provider_options, select_npu_provider
+from fall_detection_mvp import (
+    NPU_PROVIDER_ALIASES,
+    npu_provider_options,
+    select_npu_provider,
+)
+
+
+_DLL_DIRECTORY_HANDLES: list[Any] = []
 
 
 def sha256_file(path: Path) -> str:
@@ -56,6 +63,21 @@ def build_parser() -> argparse.ArgumentParser:
         help="合并到 Provider 参数的 JSON 对象",
     )
     parser.add_argument(
+        "--provider-library",
+        type=Path,
+        default=(
+            Path(os.environ["FALL_NPU_PROVIDER_LIBRARY"])
+            if os.getenv("FALL_NPU_PROVIDER_LIBRARY")
+            else None
+        ),
+        help="可选：通过 ORT 插件 API 注册的外部 Execution Provider DLL",
+    )
+    parser.add_argument(
+        "--provider-library-name",
+        default=os.getenv("FALL_NPU_PROVIDER_LIBRARY_NAME", ""),
+        help="外部 EP 名称；默认由 --provider 推导",
+    )
+    parser.add_argument(
         "--allow-cpu-fallback",
         action="store_true",
         help="仅用于诊断；使用后报告不能通过竞赛 NPU 验收",
@@ -76,7 +98,49 @@ def main() -> None:
     if args.warmup < 0 or args.runs <= 0:
         raise ValueError("warmup 不能小于 0，runs 必须大于 0")
 
+    provider_library: dict[str, Any] | None = None
+    registered_ep_devices: list[Any] = []
+    if args.provider_library is not None:
+        library_path = args.provider_library.resolve()
+        if not library_path.is_file():
+            raise FileNotFoundError(f"找不到 Provider DLL：{library_path}")
+        provider_name = args.provider_library_name.strip() or NPU_PROVIDER_ALIASES.get(
+            args.provider.strip().lower(),
+            args.provider.strip(),
+        )
+        if not provider_name or provider_name.lower() == "auto":
+            raise ValueError("使用 --provider-library 时必须指定可推导的 Provider 名称")
+        if os.name == "nt":
+            _DLL_DIRECTORY_HANDLES.append(os.add_dll_directory(str(library_path.parent)))
+        ort.register_execution_provider_library(provider_name, str(library_path))
+        registered_ep_devices = [
+            device
+            for device in ort.get_ep_devices()
+            if device.ep_name == provider_name
+        ]
+        if not registered_ep_devices:
+            raise RuntimeError(f"外部 Provider {provider_name!r} 没有枚举到硬件设备")
+        provider_library = {
+            "provider_name": provider_name,
+            "path": str(library_path),
+            "size_bytes": library_path.stat().st_size,
+            "sha256": sha256_file(library_path),
+            "devices": [
+                {
+                    "ep_name": device.ep_name,
+                    "type": str(device.device.type).rsplit(".", 1)[-1],
+                    "vendor": device.device.vendor,
+                    "vendor_id": device.device.vendor_id,
+                }
+                for device in registered_ep_devices
+            ],
+        }
+
     providers = ort.get_available_providers()
+    selectable_providers = list(providers)
+    for device in registered_ep_devices:
+        if device.ep_name not in selectable_providers:
+            selectable_providers.append(device.ep_name)
     base_report: dict[str, Any] = {
         "schema_version": "fallguard-npu-benchmark-v1",
         "status": "initializing",
@@ -85,6 +149,8 @@ def main() -> None:
         "requested_provider": args.provider,
         "cpu_fallback_allowed": args.allow_cpu_fallback,
         "available_providers": providers,
+        "selectable_providers": selectable_providers,
+        "provider_library": provider_library,
         "model": {
             "path": str(model_path),
             "size_bytes": model_path.stat().st_size,
@@ -93,7 +159,7 @@ def main() -> None:
     }
 
     try:
-        selected_provider = select_npu_provider(providers, args.provider)
+        selected_provider = select_npu_provider(selectable_providers, args.provider)
         cache_dir = args.cache_dir.resolve()
         cache_dir.mkdir(parents=True, exist_ok=True)
         is_int8 = "int8" in model_path.stem.lower()
@@ -109,24 +175,43 @@ def main() -> None:
 
         session_options = ort.SessionOptions()
         session_options.log_severity_level = 1
-        selected_providers = [selected_provider]
-        selected_options = [options]
-        if args.allow_cpu_fallback:
-            selected_providers.append("CPUExecutionProvider")
-            selected_options.append({})
-        else:
+        if not args.allow_cpu_fallback:
             session_options.add_session_config_entry(
                 "session.disable_cpu_ep_fallback",
                 "1",
             )
 
         compile_started = time.perf_counter()
-        session = ort.InferenceSession(
-            str(model_path),
-            sess_options=session_options,
-            providers=selected_providers,
-            provider_options=selected_options,
-        )
+        if provider_library is not None:
+            selected_devices = [
+                device
+                for device in registered_ep_devices
+                if device.ep_name == selected_provider
+            ]
+            if not selected_devices:
+                raise RuntimeError(f"没有找到 {selected_provider} 对应的外部 EP 设备")
+            plugin_options = {}
+            if args.provider_options:
+                plugin_options = {
+                    str(key): str(value) for key, value in overrides.items()
+                }
+            session_options.add_provider_for_devices(selected_devices, plugin_options)
+            session = ort.InferenceSession(
+                str(model_path),
+                sess_options=session_options,
+            )
+        else:
+            selected_providers = [selected_provider]
+            selected_options = [options]
+            if args.allow_cpu_fallback:
+                selected_providers.append("CPUExecutionProvider")
+                selected_options.append({})
+            session = ort.InferenceSession(
+                str(model_path),
+                sess_options=session_options,
+                providers=selected_providers,
+                provider_options=selected_options,
+            )
         compile_seconds = time.perf_counter() - compile_started
         actual_providers = session.get_providers()
         if not args.allow_cpu_fallback and "CPUExecutionProvider" in actual_providers:

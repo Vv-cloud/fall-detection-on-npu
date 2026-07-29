@@ -26,6 +26,9 @@
 ## 3. 2026-07-29 已验证状态
 
 - 工程基线、数据准备、训练/评测接口、事件链路和证据门禁已经建立。
+- MobileNetV3-Small 的固定 Sobel 边缘先验候选已接入训练、checkpoint、ONNX
+  导出和双参考后端测试；探索性同清单消融未提高总体 Accuracy，且本地清单
+  不满足正式证据门禁，因此不替换正式模型、不改变当前模型门禁结论。
 - 官方 OF-Syn 固定 667 张 test 的 full-frame 复测结果为 Accuracy
   `0.662669`、Macro-F1 `0.590577`、`falling` Recall `0.493750`，
   因而 `MODEL_PASS=FAIL`，不得写成达到竞赛准确率目标。

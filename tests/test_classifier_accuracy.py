@@ -473,11 +473,16 @@ class ClassifierAccuracyTests(unittest.TestCase):
                     MODEL_PATH,
                     dataset_kind="other",
                     limit=1,
+                    inference_profile="edge-dual-view",
                 )
 
             self.assertTrue(report["dataset"]["limited"])
             self.assertEqual(report["dataset"]["evaluated_samples"], 1)
             self.assertNotIn("dataset_preparation", report)
+            self.assertEqual(
+                report["model"]["inference_profile"],
+                "edge-dual-view",
+            )
 
     def test_图片路径别名与反斜杠在计数前被拒绝(self) -> None:
         invalid_manifests = (

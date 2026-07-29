@@ -14,6 +14,12 @@
 
 该模型用于验证训练、ONNX 导出和候选窗口复核流程，是竞赛对比基线，不是最终的视频时序模型。
 
+训练脚本默认在 MobileNetV3-Small 前加入固定 Sobel 边缘先验，提取水平边、
+垂直边和组合边缘。默认 `dual_stem` 将 RGB 与边缘分别归一化后做门控残差融合，
+只增加 480 个可训练参数；探索用 `multiscale` 会在三个尺度继续注入边缘特征。
+模块不改变 ONNX 输入接口。结构和消融要求见
+`../docs/architecture/边缘先验分类器.md`。
+
 ## 2. 安装训练依赖
 
 在仓库根目录执行：
@@ -91,6 +97,14 @@ python -m training.train_classifier `
   --workers 8
 ```
 
+默认启用 `--edge-prior`。训练原始 MobileNetV3-Small 对照组时使用
+`--no-edge-prior`；两组必须使用相同 manifest、随机种子和训练超参数。
+正式消融还应同时传入 `--deterministic`，脚本会关闭 cuDNN benchmark、启用
+确定性算法，并把 seed、超参数和确定性设置写入 checkpoint 与测试报告。
+本轮探索性结果见 `../docs/evaluation/边缘先验消融实验.md`。Large 多尺度候选
+配合验证集选出的三视图达到 75.5622% 本地 Accuracy，但数据证据不满足正式口径，因此当前
+仍保留原始发布模型及其门禁状态。
+
 当 CUDA 可用时，训练脚本会使用 NVIDIA GPU。训练结束后保存模型权重、训练日志和测试报告。
 
 现有测试报告：
@@ -123,6 +137,7 @@ python -m training.export_quantize `
 | 输入形状 | `1 × 3 × 224 × 224` |
 | 颜色顺序 | RGB |
 | 归一化 | ImageNet mean/std |
+| 模型内先验 | checkpoint 启用时由 ONNX 内部计算 Sobel 三通道边缘特征 |
 | 输出形状 | `1 × 5` |
 | 类别顺序 | `standing, bending, sitting, lying, falling` |
 
@@ -160,6 +175,7 @@ Provider 别名：
 - 训练使用全帧，部署复核使用人体 ROI；
 - `falling` 类合并了跌倒过程和跌倒后状态；
 - 模型是单帧分类器，不能直接理解动作阶段；
+- Sobel 先验强调轮廓方向，但不能替代跨帧时序建模；
 - 尚无真实红外独立测试结果；
 - 尚无目标 NPU 板端性能和内存证据。
 
@@ -323,3 +339,27 @@ python -m training.prepare_roi_dataset `
 `../docs/evaluation/ROI数据对齐规范.md`。
 官方标注缺口、检测输出格式和人工抽查要求见
 `../docs/evaluation/OmniFall人体框标注缺口与格式契约.md`。
+
+## 10. 多尺度边缘候选
+
+探索候选使用 MobileNetV3-Large 和三尺度边缘金字塔：
+
+```powershell
+python -m training.train_classifier `
+  --data NPU_test/data/omnifall `
+  --output runtime/experiments/edge_prior_ablation_20260729/large_multiscale_v1 `
+  --epochs 12 --batch-size 64 --workers 8 --seed 42 `
+  --backbone large --edge-prior --edge-fusion multiscale `
+  --edge-learning-rate-multiplier 5 --deterministic
+```
+
+部署或复测时显式启用验证集选出的三视图；默认单视图不会被改变：
+
+```powershell
+python fall_detection_mvp.py `
+  --model path/to/fall_classifier_fp32.onnx `
+  --review-inference-profile edge-multiview
+```
+
+三视图执行三次推理，不增加参数或 ONNX 体积，但目标 NPU 必须重新完成 p95、
+峰值存储和无 CPU fallback 验收。
