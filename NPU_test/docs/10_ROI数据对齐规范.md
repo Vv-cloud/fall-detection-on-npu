@@ -38,8 +38,10 @@ train/standing/example.jpg,0.25,0.08,0.32,0.84,0.93,person-1
 
 - `image`：相对于数据集 `frames/` 的图片路径；
 - `x, y, w, h`：归一化人体框；
-- `confidence`：检测置信度，可选；
-- `track_id`：人物编号，可选。
+- `confidence`：检测置信度；正式清单必填；
+- `track_id`：人物编号；正式清单必须非空且同图唯一；
+- `bbox_source`、`bbox_source_version`、`bbox_model_sha256`：正式清单必填，
+  用于绑定检测器与模型身份。
 
 同一图片允许出现多个人体框。为与当前运行时只处理最大目标的行为一致，转换器按“最大面积优先、置信度次优先”选择一个框。多人正式方案上线后，应同时升级运行时和训练清单策略。
 
@@ -51,16 +53,18 @@ train/standing/example.jpg,0.25,0.08,0.32,0.84,0.93,person-1
 python -m training.prepare_roi_dataset `
   --data-root data/omnifall `
   --bbox-manifest data/omnifall/person_boxes.csv `
+  --bbox-report data/omnifall/person_boxes.report.json `
   --source-preparation-report data/omnifall/preparation_report.json `
   --output-root data/omnifall_roi `
   --roi-size 256 `
   --roi-margin 0.10
 ```
 
-提供 `--source-preparation-report` 表示正式转换：工具会重新核对官方数据身份、
-三个源 manifest、每张源图 SHA-256 和逐类覆盖，并强制 bbox 缺失数为 0。
-任一源图被替换或源证据哈希不一致都会在裁剪前失败，避免把篡改后的源图重新
-签发为合法 ROI。
+提供 `--source-preparation-report` 表示正式转换，此时 `--bbox-report` 也为
+必填。工具会重新核对官方数据身份、三个源 manifest、每张源图 SHA-256、
+逐类覆盖、bbox CSV、bbox report 及其引用的 detector report，并强制 bbox
+缺失数为 0。任一源图、清单、报告或模型身份被替换都会在裁剪前失败，避免把
+未审计的人体框重新签发为合法 ROI。
 
 仅在分析检测失败率时才允许省略正式源报告并临时放宽：
 
@@ -95,7 +99,8 @@ python -m training.prepare_roi_dataset `
 `roi_report.json` 会记录 bbox 清单 SHA-256、选择规则、缺失率和每个数据划分
 的处理数量。`roi_preparation_report.json` 使用
 `phasefall-omnifall-roi-preparation-v1`，绑定官方全帧 preparation、源/ROI
-manifest、bbox 清单、裁剪契约、逐类覆盖和全部 SHA-256。
+manifest、bbox 清单、bbox/detector report、模型身份、裁剪契约、逐类覆盖和
+全部 SHA-256。
 
 ## 6. 验收
 
@@ -105,7 +110,8 @@ manifest、bbox 清单、裁剪契约、逐类覆盖和全部 SHA-256。
 2. 分别统计站立、弯腰、坐下、躺卧和跌倒的 bbox 缺失率；
 3. 对比整帧基线与 ROI 重训练结果；
 4. 使用同一真实视频集合计算事件级 Recall、FA/h 和 TTD；
-5. 固定 bbox 清单、源/ROI manifest、全帧/ROI preparation 和全部 SHA-256；
+5. 固定 detector/bbox report、bbox 清单、源/ROI manifest、全帧/ROI
+   preparation 和全部 SHA-256；
 6. 在文档中说明当前最大目标策略对多人场景的限制。
 
 在完成上述实验前，竞赛材料只能写“已建立统一 ROI 工具链”，不能写“ROI 对齐已提升准确率”。

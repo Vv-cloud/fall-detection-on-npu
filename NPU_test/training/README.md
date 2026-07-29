@@ -186,19 +186,51 @@ python -m training.omnifall_bbox_manifest audit `
   --output evidence/bbox/omnifall_bbox_readiness.json
 ```
 
-完整帧清单生成后，使用固定版本的人体检测器输出像素级 `pixel_xyxy` 清单，
-再转换成可追溯的归一化 bbox：
+完整帧清单生成后，使用固定版本的人体检测器输出像素级 `pixel_xyxy` 清单。
+当前固定资产为 YOLOv8n Pose ONNX（Ultralytics 8.4.102，640 输入，仅
+`person` 类）：
+
+```text
+models/person_yolov8n_pose_v8.4.102/yolov8n-pose.onnx
+SHA-256 6f462098d9222390ce170b567a9f2479da7ff3ae617a24df37c1802114ed2363
+```
+
+模型二进制不进入普通 Git 提交；来源、大小、许可证与哈希复核方法见同目录
+`README.md`。正式生成前先在 train/val 做固定抽样短测，禁止根据 test 调参：
+
+```powershell
+python -m training.generate_person_detections `
+  --data-root data/omnifall `
+  --model models/person_yolov8n_pose_v8.4.102/yolov8n-pose.onnx `
+  --output evidence/bbox/yolov8n_pose_smoke_025/person_detections.csv `
+  --report evidence/bbox/yolov8n_pose_smoke_025/person_detections.report.json `
+  --checkpoint evidence/bbox/yolov8n_pose_smoke_025/person_detections.progress.jsonl `
+  --splits train val `
+  --sample-per-class 5 `
+  --confidence-threshold 0.25 `
+  --nms-iou-threshold 0.45
+```
+
+本机 50 张固定短测达到 50/50 解码与检测覆盖、0 张零检出；按 ROI 规则选框
+后的最低置信度为 0.434139。它只验证运行链、阈值余量和覆盖率，不等于 bbox
+准确率。人工 IoU 复核必须另行报告。
+
+全量检测支持逐图 checkpoint 与 `--resume`。完成后再把检测清单转换成可追溯
+的归一化 bbox：
 
 ```powershell
 python -m training.omnifall_bbox_manifest convert `
   --data-root data/omnifall `
   --detector-manifest data/omnifall/person_detections.csv `
+  --detector-report data/omnifall/person_detections.report.json `
   --output data/omnifall/person_boxes.csv `
-  --min-confidence 0.35
+  --min-confidence 0.25
 ```
 
 这些框属于 `detector-derived bbox`，不是 OmniFall ground truth。转换报告
-必须保留检测器版本、模型 SHA-256、源清单哈希和覆盖率。
+必须保留检测器版本、模型 SHA-256、源清单哈希和覆盖率。正式转换会重算检测
+CSV、模型、preparation、三个 manifest 和逐图源图片哈希，并要求覆盖率为
+100%。
 
 随后执行：
 
@@ -206,12 +238,14 @@ python -m training.omnifall_bbox_manifest convert `
 python -m training.prepare_roi_dataset `
   --data-root data/omnifall `
   --bbox-manifest data/omnifall/person_boxes.csv `
+  --bbox-report data/omnifall/person_boxes.report.json `
   --source-preparation-report data/omnifall/preparation_report.json `
   --output-root data/omnifall_roi
 ```
 
 正式转换会先核对全帧 preparation、源 manifest 和每张源图 SHA-256，且不允许
-缺失 bbox；完成后除 `roi_report.json` 外还会生成
+缺失 bbox；同时必须核对 bbox report 及其引用的 detector report，任一报告或
+模型来源被替换都会失败。完成后除 `roi_report.json` 外还会生成
 `roi_preparation_report.json`，供 ROI 准确率复测继续核验证据链。转换器调用
 与应用运行时相同的 `fallguard-roi-v1` 裁剪规则。详细格式和验收要求见
 `../docs/10_ROI数据对齐规范.md`。
