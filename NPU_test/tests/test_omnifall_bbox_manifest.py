@@ -7,7 +7,6 @@ import tempfile
 import unittest
 from pathlib import Path
 
-import cv2
 import numpy as np
 
 
@@ -20,6 +19,7 @@ from training.omnifall_bbox_manifest import (
     audit_official_metadata,
     convert_detector_manifest,
 )
+from training.image_artifacts import write_jpeg_verified
 
 
 def write_csv(
@@ -39,7 +39,7 @@ def write_frame_dataset(root: Path, images: list[str]) -> None:
         image_path = root / "frames" / image
         image_path.parent.mkdir(parents=True, exist_ok=True)
         frame = np.zeros((80, 120, 3), dtype=np.uint8)
-        assert cv2.imwrite(str(image_path), frame)
+        write_jpeg_verified(image_path, frame, 90)
     write_csv(
         root / "train_manifest.csv",
         ["image", "class_index"],
@@ -49,7 +49,11 @@ def write_frame_dataset(root: Path, images: list[str]) -> None:
 
 class OmniFallMetadataAuditTest(unittest.TestCase):
     def test_rejects_absolute_and_parent_paths(self) -> None:
-        for value in ("C:/frames/sample.jpg", "/frames/sample.jpg", "../sample.jpg"):
+        for value in (
+            "C:/frames/sample.jpg.bin",
+            "/frames/sample.jpg.bin",
+            "../sample.jpg.bin",
+        ):
             with self.subTest(value=value):
                 with self.assertRaisesRegex(ValueError, "安全的相对路径"):
                     _normalize_relative_path(value, "image")
@@ -161,7 +165,7 @@ class OmniFallDetectorConversionTest(unittest.TestCase):
         with tempfile.TemporaryDirectory(prefix="omnifall-bbox-convert-") as temporary:
             root = Path(temporary)
             data_root = root / "data"
-            image = "train/standing/sample.jpg"
+            image = "train/standing/sample.jpg.bin"
             write_frame_dataset(data_root, [image])
             detections = root / "detections.csv"
             write_csv(
@@ -224,8 +228,8 @@ class OmniFallDetectorConversionTest(unittest.TestCase):
             root = Path(temporary)
             data_root = root / "data"
             images = [
-                "train/standing/one.jpg",
-                "train/standing/two.jpg",
+                "train/standing/one.jpg.bin",
+                "train/standing/two.jpg.bin",
             ]
             write_frame_dataset(data_root, images)
             detections = root / "detections.csv"
@@ -249,7 +253,7 @@ class OmniFallDetectorConversionTest(unittest.TestCase):
         with tempfile.TemporaryDirectory(prefix="omnifall-bbox-size-") as temporary:
             root = Path(temporary)
             data_root = root / "data"
-            image = "train/standing/sample.jpg"
+            image = "train/standing/sample.jpg.bin"
             write_frame_dataset(data_root, [image])
             detections = root / "detections.csv"
             write_csv(

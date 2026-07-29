@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import io
+import hashlib
 import os
 import stat
 import sys
@@ -19,6 +20,7 @@ from training.resume_omnifall import (
     build_curl_command,
     finalize_candidate,
     prepare_candidate,
+    validate_tar_structure,
 )
 
 
@@ -134,7 +136,10 @@ class OmniFallFinalizeTest(unittest.TestCase):
             expected = candidate.stat().st_size
 
             report = finalize_candidate(
-                candidate, final_archive, expected_bytes=expected
+                candidate,
+                final_archive,
+                expected_bytes=expected,
+                expected_sha256=None,
             )
 
             self.assertFalse(candidate.exists())
@@ -143,6 +148,43 @@ class OmniFallFinalizeTest(unittest.TestCase):
             self.assertTrue(report["finalized"])
             self.assertEqual(report["archive"]["length_bytes"], expected)
             self.assertEqual(report["tar"]["video_count"], 1)
+
+    def test_错误哈希禁止晋升且保留候选(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="omnifall-hash-") as temporary:
+            root = Path(temporary)
+            candidate = root / "archive.tar.candidate"
+            final_archive = root / "archive.tar"
+            self._write_small_tar(candidate)
+
+            with self.assertRaisesRegex(ValueError, "SHA-256 与官方文件不一致"):
+                finalize_candidate(
+                    candidate,
+                    final_archive,
+                    expected_bytes=candidate.stat().st_size,
+                    expected_sha256="0" * 64,
+                )
+
+            self.assertTrue(candidate.is_file())
+            self.assertFalse(final_archive.exists())
+
+    def test_匹配自定义哈希后晋升但不冒充官方(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="omnifall-hash-") as temporary:
+            root = Path(temporary)
+            candidate = root / "archive.tar.candidate"
+            final_archive = root / "archive.tar"
+            self._write_small_tar(candidate)
+            digest = hashlib.sha256(candidate.read_bytes()).hexdigest()
+
+            report = finalize_candidate(
+                candidate,
+                final_archive,
+                expected_bytes=candidate.stat().st_size,
+                expected_sha256=digest,
+            )
+
+            self.assertFalse(report["archive"]["official_sha256_verified"])
+            self.assertFalse(report["archive"]["formal_eligible"])
+            self.assertEqual(report["archive"]["sha256"], digest)
 
     def test_replaces_only_consistent_incomplete_final_prefix(self) -> None:
         with tempfile.TemporaryDirectory(prefix="omnifall-finalize-") as temporary:
@@ -157,6 +199,7 @@ class OmniFallFinalizeTest(unittest.TestCase):
                 candidate,
                 final_archive,
                 expected_bytes=len(complete_payload),
+                expected_sha256=None,
             )
 
             self.assertEqual(report["action"], "replaced_incomplete_prefix")
@@ -170,7 +213,94 @@ class OmniFallFinalizeTest(unittest.TestCase):
                     candidate,
                     final_archive,
                     expected_bytes=candidate.stat().st_size,
+                    expected_sha256=None,
                 )
+
+    def test_串接tar完整扫描第二段(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="omnifall-concat-") as temporary:
+            archive_path = Path(temporary) / "concatenated.tar"
+            archive_path.write_bytes(
+                self._tar_segment("videos/scene/first.mp4", b"first")
+                + self._tar_segment("videos/scene/second.mp4", b"second")
+            )
+
+            evidence = validate_tar_structure(archive_path)
+
+            self.assertEqual(evidence["member_count"], 2)
+            self.assertEqual(evidence["file_count"], 2)
+            self.assertEqual(evidence["video_count"], 2)
+            self.assertEqual(evidence["tar_stream_count"], 2)
+            self.assertEqual(len(evidence["tar_stream_start_offsets"]), 2)
+
+    def test_第二段危险路径必须拒绝(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="omnifall-unsafe-") as temporary:
+            archive_path = Path(temporary) / "unsafe.tar"
+            archive_path.write_bytes(
+                self._tar_segment("videos/scene/first.mp4", b"first")
+                + self._tar_segment("../escape.mp4", b"unsafe")
+            )
+
+            with self.assertRaisesRegex(ValueError, "不安全成员路径"):
+                validate_tar_structure(archive_path)
+
+    def test_Windows盘符相对路径必须拒绝(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="omnifall-drive-path-") as temporary:
+            archive_path = Path(temporary) / "unsafe-drive.tar"
+            archive_path.write_bytes(
+                self._tar_segment("videos/fall/valid.mp4", b"valid")
+                + self._tar_segment("C:escape.mp4", b"unsafe")
+            )
+
+            with self.assertRaisesRegex(ValueError, "不安全成员路径"):
+                validate_tar_structure(archive_path)
+
+    def test_跨段重复逻辑视频必须拒绝(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="omnifall-duplicate-") as temporary:
+            archive_path = Path(temporary) / "duplicate.tar"
+            archive_path.write_bytes(
+                self._tar_segment("videos/scene/a.mp4", b"first")
+                + self._tar_segment(
+                    "omnifall-synthetic/scene/a.mp4", b"second"
+                )
+            )
+
+            with self.assertRaisesRegex(ValueError, "重复逻辑视频路径"):
+                validate_tar_structure(archive_path)
+
+    def test_段间非零无效块不能被忽略(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="omnifall-gap-") as temporary:
+            archive_path = Path(temporary) / "invalid-gap.tar"
+            archive_path.write_bytes(
+                self._tar_segment("videos/scene/first.mp4", b"first")
+                + b"x" * 512
+                + self._tar_segment("videos/scene/second.mp4", b"second")
+            )
+
+            with self.assertRaisesRegex(ValueError, "段间存在无效数据"):
+                validate_tar_structure(archive_path)
+
+    def test_截断的第二段不能被第一段掩盖(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="omnifall-truncated-") as temporary:
+            archive_path = Path(temporary) / "truncated.tar"
+            second = self._tar_segment(
+                "videos/scene/second.mp4", b"second-payload"
+            )
+            archive_path.write_bytes(
+                self._tar_segment("videos/scene/first.mp4", b"first")
+                + second[: 512 + 3]
+            )
+
+            with self.assertRaisesRegex(ValueError, "完整读取|整数倍|越过归档"):
+                validate_tar_structure(archive_path)
+
+    @staticmethod
+    def _tar_segment(member_name: str, payload: bytes) -> bytes:
+        buffer = io.BytesIO()
+        with tarfile.open(fileobj=buffer, mode="w") as archive:
+            member = tarfile.TarInfo(member_name)
+            member.size = len(payload)
+            archive.addfile(member, io.BytesIO(payload))
+        return buffer.getvalue()
 
 
 class OmniFallResumeCommandTest(unittest.TestCase):

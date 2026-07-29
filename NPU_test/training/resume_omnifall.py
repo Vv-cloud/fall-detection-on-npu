@@ -13,21 +13,25 @@ import os
 import shutil
 import stat
 import subprocess
-import tarfile
 import tempfile
-from pathlib import Path, PurePosixPath
+from pathlib import Path
 from typing import Any, Sequence
 from urllib.parse import urlparse
 
+from training.omnifall_archive import (
+    OFFICIAL_ARCHIVE_SHA256,
+    OFFICIAL_ARCHIVE_SIZE_BYTES,
+    OFFICIAL_METADATA_REVISION,
+    scan_omnifall_archive,
+)
 
-OFFICIAL_ARCHIVE_SIZE_BYTES = 9_716_480_000
 OFFICIAL_ARCHIVE_URL = (
-    "https://huggingface.co/datasets/simplexsigil2/omnifall/resolve/main/"
+    "https://huggingface.co/datasets/simplexsigil2/omnifall/resolve/"
+    f"{OFFICIAL_METADATA_REVISION}/"
     "data_files/omnifall-synthetic_av1.tar?download=true"
 )
 SCHEMA_VERSION = "fallguard-omnifall-resume-v1"
 READ_CHUNK_BYTES = 4 * 1024 * 1024
-VIDEO_SUFFIXES = {".avi", ".mkv", ".mov", ".mp4", ".webm"}
 
 
 def sha256_file(path: Path) -> str:
@@ -228,45 +232,15 @@ def prepare_candidate(
 
 
 def validate_tar_structure(path: Path | str) -> dict[str, Any]:
-    """完整扫描 tar 头并拒绝空归档、危险路径或无视频文件的结构。"""
+    """完整扫描串接 TAR，并拒绝危险路径、重复视频或无 MP4 的结构。"""
 
     archive_path = Path(path).resolve()
-    member_count = 0
-    file_count = 0
-    video_count = 0
-    first_member: str | None = None
     try:
-        with tarfile.open(archive_path, "r:*") as archive:
-            for member in archive:
-                member_count += 1
-                if first_member is None:
-                    first_member = member.name
-                normalized = member.name.replace("\\", "/")
-                pure_path = PurePosixPath(normalized)
-                if (
-                    pure_path.is_absolute()
-                    or ".." in pure_path.parts
-                    or not normalized.strip("/")
-                ):
-                    raise ValueError(f"tar 包含不安全成员路径：{member.name}")
-                if member.isfile():
-                    file_count += 1
-                    if pure_path.suffix.lower() in VIDEO_SUFFIXES:
-                        video_count += 1
-    except (tarfile.TarError, EOFError, OSError) as exc:
-        raise ValueError(f"候选不是可完整读取的 tar：{archive_path}") from exc
-
-    if member_count == 0 or file_count == 0:
-        raise ValueError(f"tar 归档为空或不含普通文件：{archive_path}")
-    if video_count == 0:
-        raise ValueError(f"tar 结构中未发现视频文件：{archive_path}")
-    return {
-        "member_count": member_count,
-        "file_count": file_count,
-        "video_count": video_count,
-        "first_member": first_member,
-        "safe_member_paths": True,
-    }
+        return scan_omnifall_archive(archive_path).evidence()
+    except (OSError, ValueError) as exc:
+        raise ValueError(
+            f"候选不是可完整读取的串接 TAR：{archive_path}；{exc}"
+        ) from exc
 
 
 def finalize_candidate(
@@ -274,6 +248,7 @@ def finalize_candidate(
     final_archive: Path | str,
     *,
     expected_bytes: int = OFFICIAL_ARCHIVE_SIZE_BYTES,
+    expected_sha256: str | None = OFFICIAL_ARCHIVE_SHA256,
 ) -> dict[str, Any]:
     """校验完整候选，并在同一目录中原子晋升为正式归档。"""
 
@@ -282,8 +257,13 @@ def finalize_candidate(
         raise ValueError(
             f"候选归档尚未完成：{length} / {expected_bytes} bytes，禁止 finalize"
         )
-    structure = validate_tar_structure(candidate_path)
     digest = sha256_file(candidate_path)
+    if expected_sha256 and digest.casefold() != expected_sha256.casefold():
+        raise ValueError(
+            "候选归档 SHA-256 与官方文件不一致："
+            f"实际 {digest}，预期 {expected_sha256}"
+        )
+    structure = validate_tar_structure(candidate_path)
     final_path = Path(final_archive).expanduser().resolve()
     final_path.parent.mkdir(parents=True, exist_ok=True)
 
@@ -320,6 +300,16 @@ def finalize_candidate(
             "path": str(final_path),
             "length_bytes": length,
             "sha256": digest,
+            "official_size_verified": (
+                length == OFFICIAL_ARCHIVE_SIZE_BYTES
+            ),
+            "official_sha256_verified": (
+                digest.casefold() == OFFICIAL_ARCHIVE_SHA256
+            ),
+            "formal_eligible": (
+                length == OFFICIAL_ARCHIVE_SIZE_BYTES
+                and digest.casefold() == OFFICIAL_ARCHIVE_SHA256
+            ),
         },
         "tar": structure,
         "action": action,
@@ -439,6 +429,13 @@ def build_parser() -> argparse.ArgumentParser:
     )
     finalize_parser.add_argument("--candidate", type=Path, required=True)
     finalize_parser.add_argument("--archive", type=Path, required=True)
+    finalize_parser.add_argument(
+        "--expected-sha256",
+        default=OFFICIAL_ARCHIVE_SHA256,
+        help=(
+            "官方归档 SHA-256；传空字符串仅用于明确接受非官方测试归档"
+        ),
+    )
     _add_expected_bytes(finalize_parser)
 
     resume_parser = subparsers.add_parser(
@@ -479,6 +476,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 args.candidate,
                 args.archive,
                 expected_bytes=args.expected_bytes,
+                expected_sha256=args.expected_sha256 or None,
             )
         else:
             report = resume_candidate(
