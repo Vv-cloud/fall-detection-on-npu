@@ -19,8 +19,8 @@
   "files": [
     {
       "path": "README.md",
-      "size_bytes": 11045,
-      "sha256": "bad0812b4a8e8db59e907ce64e1a3c2a94f0cdcfe5398d0ac819649c64887a57"
+      "size_bytes": 11991,
+      "sha256": "9ee9ce7497d277f622b6364796c44d17d92eefb70ab70ca8b3dc477eccee85ef"
     },
     {
       "path": "docs/09_事件级评测规范.md",
@@ -44,8 +44,8 @@
     },
     {
       "path": "docs/14_初赛解题文档.md",
-      "size_bytes": 17755,
-      "sha256": "0c4ac62ce70486a2270d484facb125f3098a671206b954ffc7b7482d2bcd12a7"
+      "size_bytes": 18278,
+      "sha256": "465266b911ad4fbff8a7fe54818561dad379f5634995a8a960b9f63287cd0673"
     },
     {
       "path": "docs/15_初赛PPT内容.md",
@@ -69,8 +69,8 @@
     },
     {
       "path": "docs/19_OmniFall人体框标注缺口与格式契约.md",
-      "size_bytes": 6724,
-      "sha256": "02594f4c619302737f74f5107785f3d27098b5f2a0bcdf9cbd320943f92524e0"
+      "size_bytes": 7610,
+      "sha256": "a50c8460a63f7702e3b8e79c374aad259865daa0cc5acf0fda9122c88dce934c"
     },
     {
       "path": "docs/20_真实人体前端稳定契约.md",
@@ -79,18 +79,23 @@
     },
     {
       "path": "docs/21_文档与代码双线交付目标.md",
-      "size_bytes": 6908,
-      "sha256": "e91c26fc61b5130ea755ffce541086497a0c189c7344fc2d8e476b32c6f74cf5"
+      "size_bytes": 7181,
+      "sha256": "d26e2a3b47285418645ab7f6399632a7d03d70920a265d1ca23e217963546533"
     },
     {
       "path": "docs/22_代码验收指标与发布门禁.md",
-      "size_bytes": 13791,
-      "sha256": "ce195d4454b55f59b89000b533b602ade09ba16717f3f91bea9fc7bb97bd0963"
+      "size_bytes": 14260,
+      "sha256": "817cce536ea73d831586e07ada1f7a2dea515cf2cf0997f598cc00ff39cafcb9"
     },
     {
       "path": "docs/23_人体检测与ROI阶段记录.md",
-      "size_bytes": 4575,
-      "sha256": "33451f0d7b254c7d4002bd04c3c22b6d0b86ca08e998b7761318e2d137b3c5d1"
+      "size_bytes": 10320,
+      "sha256": "5ceadd61c0f78775176f1966d3260d683e0fe9c682e82f16e7a08ca9617fe408"
+    },
+    {
+      "path": "evaluation/bbox_accuracy.py",
+      "size_bytes": 70177,
+      "sha256": "bf8d1ddf476383a2236625aeee191912d65f422e276c2d70b172b98bec36dc8c"
     },
     {
       "path": "evaluation/binary_fall_accuracy.py",
@@ -158,6 +163,31 @@
       "sha256": "be844028f43a22131eae89019fba23cdcb0db2fcc7831a0b107999c674064d95"
     },
     {
+      "path": "evidence/bbox/yolov8n_pose_review_test_uniform_240/bbox_accuracy_pending.json",
+      "size_bytes": 1524,
+      "sha256": "ef088b0dab84385f832616203c087c5457533c4eb9a7eee4f869e5e7475956ee"
+    },
+    {
+      "path": "evidence/bbox/yolov8n_pose_review_test_uniform_240/blinded_annotation_manifest.csv",
+      "size_bytes": 52813,
+      "sha256": "d2e36263dc2390d5fddaf763917dfbd58809373e20b17b1994757f8fa7936b2f"
+    },
+    {
+      "path": "evidence/bbox/yolov8n_pose_review_test_uniform_240/ground_truth_template.csv",
+      "size_bytes": 75039,
+      "sha256": "2e77540936f79624476f98931fc1fd5d7145dfd0d0b3ad443a648529488ef70b"
+    },
+    {
+      "path": "evidence/bbox/yolov8n_pose_review_test_uniform_240/review_manifest.csv",
+      "size_bytes": 169873,
+      "sha256": "5ed2eb1e4e5b38888b941286cba268f062c103f52faf2cc0d21e4096cbe9bddf"
+    },
+    {
+      "path": "evidence/bbox/yolov8n_pose_review_test_uniform_240/review_report.json",
+      "size_bytes": 8012,
+      "sha256": "3b28d424d64974910ef89fb1f9c4e00144fe1764561d30aafa7a019f8064c985"
+    },
+    {
       "path": "evidence/bbox/yolov8n_pose_smoke_025/person_detections.csv",
       "size_bytes": 20002,
       "sha256": "1b3baf6bcea723100cbc4a42e510e1ab84641251c12c350477e22a04d828f740"
@@ -171,6 +201,16 @@
       "path": "evidence/bbox/yolov8n_pose_smoke_025/person_detections.report.json",
       "size_bytes": 5533,
       "sha256": "c4b30692a3d5d7defc6e46165abbdfcbb238d363eb15f9b3e8aa0d828f9a6a19"
+    },
+    {
+      "path": "evidence/bbox/yolov8n_pose_threshold_audit.json",
+      "size_bytes": 11393,
+      "sha256": "05df71658683e6ca9d4e6fb92c04504d4121a5ebeee027c608f6c2caf3a304f7"
+    },
+    {
+      "path": "evidence/bbox/yolov8n_pose_zero_detection_visual_review.json",
+      "size_bytes": 6643,
+      "sha256": "5b1b7b34d0b611c397c9009e9a8ecda632db921865209da0cffd48d6721e410a"
     },
     {
       "path": "fall_detection_mvp.py",
@@ -204,8 +244,8 @@
     },
     {
       "path": "submission/README.md",
-      "size_bytes": 2437,
-      "sha256": "a1aba56315bca40c4f35a73b31f99e6a31f39250db62aef5a1ecbffc10c49431"
+      "size_bytes": 3028,
+      "sha256": "8f7d902cb2ba672e74094ab464090327321ba8b8e5641caa1b80d696080e0ff5"
     },
     {
       "path": "submission/build_docx.py",
@@ -228,6 +268,16 @@
       "sha256": "b06508039fa70685a2d21cb8be6d449a969be7ed25d0fdff50478350c757ba81"
     },
     {
+      "path": "tests/test_bbox_accuracy.py",
+      "size_bytes": 17139,
+      "sha256": "24623c4503fcbf6deeddf96bbf2e5b87c7c0dfaa55b94ccb5591478d587090f5"
+    },
+    {
+      "path": "tests/test_build_bbox_review_set.py",
+      "size_bytes": 15356,
+      "sha256": "07425ed881354bb3eec9d9beb75da73a8972221e0119e00f4c9b588e5b515c61"
+    },
+    {
       "path": "tests/test_classifier_accuracy.py",
       "size_bytes": 20982,
       "sha256": "76ba170bcbcdacb338b23170a0f6338b684f541f16fa7d2b68af895725e71a37"
@@ -246,6 +296,21 @@
       "path": "tests/test_generate_person_detections.py",
       "size_bytes": 10931,
       "sha256": "c33d372428fc9b99a72d5dc966de6c8e2136c5a53ad597177a18bfc67354d81b"
+    },
+    {
+      "path": "tests/test_audit_person_detection_resampling.py",
+      "size_bytes": 34485,
+      "sha256": "c4eb8d365775b190ff06a5a04be4436a53105352fef92eb3e853d9acce0529a3"
+    },
+    {
+      "path": "tests/test_audit_person_detection_thresholds.py",
+      "size_bytes": 8253,
+      "sha256": "a2e61b330579c460d08baa270aec2d4a3b8fc528607b7eedcd45209172c05370"
+    },
+    {
+      "path": "tests/test_zero_detection_visual_review_evidence.py",
+      "size_bytes": 4169,
+      "sha256": "cf35b5be66ec2e209a83d24ca09d247837b43b12991e9633c158b55bf26f0ca6"
     },
     {
       "path": "tests/test_npu_acceptance.py",
@@ -304,8 +369,23 @@
     },
     {
       "path": "training/README.md",
-      "size_bytes": 9845,
-      "sha256": "a1f49f050948c99713a82bd11f6b445bad76c457058541c5ad5796f3eefe8f50"
+      "size_bytes": 13243,
+      "sha256": "170692df84bf25595918f7e27f0d60be2ac8287ce8e0d1602ddb863ea1a8d4c5"
+    },
+    {
+      "path": "training/audit_person_detection_resampling.py",
+      "size_bytes": 90825,
+      "sha256": "e1c8af4035a51aeef258f368c742ad0d19fac75bce52bb264690576b5a62287d"
+    },
+    {
+      "path": "training/audit_person_detection_thresholds.py",
+      "size_bytes": 17105,
+      "sha256": "d39cb4badd137f754460ad7f13dd6f177e0c176b1365eeacdcd7054e996c0de9"
+    },
+    {
+      "path": "training/build_bbox_review_set.py",
+      "size_bytes": 43933,
+      "sha256": "64a10aab49138df5b50848d9096ed9dda2c7edfd8e687a4cf6ecd906814076fc"
     },
     {
       "path": "training/image_artifacts.py",
