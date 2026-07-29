@@ -75,6 +75,11 @@ train/standing/example.jpg.bin,89e7ff753a4bbf07700fa4a68ac709937bd9e06d623604b1f
 Provider、preparation、三个源 manifest、逐图哈希、覆盖率、checkpoint 和输出
 CSV。限量短测或存在零检出的报告必须标记 `formal_eligible=false`。
 
+本轮 4,772 张全量实测得到 4,760 张有框、12 张零检出，test 为
+667/667 全覆盖，但 train/val 仍有 11/1 张零检出。因此报告证据完整，
+ROI 转换门禁仍失败。把全帧坐标写成伪人体框、无依据地下调全局阈值或静默
+丢弃样本都不允许作为修复。
+
 ## 4. 转换为 ROI 工具链格式
 
 ```powershell
@@ -92,7 +97,7 @@ python -m training.generate_person_detections `
 ```
 
 全量执行是长任务，应在后台运行并保留 stdout、stderr、PID 和上述状态文件。
-报告完成且 `formal_eligible=true` 后才执行：
+报告完成且 `formal_eligible=true`、动作主体人工复核门禁通过后才执行：
 
 ```powershell
 python -m training.omnifall_bbox_manifest convert `
@@ -122,18 +127,24 @@ python -m training.prepare_roi_dataset `
 8. 在写文件前要求正式人体框覆盖率为 100%。
 
 `prepare_roi_dataset` 会沿用现有“最大面积优先、置信度次优先”规则选择单人
-ROI，并再次核对 bbox report 及其引用的 detector report。多人物场景目前只
-选择最大目标，仍必须作为当前局限单独报告。
+ROI，并再次核对 bbox report 及其引用的 detector report。多人物场景只选择
+一个目标，因此人工复核必须额外标记动作主体，直接验证最终唯一 ROI，而不能
+只统计“画面里至少检测到某个人”。
 
 ## 5. 正式训练前验收
 
 1. 固定人体检测模型文件并计算 SHA-256；
 2. 训练、验证、测试划分分别统计 bbox 缺失率；
 3. 先做 train/val 每类固定抽样短测；阈值不得根据 test 调整；
-4. 按代码发布门禁人工标注不少于 200 张跨场景图片，以 IoU ≥0.5 统计人体
-   检测 Recall；50 张覆盖短测不能替代该准确率测试；
-5. 单独复核躺卧、跌倒、画面边缘、遮挡和多人场景；
-6. 记录检测阈值和所有人工修订，不得用测试集效果反向挑选阈值；
-7. 将 detector-derived bbox 与人工复核子集分开报告；
-8. 使用同一数据清单比较 full-frame 与 ROI 模型，报告 Macro-F1、
+4. 正式总体评测固定 seed，从 test 均匀无放回抽取不少于 200 张；按 detector
+   difficulty 过采样的集合只能用于诊断，不能无权汇总成总体准确率；
+5. 使用盲标清单，标注员不得看到检测框、置信度、框数或 difficulty；
+6. GT 必须覆盖全部可见人员，并在有人图中恰好标记一个动作主体
+   `target_person`；无人图使用唯一 `no_person`；
+7. 以 IoU ≥0.5 同时报告全人 Recall、Precision、F1、FP/图和最大面积唯一
+   ROI 的动作主体命中率；50 张覆盖短测不能替代该准确率测试；
+8. 单独复核躺卧、跌倒、画面边缘、遮挡和多人场景；
+9. 记录检测阈值和所有人工修订，不得用测试集效果反向挑选阈值；
+10. 将 detector-derived bbox 与人工复核子集分开报告；
+11. 使用同一数据清单比较 full-frame 与 ROI 模型，报告 Macro-F1、
    falling Recall 和逐类混淆矩阵。

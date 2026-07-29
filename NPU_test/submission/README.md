@@ -15,6 +15,14 @@
   图片哈希 667/667 通过，Accuracy 66.2669%、Macro-F1 59.0577%、
   `falling` Recall 49.3750%、F1 60.0760%；证据完整但低于团队内部
   `MODEL_PASS` 门槛；
+- 固定 YOLOv8n Pose ONNX 已完成 4,772/4,772 张人体检测推理，运行失败
+  为 0，共输出 6,893 个框；其中 4,760 张有框、12 张零检出，因此
+  bbox/ROI 正式转换门禁保持 `FAIL`。固定 test 为 667/667 有框，但图片
+  覆盖率不能写成 bbox Recall 或准确率；
+- bbox 正式人工复核已按固定 seed 从 667 张 test 均匀无放回预注册
+  240 张，并提供盲标清单。人工 GT 尚未填写，当前报告严格为
+  `awaiting_human_annotation`、`metrics=null`，不得提前引用 Recall、
+  Precision 或 bbox 准确率；
 - 通用 INT8 比对应 FP32 低 37.75 个百分点，当前不作为部署方案；
 - 当前没有真实 IR 独立报告；
 - 当前没有目标 NPU 板卡、Provider、端到端 p95 或峰值内存证据，NPU 状态保持 `BLOCKED`；

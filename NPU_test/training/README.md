@@ -218,6 +218,77 @@ python -m training.generate_person_detections `
 全量检测支持逐图 checkpoint 与 `--resume`。完成后再把检测清单转换成可追溯
 的归一化 bbox：
 
+本轮全量执行实际处理 4,772/4,772 张、0 失败，输出 6,893 个框并覆盖
+4,760 张；12 张零检出使 report 保持 `formal_eligible=false`。低阈值审计
+只使用 train/val，并明确不使用 test 调参：
+
+```powershell
+python -m training.audit_person_detection_thresholds `
+  --data-root data/omnifall `
+  --baseline-report data/omnifall/person_detections.report.json `
+  --model models/person_yolov8n_pose_v8.4.102/yolov8n-pose.onnx `
+  --thresholds 0.20 0.15 0.10 `
+  --allowed-splits train val `
+  --output evidence/bbox/yolov8n_pose_threshold_audit.json
+```
+
+0.20/0.15/0.10 分别只恢复 3/6/7 张，且低阈值出现明显背景假框，因此没有
+推荐全量重跑阈值，正式 confidence 继续为 0.25。
+
+12 张逐图目视诊断另保存在
+`evidence/bbox/yolov8n_pose_zero_detection_visual_review.json`。它绑定
+阈值审计 SHA 和每张源图 SHA，但明确为非正式 GT、待团队成员确认，不能把
+其中的可用候选直接晋升为正式 bbox。
+
+同片段重选只产生待目视复核的诊断候选，不直接改数据。正式执行会流式复算
+9.72 GB 归档 SHA，并逐字节核对 12 个目标 TAR 成员和本地视频，因此应放到
+后台：
+
+```powershell
+python -m training.audit_person_detection_resampling `
+  --data-root data/omnifall `
+  --baseline-report data/omnifall/person_detections.report.json `
+  --baseline-report-sha256 c4de1dbede6959654a5c5a8192250af6df6713cc3bc3a27930ed3792855923e7 `
+  --model models/person_yolov8n_pose_v8.4.102/yolov8n-pose.onnx `
+  --archive data/omnifall/data_files/omnifall-synthetic_av1.tar `
+  --output evidence/bbox/yolov8n_pose_resampling_audit.json `
+  --job-state data/omnifall/background_logs/person_resampling_audit_job.json
+```
+
+任何 `raw_detector_candidate` 都必须人工目视确认；工具输出明确为
+`diagnostic_not_formal_source`，不能直接替换源图片。
+
+正式 bbox 准确率使用独立 test 概率样本，不使用按 detector difficulty
+过采样的诊断集：
+
+```powershell
+python -m training.build_bbox_review_set `
+  --data-root data/omnifall `
+  --detector-csv data/omnifall/person_detections.csv `
+  --detector-report data/omnifall/person_detections.report.json `
+  --preparation-report data/omnifall/preparation_report.json `
+  --output-dir evidence/bbox/yolov8n_pose_review_test_uniform_240 `
+  --sampling-mode formal_uniform_test `
+  --splits test `
+  --sample-size 240 `
+  --seed 20260729
+
+python -m evaluation.bbox_accuracy `
+  --review-manifest evidence/bbox/yolov8n_pose_review_test_uniform_240/review_manifest.csv `
+  --review-report evidence/bbox/yolov8n_pose_review_test_uniform_240/review_report.json `
+  --detector-csv data/omnifall/person_detections.csv `
+  --ground-truth evidence/bbox/yolov8n_pose_review_test_uniform_240/ground_truth.csv `
+  --output evidence/bbox/yolov8n_pose_review_test_uniform_240/bbox_accuracy.json
+```
+
+标注前使用 `ground_truth_template.csv`，不要改写已冻结的 review manifest。
+盲标 GT 尚未完成时不要传 `--ground-truth`；评估器只核验证据链并输出
+`metrics=null`。GT 完成后会同时复算全人 Recall/Precision/F1、FP/图、
+最大面积唯一 ROI 的动作主体命中率和源视频 cluster bootstrap 区间。
+
+只有零检出完成可审计处置、人工 GT 指标通过且 detector report 获得
+`formal_eligible=true` 后，才能继续：
+
 ```powershell
 python -m training.omnifall_bbox_manifest convert `
   --data-root data/omnifall `

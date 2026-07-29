@@ -406,3 +406,71 @@
 - 正式准确率提供 preparation/manifest/图片/模型哈希只能证明结果真实、
   可复算，不会自动得到 `MODEL_PASS`。当前模型证据充分但指标不达线，应明确
   判为 `FAIL` 基线；目标 NPU、正式事件集和真实 IR 仍保持 `BLOCKED`。
+
+## 2026-07-29 全量人体检测与零检出审计
+
+- 固定 YOLOv8n Pose ONNX 在 CPU 上完成 4,772/4,772 张推理，耗时
+  218.931583 秒，0 失败、0 checkpoint 缁失；输出 6,893 个框，覆盖
+  4,760 张。报告、CSV、checkpoint、模型、preparation、三个 manifest
+  和 4,772 张源图的 SHA-256 均复算一致。
+- train、val、test 覆盖分别为 3428/3439、665/666、667/667；12 张零检出
+  全部位于 train/val，未使用 test 身份或结果调整阈值。
+- 目视审查确认 10 张包含横卧、裁边、遮挡或特殊服装人体，属于真实漏检；
+  `train/standing/fallen__fallen_yo_015...` 与
+  `val/standing/fallen__fallen_to_115...` 两张源帧无人。因此“每张都必须
+  产生检测框”不等同于正确的人体覆盖。
+- 在只包含 12 个失败样本的偏置集合上，阈值 0.20/0.15/0.10 分别恢复
+  3/6/7 张；0.10 的 7 张中仅 4 张候选目视可用，货架、器械和球架假框明显
+  增多。全局阈值保持 0.25，失败样本不用于估计全量误检率。
+- 最大面积选框还存在非零检出误选：
+  `train/falling/fallen__fallen_te_138...` 只选到远景旁人，没有覆盖近景
+  倒地目标。797 张为多框图，说明 99.7485% 图片覆盖率不能写成 bbox
+  Accuracy、Recall 或 mAP。
+- 正式 ROI 前必须同时解决两类问题：同片段内重选无人源帧，以及对困难姿态/
+  多人图进行至少 200 张人工框 IoU 复核。不能用全帧 fallback 冒充人体框
+  达到 100% 覆盖；任何临时回退都只能保留为诊断证据。
+- 同片段 19 个固定比例的只读初扫表明，12 张零检出中 11 张可在 0.25 阈值
+  找到至少一个候选，唯一全片段无候选的是
+  `val/standing/fallen__fallen_to_115...`。初扫报告生成在最终“最接近原
+  时间戳优先”排序修正前，只能证明 11/12 的可行性，不能直接纳入提交证据。
+- 对 bbox 人工评测工具的独立审查发现，按 detector difficulty 等额抽样会
+  造成结果相关的选择偏差；正式总体指标必须改成固定 seed 的 test 均匀概率
+  抽样，困难分层包只能报告为诊断集。正式评测还必须同时报告 Precision、
+  FP/图和最终最大面积唯一 ROI 对动作主体的命中率，避免靠大量旁人框刷高
+  person Recall。
+- “检测报告覆盖门禁失败”与“准确率证据是否可复算”必须拆开。性能不佳的
+  detector 仍应能产生可信的失败指标；准确率评估器必须自行打开并复算所绑定
+  detector report、CSV、model 和正式 manifest，不能信任 review report
+  自报的 `formal_eligible` 布尔值。
+- 正式 bbox 复核集已预注册为固定 test 667 张总体中的均匀无放回 240 张，
+  seed 固定为 20260729，抽中概率 0.3598200899550225；抽样排序只依赖源图片
+  路径和 SHA，不依赖 detector 结果。随机得到 bending/falling/lying/sitting/
+  standing=9/56/65/62/48，符合均匀抽样而不是人为配额。
+- 盲标清单不暴露框数、置信度、面积或 difficulty；GT 要求有人图恰好一个
+  `target_person`，其他可见人员为 `person`，无人图只能有一个
+  `no_person`，且同图只允许一个 annotator。这样既可统计全人检测 Recall/
+  Precision/F1，也可统计最大面积唯一 ROI 是否命中动作主体。
+- 当前 240 张 review report 的证据完整性为真，但 detector 全量覆盖门禁为
+  假；两者已独立表达。未填写人工 GT 时 accuracy report 状态固定为
+  `awaiting_human_annotation`、`metrics=null`，不能引用任何准确率数字。
+- 后台状态不能仅凭完成通知映射到预期的下一条任务；本次文件反查确认全量
+  detector 已完成，而正式重采样审计尚无 report、stdout/stderr 或 job-state。
+  后续必须以 job-state 的 `completed`、报告 SHA-256 和 12 个归档成员逐字节
+  核验共同作为 Z3 完成条件。
+- 阈值审计最初把 baseline、checkpoint 和 model 的本机绝对路径写入证据；
+  路径改为相对当前项目目录后重新生成，防止提交证据绑定个人电脑。原有模型、
+  报告和 checkpoint SHA-256 以及 3/6/7 的恢复统计均未改变。
+- 重采样审计的“完整基线已验证”必须同时核对 detector CSV 与 checkpoint；
+  只相信 report 中的 `missing_checkpoint_images=0` 仍可被篡改。现已复算
+  checkpoint SHA、header identity、4,772 个唯一结果和 12 个零检出集合，
+  并把 provider/input size、canonical 图片路径、成功记录结构及检测框与
+  detector CSV 的逐框内容纳入门禁。
+- checkpoint 的 resume 语义必须与生成器保持一致：旧失败记录可以存在，
+  但同一 canonical 图片的最后一条记录必须成功且完整。按 last-write-wins
+  校验后，既不会误拒绝合法续跑，也不会让旧失败或空字典伪记录冒充成功。
+- 后台 job-state 是证据链的一部分：安全输出路径在模型或报告前置校验失败时
+  也要原子覆盖为 `failed`，但如果 job-state 与任一输入文件碰撞则必须零写入。
+  这两种看似相反的约束已分别用反例测试覆盖。
+- 10 张有人、2 张无人的目视诊断已固化为结构化 JSON，并与阈值审计的 12 个
+  路径、图片 SHA、split、类别和 0.10 候选数量逐项重放一致；它仍是待团队
+  确认的诊断记录，不属于正式人工 GT。

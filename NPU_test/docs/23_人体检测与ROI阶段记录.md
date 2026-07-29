@@ -15,8 +15,9 @@ OF-Syn 正式抽帧与逐图 SHA
 → ROI 重训练与 667 张测试集准确率复测
 ```
 
-本批只执行到“全量人体检测后台任务启动”。按照任务约定，长任务转入后台后
-暂停，不在同一批自动继续 bbox 转换、ROI 裁剪或训练。
+本阶段已经完成全量人体检测、零检出阈值审计和 240 张 bbox 正式盲标集
+预注册。由于全量检测仍有 12 张零检出，且人工 GT 尚未填写，当前不继续
+bbox 转换、ROI 裁剪或训练，不把覆盖率冒充 bbox 准确率。
 
 ## 2. 固定模型与运行环境
 
@@ -104,14 +105,148 @@ data/omnifall/background_logs/person_detections.progress.jsonl
 checkpoint 每张追加并定期刷盘；进程中断后使用同一模型、清单与阈值加
 `--resume` 才能续跑，任一身份字段变化都会拒绝复用旧结果。
 
-## 6. 后台完成后的下一批任务
+## 6. 全量后台任务结果
 
-1. 检查进程退出状态、stderr、report 与 checkpoint SHA；
-2. 验证 4,772/4,772 覆盖、失败 0、零检出 0；
-3. 若未全覆盖，只使用 train/val 研究阈值或人工修框，不用 test 调参；
-4. 冻结 detector report 后转换 `person_boxes.csv`；
-5. 抽取并人工标注至少 200 张，计算 IoU Recall；
-6. 生成 4,772 张统一 ROI，核对全部图片和派生报告；
-7. 用 ROI train/val 重训练，最终只在固定 667 张 test 上评一次；
-8. 与 full-frame Accuracy 0.662669、Macro-F1 0.590577、
+PID 20104 已正常退出，stderr 为空。状态为 `gate_failed`，原因不是推理
+异常，而是正式覆盖门禁拒绝 12 张零检出：
+
+| 指标 | 结果 |
+|---|---:|
+| 待处理 / 成功 / 失败 | 4,772 / 4,772 / 0 |
+| 有检测框图片 | 4,760 |
+| 零检出图片 | 12 |
+| 输出人体框 | 6,893 |
+| 当前批耗时 | 218.931583 秒 |
+| 平均吞吐 | 21.796764 张/秒 |
+| `formal_eligible` | `false` |
+
+报告、检测 CSV、checkpoint、模型、preparation、三个 manifest 和 4,772 张
+源图片的 SHA-256 已全部复算一致。分划分覆盖为：
+
+| 划分 | 检出 / 总数 | 覆盖率 | 零检出 |
+|---|---:|---:|---:|
+| train | 3,428 / 3,439 | 99.6801% | 11 |
+| val | 665 / 666 | 99.8498% | 1 |
+| test | 667 / 667 | 100% | 0 |
+
+目视诊断确认 10 张包含横卧、裁边、遮挡或特殊服装人体，是实际 detector
+miss；另外两张源帧中没有可见人体：
+
+- `train/standing/fallen__fallen_yo_015__0_0000000_0.jpg.bin`
+- `val/standing/fallen__fallen_to_115__9_0000000_1.jpg.bin`
+
+逐图路径、图片 SHA、可见人体判断和低阈值候选结论已固化到：
+
+```text
+evidence/bbox/yolov8n_pose_zero_detection_visual_review.json
+```
+
+该文件标记为 `accuracy_claim=false`、`formal_ground_truth=false` 且
+`team_confirmation_required=true`，只用于把目视诊断变成可追踪记录；
+它不能替代 240 张正式盲标 GT，也不能授权候选框进入正式 ROI。
+
+因此当前 99.7485% 图片覆盖率不能写成 bbox Recall。另已发现
+`train/falling/fallen__fallen_te_138__1_0000000_0.jpg.bin` 的最大面积
+规则只选到远景旁人，没有覆盖近景倒地动作主体，说明“有框”也不等于最终
+单人 ROI 正确。
+
+## 7. 阈值与同片段重选审计
+
+阈值审计只读取 train/val 的 12 个零检出，不使用 test 调参：
+
+| 阈值 | 恢复图片 | 仍零检出 |
+|---|---:|---:|
+| 0.20 | 3 / 12 | 9 |
+| 0.15 | 6 / 12 | 6 |
+| 0.10 | 7 / 12 | 5 |
+
+低阈值候选中出现货架、器械和球架假框；0.10 的 7 张候选中仅 4 张经诊断
+目视可用。因此 `recommended_threshold_for_full_rerun=null`，全局
+confidence 继续冻结为 0.25。证据为：
+
+```text
+evidence/bbox/yolov8n_pose_threshold_audit.json
+```
+
+下一步只对这 12 张做同一官方标注片段内的候选帧审计。工具会验证完整
+detector report、官方 split、原采样时刻、9.72 GB 归档 SHA 和对应 TAR
+成员，限制动态动作时间窗，并以关键点、面积和贴边规则筛掉明显假框。输出仍
+明确为 `diagnostic_not_formal_source`，必须人工目视复核，不能直接替换正式
+数据：
+
+```powershell
+python -m training.audit_person_detection_resampling `
+  --data-root data/omnifall `
+  --baseline-report data/omnifall/person_detections.report.json `
+  --baseline-report-sha256 c4de1dbede6959654a5c5a8192250af6df6713cc3bc3a27930ed3792855923e7 `
+  --model models/person_yolov8n_pose_v8.4.102/yolov8n-pose.onnx `
+  --archive data/omnifall/data_files/omnifall-synthetic_av1.tar `
+  --output evidence/bbox/yolov8n_pose_resampling_audit.json `
+  --job-state data/omnifall/background_logs/person_resampling_audit_job.json
+```
+
+该命令需流式复算 9.72 GB 归档，按长任务在后台运行。
+
+## 8. bbox 人工准确率预注册
+
+正式总体指标与困难案例诊断已经分离：
+
+- `formal_uniform_test`：固定 seed=20260729，从固定 667 张 test 中按源图片
+  路径和 SHA 均匀无放回抽取 240 张，抽样不依赖 detector 结果；
+- `diagnostic_stratified`：可按 split、类别和 detector difficulty 过采样
+  困难样本，但永远不能输出正式总体准确率。
+
+当前正式预注册包位于：
+
+```text
+evidence/bbox/yolov8n_pose_review_test_uniform_240/
+```
+
+240 张样本的类别数为 bending/falling/lying/sitting/standing =
+9/56/65/62/48，抽中概率为 0.3598200899550225。盲标清单不暴露框数、
+置信度、面积或 difficulty；本地图片目录由 `.gitignore` 排除，可从正式
+manifest 确定性再生。
+
+```powershell
+python -m training.build_bbox_review_set `
+  --data-root data/omnifall `
+  --detector-csv data/omnifall/person_detections.csv `
+  --detector-report data/omnifall/person_detections.report.json `
+  --preparation-report data/omnifall/preparation_report.json `
+  --output-dir evidence/bbox/yolov8n_pose_review_test_uniform_240 `
+  --sampling-mode formal_uniform_test `
+  --splits test `
+  --sample-size 240 `
+  --seed 20260729
+
+python -m evaluation.bbox_accuracy `
+  --review-manifest evidence/bbox/yolov8n_pose_review_test_uniform_240/review_manifest.csv `
+  --review-report evidence/bbox/yolov8n_pose_review_test_uniform_240/review_report.json `
+  --detector-csv data/omnifall/person_detections.csv `
+  --output evidence/bbox/yolov8n_pose_review_test_uniform_240/bbox_accuracy_pending.json
+```
+
+当前 review set 已通过证据完整性门禁，但 detector 全量覆盖门禁仍失败。
+由于 `ground_truth_template.csv` 尚未由人工填写，accuracy report 状态是
+`awaiting_human_annotation`、`metrics=null`，不得引用 Recall、Precision
+或“准确率”数字。
+
+GT 要求每张有人图恰好一个动作主体 `target_person`，其余可见人员标记为
+`person`，无人图只能标记一个 `no_person`。完成后评估器会同时报告：
+
+- 全部可见人员的 Recall、Precision、F1、FP/图及 Wilson 区间；
+- 实际“最大面积优先、置信度次优先”唯一 ROI 对动作主体的 IoU≥0.5 命中率；
+- 选错旁人、可避免错选和失败样例；
+- 以源视频为 cluster 的主 95% bootstrap 区间。
+
+## 9. 下一批任务
+
+1. 完成后台同片段重选审计并人工目视确认候选；
+2. 对全片段无可靠人体候选的帧形成显式数据质量处置，不用全帧伪框绕过；
+3. 由团队成员完成 240 张盲标 GT，运行正式 bbox 准确率评估；
+4. 只有零检出处置和目标人物 ROI 门禁均通过后，才冻结 detector report 并
+   转换 `person_boxes.csv`；
+5. 生成统一 ROI，核对全部图片和派生报告；
+6. 用 ROI train/val 重训练，最终只在固定 667 张 test 上评一次；
+7. 与 full-frame Accuracy 0.662669、Macro-F1 0.590577、
    falling Recall 0.493750 做同口径比较。

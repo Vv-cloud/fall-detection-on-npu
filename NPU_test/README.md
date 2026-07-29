@@ -104,6 +104,20 @@ Accuracy ≥75%、Macro-F1 ≥70%、`falling` Recall ≥80% 和
 不是已达标候选模型。正式证据位于
 `evidence/accuracy/ofsyn_full_frame_fp32.json`。
 
+固定 YOLOv8n Pose ONNX 随后完成 4,772/4,772 张人体检测推理，0 个运行
+失败、输出 6,893 个框；4,760 张有框，12 张零检出，故 ROI 正式转换门禁
+仍为 `FAIL`。12 张全部位于 train/val，固定 test 为 667/667 全覆盖。
+阈值从 0.25 降至 0.10 仍只恢复 7/12 且产生明显背景假框，因此不做全局
+降阈值。12 张逐图目视诊断已写入
+`evidence/bbox/yolov8n_pose_zero_detection_visual_review.json`，但该记录
+仍需团队成员确认，不属于正式 GT 或准确率证据。
+
+bbox 正式准确率集已经预注册：固定 seed=20260729，从 667 张 test 均匀
+无放回抽取 240 张，并提供不暴露 detector 结果的盲标清单。当前尚未填写
+人工 GT，报告严格为 `awaiting_human_annotation`、`metrics=null`，不能把
+99.7485% 图片覆盖率写成 bbox Recall。证据和模板位于
+`evidence/bbox/yolov8n_pose_review_test_uniform_240/`。
+
 通用 ONNX INT8 实验造成 37.75 个百分点的准确率下降，因此已拒绝该量化结果。正式部署应保留 FP32 ONNX 作为源模型，再使用目标 NPU 厂商工具重新量化、编译和验证。
 
 ## 4. NPU 验证
