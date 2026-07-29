@@ -14,7 +14,7 @@ from docx.shared import Inches, Pt, RGBColor
 
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
-SOURCE_PATH = PROJECT_ROOT / "docs" / "14_初赛解题文档.md"
+SOURCE_PATH = PROJECT_ROOT / "docs" / "delivery" / "初赛解题文档.md"
 OUTPUT_PATH = Path(__file__).resolve().parent / "PhaseFall_初赛解题文档.docx"
 
 BLUE = RGBColor(0x2E, 0x74, 0xB5)

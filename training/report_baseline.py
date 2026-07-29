@@ -9,7 +9,7 @@ from typing import Any
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_MODEL_DIR = PROJECT_ROOT / "models" / "fall_mobilenetv3_small_v1"
-DEFAULT_OUTPUT = PROJECT_ROOT / "docs" / "08_基线指标摘要.md"
+DEFAULT_OUTPUT = PROJECT_ROOT / "docs" / "evaluation" / "基线指标摘要.md"
 
 
 def load_json(path: Path) -> dict[str, Any]:

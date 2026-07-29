@@ -106,15 +106,15 @@ def _write_ooxml(
 
 
 def _create_complete_submission(root: Path) -> None:
-    (root / "docs").mkdir(parents=True)
+    (root / "docs/delivery").mkdir(parents=True)
     (root / "README.md").write_text(GOOD_SOURCE, encoding="utf-8")
-    (root / "docs/14_初赛解题文档.md").write_text(
+    (root / "docs/delivery/初赛解题文档.md").write_text(
         GOOD_SOURCE.replace("66.12%", "0.66117")
         .replace("57.90%", "0.57901")
         .replace("64.09%", "0.64085"),
         encoding="utf-8",
     )
-    (root / "docs/15_初赛PPT内容.md").write_text(
+    (root / "docs/delivery/初赛PPT内容.md").write_text(
         GOOD_SOURCE,
         encoding="utf-8",
     )
@@ -204,7 +204,7 @@ class SubmissionConsistencyTests(unittest.TestCase):
         with tempfile.TemporaryDirectory(prefix="phasefall-submission-") as temporary:
             root = Path(temporary)
             _create_complete_submission(root)
-            (root / "docs/15_初赛PPT内容.md").write_text(
+            (root / "docs/delivery/初赛PPT内容.md").write_text(
                 GOOD_SOURCE.replace("66.12%", "88.88%")
                 + "\n[待填写]\n当前 NPU 状态为 PASS。\n",
                 encoding="utf-8",
@@ -225,15 +225,15 @@ class SubmissionConsistencyTests(unittest.TestCase):
                 if check["status"] == "FAIL"
             }
             self.assertIn(
-                "docs/15_初赛PPT内容.md：Accuracy",
+                "docs/delivery/初赛PPT内容.md：Accuracy",
                 failed_names,
             )
             self.assertIn(
-                "无占位符：docs/15_初赛PPT内容.md",
+                "无占位符：docs/delivery/初赛PPT内容.md",
                 failed_names,
             )
             self.assertIn(
-                "NPU 状态真实：docs/15_初赛PPT内容.md",
+                "NPU 状态真实：docs/delivery/初赛PPT内容.md",
                 failed_names,
             )
             self.assertIn("FP32 ONNX SHA-256", failed_names)

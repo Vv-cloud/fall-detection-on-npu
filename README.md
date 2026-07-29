@@ -9,7 +9,7 @@ FallGuard Edge 是本仓库面向华为专项赛道构建的本地视频分析�
 - 待验证：真实红外效果、视频事件级指标、目标 NPU 峰值存储和端到端时延。
 
 最终目标、量化门禁和当前边界见[项目目标与当前边界](PROJECT_GOAL.md)，
-竞赛技术路线和现有实现的对应关系见[竞赛路线与实现对照](docs/07_竞赛路线与实现对照.md)。
+竞赛技术路线和现有实现的对应关系见[竞赛路线与实现对照](docs/architecture/竞赛路线与实现对照.md)。
 
 ## 1. 安装与运行
 
@@ -149,7 +149,7 @@ python training/benchmark_npu.py --provider <目标平台>
 - `ascend`：CANN Execution Provider
 - `qualcomm`：QNN Execution Provider
 
-详细命令见[NPU 多平台测试](NPU多平台测试.md)。仓库当前没有可证明满足赛题要求的目标板卡日志，因此 NPU 峰值存储和端到端时延仍标记为待验证。
+详细命令见[NPU 多平台测试](docs/guides/NPU多平台测试.md)。仓库当前没有可证明满足赛题要求的目标板卡日志，因此 NPU 峰值存储和端到端时延仍标记为待验证。
 
 基准脚本即使因无 NPU Provider 而失败，也会写出 `status=blocked` 的 JSON。
 最终发布门禁需要 `requirements-training.txt` 中的 ONNX 依赖，并使用
@@ -166,7 +166,7 @@ python -m evaluation.npu_acceptance `
 审计器会从实际 ONNX、分类 manifest/preparation/archive、事件
 ground truth/predictions 和厂商报告复算关键字段；只有
 `ENGINEERING/MODEL/NPU/QUANTIZATION` 全部通过才返回总 `PASS`。详细字段
-见 [NPU 严格验收规范](docs/13_NPU严格验收规范.md)。
+见 [NPU 严格验收规范](docs/evaluation/NPU严格验收规范.md)。
 
 ## 5. 验证工程基线
 
@@ -227,7 +227,7 @@ python -m evaluation.binary_fall_accuracy `
 完整文档按“使用与工程、架构与评测、数据与模型、竞赛交付、工作记录”分类，
 统一入口见 [文档中心](docs/README.md)。涉及当前完成度和发布状态时，优先查阅
 [项目目标与当前边界](PROJECT_GOAL.md)和
-[代码验收指标与发布门禁](docs/22_代码验收指标与发布门禁.md)。
+[代码验收指标与发布门禁](docs/delivery/代码验收指标与发布门禁.md)。
 
 批量视频评测可先运行：
 
@@ -243,10 +243,10 @@ python -m evaluation.run_dataset `
 
 常用入口：
 
-- 使用与构建：[使用手册](docs/01_使用手册.txt)、[文件结构](docs/02_文件结构.txt)、[训练说明](training/README.md)
-- 架构与评测：[竞赛路线与实现对照](docs/07_竞赛路线与实现对照.md)、[事件级评测规范](docs/09_事件级评测规范.md)、[NPU 严格验收规范](docs/13_NPU严格验收规范.md)
-- 数据与模型：[ROI 数据对齐规范](docs/10_ROI数据对齐规范.md)、[分类准确率复测规范](docs/12_分类准确率复测规范.md)、[OF-Syn 可复现准备规范](docs/18_OF-Syn可复现准备规范.md)
-- 竞赛交付：[初赛解题文档](docs/14_初赛解题文档.md)、[初赛 PPT 内容](docs/15_初赛PPT内容.md)、[提交包说明](submission/README.md)
+- 使用与构建：[使用手册](docs/guides/使用手册.md)、[文件结构](docs/文件结构.md)、[训练说明](training/README.md)
+- 架构与评测：[竞赛路线与实现对照](docs/architecture/竞赛路线与实现对照.md)、[事件级评测规范](docs/evaluation/事件级评测规范.md)、[NPU 严格验收规范](docs/evaluation/NPU严格验收规范.md)
+- 数据与模型：[ROI 数据对齐规范](docs/evaluation/ROI数据对齐规范.md)、[分类准确率复测规范](docs/evaluation/分类准确率复测规范.md)、[OF-Syn 可复现准备规范](docs/evaluation/OF-Syn可复现准备规范.md)
+- 竞赛交付：[初赛解题文档](docs/delivery/初赛解题文档.md)、[初赛 PPT 内容](docs/delivery/初赛PPT内容.md)、[提交包说明](submission/README.md)
 
 初赛交付物位于 `submission/`。解题文档可使用内置文档运行时重新生成：
 

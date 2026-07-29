@@ -56,6 +56,6 @@ python submission/build_manifest.py --check
 ```
 
 外部真实视频级压力测试复现命令和标签边界见
-`docs/16_外部真实数据压力测试.md`。
+`docs/evaluation/外部真实数据压力测试.md`。
 
 文档视觉渲染需要 LibreOffice；当前开发机未安装该程序，因此本轮只完成 DOCX 结构、标题、分节与无障碍审计。PPTX 已逐页渲染，并通过画布溢出检查。

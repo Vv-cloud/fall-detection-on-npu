@@ -19,8 +19,8 @@
   "files": [
     {
       "path": "README.md",
-      "size_bytes": 12329,
-      "sha256": "a7475487f15ed78beb375522dee1429d4295b0dc38a6aa30fe5630a221db93d0"
+      "size_bytes": 12423,
+      "sha256": "9e58ef0aeba0a93c0742c22469f1e7dc4996a7925fd6b3a39f1cf392b612fe63"
     },
     {
       "path": "PROJECT_GOAL.md",
@@ -44,8 +44,13 @@
     },
     {
       "path": "docs/README.md",
-      "size_bytes": 6245,
-      "sha256": "4000b40c707940597b922e290dcb933465aa815975bd6d56a52cc7c443782528"
+      "size_bytes": 2260,
+      "sha256": "ebf66be5eea051dfceb1db358727052cba75414ea246d7582d516e13f7a1feda"
+    },
+    {
+      "path": "docs/文件结构.md",
+      "size_bytes": 5325,
+      "sha256": "473e20356c0661430d6423c96d57b9c09f5d061c0657541aca6996775b05b105"
     },
     {
       "path": "docs/原始材料/README.md",
@@ -58,72 +63,72 @@
       "sha256": "c903060d23cbcf29b4c2a96114dda76bfb7c11a7151f17093f1c5c9c74a4f764"
     },
     {
-      "path": "docs/09_事件级评测规范.md",
+      "path": "docs/evaluation/事件级评测规范.md",
       "size_bytes": 3996,
       "sha256": "32b161eb7713f90eb92f9465fd3c1e629a4f0fdab0c3c86409edab464a37f813"
     },
     {
-      "path": "docs/10_ROI数据对齐规范.md",
+      "path": "docs/evaluation/ROI数据对齐规范.md",
       "size_bytes": 4689,
       "sha256": "25ca3451407df57a5f72d74d5106a3ef2e6ba5e234da9bd2980d8b24b8cf4ebc"
     },
     {
-      "path": "docs/12_分类准确率复测规范.md",
+      "path": "docs/evaluation/分类准确率复测规范.md",
       "size_bytes": 4112,
       "sha256": "7ebbaa6041a7efc174a7eac7235f9df8c3662270068e46856bd2e4bb0b6cf327"
     },
     {
-      "path": "docs/13_NPU严格验收规范.md",
+      "path": "docs/evaluation/NPU严格验收规范.md",
       "size_bytes": 5635,
       "sha256": "67c5e289aba654e7077acabac37d0cda0679ff74b1f2cdc397790afa641e9351"
     },
     {
-      "path": "docs/14_初赛解题文档.md",
-      "size_bytes": 18519,
-      "sha256": "7e71c23663c05efb63046960cfe5fbdc4dc4a575b9234043516189a9d03191f5"
+      "path": "docs/delivery/初赛解题文档.md",
+      "size_bytes": 18550,
+      "sha256": "3753e6007aa86b75be40e01216b398bd8d80abd809edc0db594d7227829e18a9"
     },
     {
-      "path": "docs/15_初赛PPT内容.md",
+      "path": "docs/delivery/初赛PPT内容.md",
       "size_bytes": 4933,
       "sha256": "c3df43d6befcf85280b50074547ce1852172e559806908f8cd58e5dad145f682"
     },
     {
-      "path": "docs/16_外部真实数据压力测试.md",
+      "path": "docs/evaluation/外部真实数据压力测试.md",
       "size_bytes": 3960,
       "sha256": "d92062e74d1fd27b89730e6e1f9c2d1a91fd0eae84b5adb78f13dbc31218690b"
     },
     {
-      "path": "docs/17_短时序特征契约.md",
+      "path": "docs/architecture/短时序特征契约.md",
       "size_bytes": 4011,
       "sha256": "3837ff9a7351dbad54d6411cb11dd41bb55c72d27a3a0df8bd3178a9e6e6d531"
     },
     {
-      "path": "docs/18_OF-Syn可复现准备规范.md",
+      "path": "docs/evaluation/OF-Syn可复现准备规范.md",
       "size_bytes": 11960,
       "sha256": "8bc3fb620edda3059927f25a83f6ca27fac461c7fc5a9225175b8344bc4d053c"
     },
     {
-      "path": "docs/19_OmniFall人体框标注缺口与格式契约.md",
+      "path": "docs/evaluation/OmniFall人体框标注缺口与格式契约.md",
       "size_bytes": 7760,
       "sha256": "34298cec085f663728442b5e00a3492e50a051d3062335d1b22d32c71982df2f"
     },
     {
-      "path": "docs/20_真实人体前端稳定契约.md",
+      "path": "docs/architecture/真实人体前端稳定契约.md",
       "size_bytes": 3865,
       "sha256": "05ff5f9c68e5873416ed0928f67a696344288bdac72b25941e7be73edabc30fb"
     },
     {
-      "path": "docs/21_文档与代码双线交付目标.md",
-      "size_bytes": 7284,
-      "sha256": "3491834fd69f844cf5dbcc25cad24181f363c3de9db512d3dfe24f29eb158e4c"
+      "path": "docs/delivery/文档与代码双线交付目标.md",
+      "size_bytes": 7289,
+      "sha256": "7e58596803be14da5fb7229180db1788a278cdccf8328a7a066a4d0d3462737e"
     },
     {
-      "path": "docs/22_代码验收指标与发布门禁.md",
+      "path": "docs/delivery/代码验收指标与发布门禁.md",
       "size_bytes": 14513,
       "sha256": "42586096d1db1367825e83b277ed445eaacae07e12fb991e8060e3693937e370"
     },
     {
-      "path": "docs/23_人体检测与ROI阶段记录.md",
+      "path": "docs/delivery/人体检测与ROI阶段记录.md",
       "size_bytes": 11316,
       "sha256": "7fd37f24e25630cb7f47bacf257eebe574c4b92a9b57b6a154d5aa33aa2aef42"
     },
@@ -274,33 +279,33 @@
     },
     {
       "path": "submission/PhaseFall_初赛解题文档.docx",
-      "size_bytes": 49745,
-      "sha256": "f56c63cddabda811df3d740e7507a78715b0f8f6c33e2cc9141367fdf500e0fd"
+      "size_bytes": 50335,
+      "sha256": "23b953c5b900bb15a4ae14a868a70fa08ef402530a4a5d6ce9c018faa538e55e"
     },
     {
       "path": "submission/PhaseFall_初赛答辩.pptx",
-      "size_bytes": 68249,
-      "sha256": "5030a924587cbfed09981e51267d9eca4ab042f56c8cde8c36f410ed496068d1"
+      "size_bytes": 68510,
+      "sha256": "1b0ff0115c64a56f2891ed480ab1f353b2c305f58cf746dc3e1ed054b54cc30f"
     },
     {
       "path": "submission/README.md",
-      "size_bytes": 3089,
-      "sha256": "9fa750f46ea96c2fb8ca6654d4008bd6e918c9508596dbe455b0b6cc52b6cecd"
+      "size_bytes": 3096,
+      "sha256": "942950db8ab7942e5b7174845f353a369755eaa88bb2bdb5b8c03e3791d5727e"
     },
     {
       "path": "submission/build_docx.py",
-      "size_bytes": 16815,
-      "sha256": "4dd90b95b8935fc7479bc962eb74bdf45024278b8bd82b5fbff4e2c9da65f8df"
+      "size_bytes": 16824,
+      "sha256": "4d333a22b7fd58b41ba5b0899c20c727e3d836d8350e610bb7274586e42f7447"
     },
     {
       "path": "submission/build_pptx.mjs",
-      "size_bytes": 30302,
-      "sha256": "a49537375408fbb8f374c185ea3b1da2dbd53a334352eac455eb6c5202d17593"
+      "size_bytes": 30387,
+      "sha256": "8e13940a719bf0cc3c9c14bd9cb17a5b50fea6cf0c87590e4a8d1dce84ccda86"
     },
     {
       "path": "submission/check_consistency.py",
-      "size_bytes": 23273,
-      "sha256": "806560eef67b5e260695e7ec7e6a42e833795c908355a2b8dec36d79fb76a87f"
+      "size_bytes": 23280,
+      "sha256": "38d71c24570a08e172d3114c666be552e5186d26b45c74e1050f2d2d7c888eb6"
     },
     {
       "path": "tests/test_binary_fall_accuracy.py",
@@ -389,8 +394,8 @@
     },
     {
       "path": "tests/test_submission_consistency.py",
-      "size_bytes": 12152,
-      "sha256": "70a75d7e7ed10766843205702de2f8894af8a227d52f27ce81bcb44fc002f50d"
+      "size_bytes": 12188,
+      "sha256": "2dedf0113ca1c4edd3d512fbc53b58a2fdf0f4215dd9b925e02cb854ee1bff22"
     },
     {
       "path": "tests/test_temporal.py",
@@ -409,8 +414,8 @@
     },
     {
       "path": "training/README.md",
-      "size_bytes": 13564,
-      "sha256": "72a9ee9cc99496c6e5441f7e0979ab9751c0ac183de568665f74530f210e0452"
+      "size_bytes": 13610,
+      "sha256": "0c7f8fbb072500a3603452a9d5496bf51df03d15dd89746accc9bfbc882f5756"
     },
     {
       "path": "training/audit_person_detection_resampling.py",

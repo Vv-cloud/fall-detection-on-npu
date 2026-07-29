@@ -72,7 +72,7 @@ SHA-256 并写入 manifest；正式准确率工具在推理前逐图复算，旧
 字节保存为 `.jpg.bin`。训练使用 Pillow、评测使用 OpenCV，二者均按文件
 内容正确解码。
 归档恢复、错误文件历史审计和正式准备结论见
-`../docs/18_OF-Syn可复现准备规范.md`。
+`../docs/evaluation/OF-Syn可复现准备规范.md`。
 
 `--allow-frame-failures` 只允许用于排查坏视频，不得用于正式复测。
 `--expected-archive-bytes 0` 与 `--expected-archive-sha256 ""` 只允许用于
@@ -80,7 +80,7 @@ SHA-256 并写入 manifest；正式准确率工具在推理前逐图复算，旧
 
 当前数据准备流程使用完整视频帧，而应用运行时会裁剪人体 ROI。该训练—部署
 分布差异是已知问题，后续必须统一 ROI 后重新训练和评测。完整证据要求见
-`../docs/18_OF-Syn可复现准备规范.md`。
+`../docs/evaluation/OF-Syn可复现准备规范.md`。
 
 ## 4. 模型训练
 
@@ -152,7 +152,7 @@ Provider 别名：
 - NPU 峰值存储；
 - 至少 1,000 帧连续运行结果。
 
-详细步骤见 `../NPU多平台测试.md`。
+详细步骤见 `../docs/guides/NPU多平台测试.md`。
 
 ## 7. 已知限制
 
@@ -174,7 +174,8 @@ python -m training.report_baseline
 python -m training.report_baseline --check
 ```
 
-第一条命令根据模型、`test_report.json` 和 `export_report.json` 生成 `docs/08_基线指标摘要.md`；第二条命令用于检查文档是否因模型或报告更新而过期。
+第一条命令根据模型、`test_report.json` 和 `export_report.json` 生成
+`docs/evaluation/基线指标摘要.md`；第二条命令用于检查文档是否因模型或报告更新而过期。
 
 ## 9. 生成统一人体 ROI 数据
 
@@ -319,6 +320,6 @@ python -m training.prepare_roi_dataset `
 模型来源被替换都会失败。完成后除 `roi_report.json` 外还会生成
 `roi_preparation_report.json`，供 ROI 准确率复测继续核验证据链。转换器调用
 与应用运行时相同的 `fallguard-roi-v1` 裁剪规则。详细格式和验收要求见
-`../docs/10_ROI数据对齐规范.md`。
+`../docs/evaluation/ROI数据对齐规范.md`。
 官方标注缺口、检测输出格式和人工抽查要求见
-`../docs/19_OmniFall人体框标注缺口与格式契约.md`。
+`../docs/evaluation/OmniFall人体框标注缺口与格式契约.md`。

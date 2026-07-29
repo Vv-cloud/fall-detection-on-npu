@@ -778,19 +778,19 @@ async function main() {
   addClose(presentation);
 
   const speakerNotes = [
-    "[Sources]\n- 比赛原文：校企协同数字技术大赛方案--华为专项赛道 (1).docx\n- docs/14_初赛解题文档.md\n[/Sources]",
-    "[Sources]\n- docs/14_初赛解题文档.md，第 2、4、7 节\n[/Sources]",
-    "[Sources]\n- 比赛原文：校企协同数字技术大赛方案--华为专项赛道 (1).docx\n- docs/14_初赛解题文档.md，第 1.2 节\n[/Sources]",
-    "[Sources]\n- docs/14_初赛解题文档.md，第 3、4 节（目标架构）\n[/Sources]",
-    "[Sources]\n- docs/14_初赛解题文档.md，第 2 节\n- models/fall_mobilenetv3_small_v1/export_report.json\n[/Sources]",
-    "[Sources]\n- docs/14_初赛解题文档.md，第 4.2 节（目标融合）\n[/Sources]",
-    "[Sources]\n- docs/14_初赛解题文档.md，第 4.3、4.4 节（目标时序）\n[/Sources]",
-    "[Sources]\n- docs/14_初赛解题文档.md，第 5 节\n[/Sources]",
-    "[Sources]\n- README.md\n- docs/14_初赛解题文档.md，第 6.1 节\n[/Sources]",
+    "[Sources]\n- 比赛原文：校企协同数字技术大赛方案--华为专项赛道 (1).docx\n- docs/delivery/初赛解题文档.md\n[/Sources]",
+    "[Sources]\n- docs/delivery/初赛解题文档.md，第 2、4、7 节\n[/Sources]",
+    "[Sources]\n- 比赛原文：校企协同数字技术大赛方案--华为专项赛道 (1).docx\n- docs/delivery/初赛解题文档.md，第 1.2 节\n[/Sources]",
+    "[Sources]\n- docs/delivery/初赛解题文档.md，第 3、4 节（目标架构）\n[/Sources]",
+    "[Sources]\n- docs/delivery/初赛解题文档.md，第 2 节\n- models/fall_mobilenetv3_small_v1/export_report.json\n[/Sources]",
+    "[Sources]\n- docs/delivery/初赛解题文档.md，第 4.2 节（目标融合）\n[/Sources]",
+    "[Sources]\n- docs/delivery/初赛解题文档.md，第 4.3、4.4 节（目标时序）\n[/Sources]",
+    "[Sources]\n- docs/delivery/初赛解题文档.md，第 5 节\n[/Sources]",
+    "[Sources]\n- README.md\n- docs/delivery/初赛解题文档.md，第 6.1 节\n[/Sources]",
     "[Sources]\n- models/fall_mobilenetv3_small_v1/test_report.json\n- models/fall_mobilenetv3_small_v1/export_report.json\n- evidence/accuracy/le2i_video_level.json\n- https://huggingface.co/datasets/seanphan/le2i-sentinel-frames\n[/Sources]",
-    "[Sources]\n- docs/09_事件级评测规范.md\n- docs/12_分类准确率复测规范.md\n- docs/13_NPU严格验收规范.md\n[/Sources]",
-    "[Sources]\n- docs/13_NPU严格验收规范.md\n- evaluation/npu_evidence_template.json\n[/Sources]",
-    "[Sources]\n- docs/14_初赛解题文档.md，第 9 节\n[/Sources]",
+    "[Sources]\n- docs/evaluation/事件级评测规范.md\n- docs/evaluation/分类准确率复测规范.md\n- docs/evaluation/NPU严格验收规范.md\n[/Sources]",
+    "[Sources]\n- docs/evaluation/NPU严格验收规范.md\n- evaluation/npu_evidence_template.json\n[/Sources]",
+    "[Sources]\n- docs/delivery/初赛解题文档.md，第 9 节\n[/Sources]",
   ];
   presentation.slides.items.forEach((slide, index) => {
     slide.speakerNotes.textFrame.setText(speakerNotes[index]);
@@ -808,7 +808,7 @@ async function main() {
   await fs.writeFile(
     path.join(workDir, "sources.txt"),
     [
-      "内部工程来源：README.md、docs/14_初赛解题文档.md、models/fall_mobilenetv3_small_v1/test_report.json、export_report.json",
+      "内部工程来源：README.md、docs/delivery/初赛解题文档.md、models/fall_mobilenetv3_small_v1/test_report.json、export_report.json",
       "外部数据来源：https://huggingface.co/datasets/simplexsigil2/omnifall",
       "版式来源：Codex Grid Layout Library；页面对象使用 @oai/artifact-tool 生成，保持可编辑。",
     ].join("\n"),

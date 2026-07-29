@@ -17,8 +17,8 @@ EXPECTED_MODEL_SHA256 = (
 
 SOURCE_FILES = (
     Path("README.md"),
-    Path("docs/14_初赛解题文档.md"),
-    Path("docs/15_初赛PPT内容.md"),
+    Path("docs/delivery/初赛解题文档.md"),
+    Path("docs/delivery/初赛PPT内容.md"),
 )
 
 FINAL_ARTIFACTS = (

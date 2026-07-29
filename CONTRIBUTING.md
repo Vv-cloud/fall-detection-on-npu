@@ -50,8 +50,9 @@ Commit 信息遵循 Conventional Commits：
 
 - `README.md` 只承担项目概览、快速运行和高频入口；完整导航维护在
   `docs/README.md`。
-- 当前目标和完成边界维护在 `PROJECT_GOAL.md`；`task_plan.md`、
-  `progress.md` 和 `findings.md` 是过程记录，不作为最新状态的唯一依据。
+- 当前目标和完成边界维护在 `PROJECT_GOAL.md`；`docs/history/task_plan.md`、
+  `docs/history/progress.md` 和 `docs/history/findings.md` 是过程记录，
+  不作为最新状态的唯一依据。
 - 使用说明、架构、评测和数据契约放入 `docs/`；结构化实验结果放入
   `evidence/`；交付稿和构建脚本放入 `submission/`；原始赛题材料放入
   `docs/原始材料/`。
@@ -82,10 +83,10 @@ Commit 信息遵循 Conventional Commits：
 
 每个任务按照以下顺序完成：
 
-1. 在 `task_plan.md` 中确认任务范围和验收标准。
+1. 在 `docs/history/task_plan.md` 中确认任务范围和验收标准。
 2. 修改代码或文档。
 3. 运行与改动风险相匹配的测试。
-4. 将测试命令和结果记录到 `progress.md`。
+4. 将测试命令和结果记录到 `docs/history/progress.md`。
 5. 检查差异，只暂存本任务文件。
 6. 使用约定式提交创建 Commit。
 7. 更新计划状态并开始下一项任务。
