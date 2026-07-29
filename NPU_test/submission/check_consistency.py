@@ -27,6 +27,13 @@ FINAL_ARTIFACTS = (
 )
 
 EXTERNAL_EVIDENCE = Path("evidence/accuracy/le2i_video_level.json")
+OFFICIAL_RETEST_EVIDENCE = Path("evidence/accuracy/ofsyn_full_frame_fp32.json")
+EXPECTED_OFFICIAL_RETEST_SAMPLES = 667
+EXPECTED_OFFICIAL_RETEST_METRICS = {
+    "accuracy": 0.662669,
+    "macro_f1": 0.590577,
+    "falling_f1": 0.600760,
+}
 
 MODEL_PATH = Path(
     "models/fall_mobilenetv3_small_v1/fall_classifier_fp32.onnx"
@@ -95,7 +102,7 @@ def _parse_number(raw: str, *, percent: bool) -> float:
 
 
 def _find_metric(text: str, metric: str) -> float | None:
-    """从 Markdown 行中提取历史基线，并统一成可比较的数值口径。"""
+    """提取历史基线；新增正式复测在前时仍优先选择历史期望值。"""
     lines = text.splitlines()
 
     if metric == "INT8 准确率变化":
@@ -145,6 +152,7 @@ def _find_metric(text: str, metric: str) -> float | None:
         ]
         label = r"`?falling`?\s+F1"
 
+    parsed_values: list[float] = []
     for line in candidates:
         match = re.search(
             rf"{label}\D{{0,20}}([0-9]+(?:\.[0-9]+)?)\s*(%)?",
@@ -152,8 +160,24 @@ def _find_metric(text: str, metric: str) -> float | None:
             flags=re.IGNORECASE,
         )
         if match:
-            return _parse_number(match.group(1), percent=bool(match.group(2)))
-    return None
+            parsed_values.append(
+                _parse_number(match.group(1), percent=bool(match.group(2)))
+            )
+
+    spec = METRIC_SPECS.get(metric)
+    if spec is not None:
+        for value in parsed_values:
+            if abs(value - spec["expected"]) <= spec["tolerance"]:
+                return value
+    return parsed_values[0] if parsed_values else None
+
+
+def _metric_matches(value: Any, expected: float) -> bool:
+    return (
+        isinstance(value, (int, float))
+        and not isinstance(value, bool)
+        and abs(float(value) - expected) <= 0.0000005
+    )
 
 
 def _read_ooxml_text(path: Path) -> str:
@@ -229,6 +253,141 @@ def _has_false_npu_pass(text: str) -> bool:
         r"\s*(?:为|是|[:：=])?\s*`?PASS`?",
     )
     return any(re.search(pattern, text, flags=re.IGNORECASE) for pattern in patterns)
+
+
+def _audit_official_retest(
+    checks: list[dict[str, Any]],
+    evidence_path: Path,
+) -> None:
+    evidence_exists = evidence_path.is_file()
+    _add_check(
+        checks,
+        f"OF-Syn 正式复测证据存在：{OFFICIAL_RETEST_EVIDENCE.as_posix()}",
+        evidence_exists,
+        value=str(evidence_path),
+        detail="正式 full-frame 复测结果必须保存为结构化证据",
+    )
+    if not evidence_exists:
+        return
+
+    try:
+        evidence = json.loads(evidence_path.read_text(encoding="utf-8"))
+        if not isinstance(evidence, dict):
+            raise TypeError("正式复测证据根节点必须是 JSON 对象")
+    except (OSError, UnicodeError, TypeError, json.JSONDecodeError) as error:
+        _add_check(
+            checks,
+            "OF-Syn 正式复测证据可审计",
+            False,
+            value=type(error).__name__,
+            detail=str(error),
+        )
+        return
+
+    model = evidence.get("model")
+    dataset = evidence.get("dataset")
+    metrics = evidence.get("metrics")
+    preparation = evidence.get("dataset_preparation")
+    model = model if isinstance(model, dict) else {}
+    dataset = dataset if isinstance(dataset, dict) else {}
+    metrics = metrics if isinstance(metrics, dict) else {}
+    preparation = preparation if isinstance(preparation, dict) else {}
+
+    _add_check(
+        checks,
+        "OF-Syn 正式复测结构口径",
+        (
+            evidence.get("schema_version")
+            == "fallguard-classifier-accuracy-v1"
+            and evidence.get("dataset_kind") == "full-frame"
+        ),
+        value={
+            "schema_version": evidence.get("schema_version"),
+            "dataset_kind": evidence.get("dataset_kind"),
+        },
+        detail="正式证据必须使用分类准确率 v1 schema 和 full-frame 数据口径",
+    )
+    _add_check(
+        checks,
+        "OF-Syn 正式复测模型 SHA-256",
+        model.get("sha256") == EXPECTED_MODEL_SHA256,
+        value=model.get("sha256"),
+        detail=f"预期 {EXPECTED_MODEL_SHA256}",
+    )
+
+    sample_boundary = {
+        "manifest_samples": dataset.get("manifest_samples"),
+        "evaluated_samples": dataset.get("evaluated_samples"),
+        "limited": dataset.get("limited"),
+    }
+    _add_check(
+        checks,
+        "OF-Syn 正式复测样本边界",
+        (
+            sample_boundary["manifest_samples"]
+            == EXPECTED_OFFICIAL_RETEST_SAMPLES
+            and sample_boundary["evaluated_samples"]
+            == EXPECTED_OFFICIAL_RETEST_SAMPLES
+            and sample_boundary["limited"] is False
+        ),
+        value=sample_boundary,
+        detail="必须完整评估固定 test manifest 的 667/667 个样本，且不得使用 limit",
+    )
+
+    image_hash_evidence = {
+        "image_hashes_verified": dataset.get("image_hashes_verified"),
+        "all_evaluated_image_hashes_verified": dataset.get(
+            "all_evaluated_image_hashes_verified"
+        ),
+    }
+    _add_check(
+        checks,
+        "OF-Syn 正式复测图片哈希",
+        (
+            image_hash_evidence["image_hashes_verified"]
+            == EXPECTED_OFFICIAL_RETEST_SAMPLES
+            and image_hash_evidence["all_evaluated_image_hashes_verified"]
+            is True
+        ),
+        value=image_hash_evidence,
+        detail="667 个被评估样本必须全部通过 manifest 图片 SHA-256 复算",
+    )
+    _add_check(
+        checks,
+        "OF-Syn 正式数据准备门禁",
+        preparation.get("formal_eligible") is True,
+        value=preparation.get("formal_eligible"),
+        detail="dataset_preparation.formal_eligible 必须为 true",
+    )
+
+    class_rows = metrics.get("classes")
+    falling_rows = (
+        [
+            row
+            for row in class_rows
+            if isinstance(row, dict) and row.get("class") == "falling"
+        ]
+        if isinstance(class_rows, list)
+        else []
+    )
+    actual_metrics = {
+        "accuracy": metrics.get("accuracy"),
+        "macro_f1": metrics.get("macro_f1"),
+        "falling_f1": (
+            falling_rows[0].get("f1") if len(falling_rows) == 1 else None
+        ),
+    }
+    metrics_passed = len(falling_rows) == 1 and all(
+        _metric_matches(actual_metrics[name], expected)
+        for name, expected in EXPECTED_OFFICIAL_RETEST_METRICS.items()
+    )
+    _add_check(
+        checks,
+        "OF-Syn 正式复测指标口径",
+        metrics_passed,
+        value=actual_metrics,
+        detail=f"预期 {EXPECTED_OFFICIAL_RETEST_METRICS}",
+    )
 
 
 def audit_submission(project_root: Path) -> dict[str, Any]:
@@ -397,6 +556,11 @@ def audit_submission(project_root: Path) -> dict[str, Any]:
                 value=type(error).__name__,
                 detail=str(error),
             )
+
+    _audit_official_retest(
+        checks,
+        root / OFFICIAL_RETEST_EVIDENCE,
+    )
 
     model_path = root / MODEL_PATH
     actual_hash = _sha256(model_path) if model_path.is_file() else None

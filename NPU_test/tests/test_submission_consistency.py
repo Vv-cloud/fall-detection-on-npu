@@ -12,10 +12,15 @@ PROJECT_ROOT = Path(__file__).resolve().parents[1]
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
+from submission.build_manifest import official_dataset_retest_verified
 from submission.check_consistency import audit_submission
 
 
 GOOD_SOURCE = """# PhaseFall
+
+| OF-Syn 正式复测 Accuracy | 66.2669% |
+| OF-Syn 正式复测 Macro F1 | 59.0577% |
+| OF-Syn 正式复测 `falling` F1 | 60.0760% |
 
 | 历史测试 Accuracy | 66.12% |
 | Macro F1 | 57.90% |
@@ -46,6 +51,38 @@ CHART_XML = """<?xml version="1.0" encoding="utf-8"?>
   </c:ser></c:barChart></c:plotArea></c:chart>
 </c:chartSpace>
 """
+
+
+def _official_retest_evidence() -> dict:
+    return {
+        "schema_version": "fallguard-classifier-accuracy-v1",
+        "dataset_kind": "full-frame",
+        "model": {
+            "sha256": (
+                "73ad72b48d73a464c0edd97cab45dc4a1ddda4a2fb735d7a49cc179a98eb5f8a"
+            ),
+        },
+        "dataset": {
+            "manifest_samples": 667,
+            "evaluated_samples": 667,
+            "limited": False,
+            "image_hashes_verified": 667,
+            "all_evaluated_image_hashes_verified": True,
+        },
+        "metrics": {
+            "accuracy": 0.662669,
+            "macro_f1": 0.590577,
+            "classes": [
+                {
+                    "class": "falling",
+                    "f1": 0.600760,
+                }
+            ],
+        },
+        "dataset_preparation": {
+            "formal_eligible": True,
+        },
+    }
 
 
 def _write_ooxml(
@@ -128,6 +165,13 @@ def _create_complete_submission(root: Path) -> None:
     evidence_path = root / "evidence/accuracy/le2i_video_level.json"
     evidence_path.parent.mkdir(parents=True)
     evidence_path.write_text(json.dumps(evidence), encoding="utf-8")
+    official_retest_path = (
+        root / "evidence/accuracy/ofsyn_full_frame_fp32.json"
+    )
+    official_retest_path.write_text(
+        json.dumps(_official_retest_evidence()),
+        encoding="utf-8",
+    )
 
     source_model = (
         PROJECT_ROOT
@@ -150,6 +194,11 @@ class SubmissionConsistencyTests(unittest.TestCase):
 
             self.assertEqual(report["status"], "PASS")
             self.assertEqual(report["summary"]["fail"], 0)
+            self.assertTrue(
+                official_dataset_retest_verified(
+                    root / "evidence/accuracy/ofsyn_full_frame_fp32.json"
+                )
+            )
 
     def test_指标占位符模型和NPU状态被篡改时失败(self) -> None:
         with tempfile.TemporaryDirectory(prefix="phasefall-submission-") as temporary:
@@ -218,6 +267,76 @@ class SubmissionConsistencyTests(unittest.TestCase):
                 if check["status"] == "FAIL"
             }
             self.assertIn("PPT 逐类 F1 图表口径", failed_names)
+
+    def test_OF_Syn正式复测证据缺失时失败(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="phasefall-submission-") as temporary:
+            root = Path(temporary)
+            _create_complete_submission(root)
+            evidence_path = (
+                root / "evidence/accuracy/ofsyn_full_frame_fp32.json"
+            )
+            evidence_path.unlink()
+
+            report = audit_submission(root)
+
+            self.assertEqual(report["status"], "FAIL")
+            failed_names = {
+                check["name"]
+                for check in report["checks"]
+                if check["status"] == "FAIL"
+            }
+            self.assertIn(
+                "OF-Syn 正式复测证据存在："
+                "evidence/accuracy/ofsyn_full_frame_fp32.json",
+                failed_names,
+            )
+            self.assertFalse(official_dataset_retest_verified(evidence_path))
+
+    def test_OF_Syn正式复测关键门禁被篡改时失败(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="phasefall-submission-") as temporary:
+            root = Path(temporary)
+            _create_complete_submission(root)
+            evidence_path = (
+                root / "evidence/accuracy/ofsyn_full_frame_fp32.json"
+            )
+            evidence = json.loads(evidence_path.read_text(encoding="utf-8"))
+            evidence["model"]["sha256"] = "0" * 64
+            evidence["dataset"].update(
+                {
+                    "manifest_samples": 666,
+                    "evaluated_samples": 666,
+                    "limited": True,
+                    "image_hashes_verified": 666,
+                    "all_evaluated_image_hashes_verified": False,
+                }
+            )
+            evidence["dataset_preparation"]["formal_eligible"] = False
+            evidence["metrics"]["accuracy"] = 0.9
+            evidence["metrics"]["macro_f1"] = 0.8
+            evidence["metrics"]["classes"][0]["f1"] = 0.7
+            evidence_path.write_text(
+                json.dumps(evidence),
+                encoding="utf-8",
+            )
+
+            report = audit_submission(root)
+
+            self.assertEqual(report["status"], "FAIL")
+            failed_names = {
+                check["name"]
+                for check in report["checks"]
+                if check["status"] == "FAIL"
+            }
+            self.assertTrue(
+                {
+                    "OF-Syn 正式复测模型 SHA-256",
+                    "OF-Syn 正式复测样本边界",
+                    "OF-Syn 正式复测图片哈希",
+                    "OF-Syn 正式数据准备门禁",
+                    "OF-Syn 正式复测指标口径",
+                }.issubset(failed_names)
+            )
+            self.assertFalse(official_dataset_retest_verified(evidence_path))
 
 
 if __name__ == "__main__":
