@@ -9,7 +9,17 @@ import re
 from pathlib import Path
 from typing import Any
 
+from evaluation.classifier_accuracy import (
+    normalize_manifest_image_path,
+    verify_preparation_report,
+)
 from evaluation.event_metrics import EvaluationConfig, evaluate_dataset
+from training.omnifall_archive import (
+    OFFICIAL_ARCHIVE_SHA256,
+    OFFICIAL_ARCHIVE_SIZE_BYTES,
+    OFFICIAL_METADATA_REVISION,
+    OFFICIAL_METADATA_SHA256,
+)
 
 
 NPU_PROVIDERS = {
@@ -21,6 +31,12 @@ NPU_PROVIDERS = {
 EXPECTED_CLASSES = ("standing", "bending", "sitting", "lying", "falling")
 SHA256_PATTERN = re.compile(r"^[0-9a-fA-F]{64}$")
 COMMIT_PATTERN = re.compile(r"^[0-9a-fA-F]{40}$")
+BASE_PREPARATION_SCHEMA = "phasefall-omnifall-preparation-v1"
+ROI_PREPARATION_SCHEMA = "phasefall-omnifall-roi-preparation-v1"
+FORMAL_PREPARATION_SCHEMAS = {
+    BASE_PREPARATION_SCHEMA,
+    ROI_PREPARATION_SCHEMA,
+}
 
 
 def _is_number(value: Any, *, minimum: float = 0.0) -> bool:
@@ -47,6 +63,101 @@ def _is_sha256(value: Any) -> bool:
 
 def _is_present(value: Any) -> bool:
     return value is not None and value != ""
+
+
+def _official_preparation_identity(dataset: Any) -> bool:
+    """直接与冻结常量核对正式数据身份，不信任报告中的布尔声明。"""
+
+    if not isinstance(dataset, dict):
+        return False
+    archive = (
+        dataset.get("archive")
+        if isinstance(dataset.get("archive"), dict)
+        else {}
+    )
+    metadata_coverage = (
+        archive.get("metadata_coverage")
+        if isinstance(archive.get("metadata_coverage"), dict)
+        else {}
+    )
+    metadata_contract = (
+        archive.get("metadata_contract")
+        if isinstance(archive.get("metadata_contract"), dict)
+        else {}
+    )
+    metadata = dataset.get("metadata")
+    if not isinstance(metadata, list) or len(metadata) != len(
+        OFFICIAL_METADATA_SHA256
+    ):
+        return False
+    metadata_by_path = {
+        item.get("path"): item
+        for item in metadata
+        if isinstance(item, dict)
+        and isinstance(item.get("path"), str)
+    }
+    metadata_verified = (
+        len(metadata_by_path) == len(metadata)
+        and set(metadata_by_path) == set(OFFICIAL_METADATA_SHA256)
+        and all(
+            metadata_by_path[path].get("sha256") == expected_hash
+            and metadata_by_path[path].get("expected_sha256")
+            == expected_hash
+            and metadata_by_path[path].get("official_sha256_verified")
+            is True
+            for path, expected_hash in OFFICIAL_METADATA_SHA256.items()
+        )
+    )
+    archive_hash = archive.get("sha256")
+    return (
+        dataset.get("formal_eligible") is True
+        and dataset.get("revision") == OFFICIAL_METADATA_REVISION
+        and archive.get("formal_eligible") is True
+        and archive.get("official_size_verified") is True
+        and archive.get("official_sha256_verified") is True
+        and archive.get("size_bytes") == OFFICIAL_ARCHIVE_SIZE_BYTES
+        and isinstance(archive_hash, str)
+        and archive_hash.casefold() == OFFICIAL_ARCHIVE_SHA256
+        and archive.get("video_count") == 12_000
+        and metadata_coverage.get("complete") is True
+        and metadata_coverage.get("expected_video_count") == 12_000
+        and metadata_coverage.get("matched_video_count") == 12_000
+        and metadata_coverage.get("path_set_sha256_match") is True
+        and metadata_contract.get("verified") is True
+        and metadata_contract.get("total_video_count") == 12_000
+        and metadata_contract.get("split_video_counts")
+        == {"train": 9_600, "val": 1_200, "test": 1_200}
+        and metadata_verified
+    )
+
+
+def _verify_official_metadata_files(
+    preparation_root: Path,
+) -> tuple[bool, dict[str, Any]]:
+    """从 preparation 所在数据目录读取四个 metadata 并复算冻结哈希。"""
+
+    evidence: dict[str, Any] = {}
+    verified = True
+    for relative_path, expected_hash in OFFICIAL_METADATA_SHA256.items():
+        path = (preparation_root / relative_path).resolve()
+        try:
+            actual_hash = _sha256_file(path) if path.is_file() else None
+        except OSError as exc:
+            evidence[relative_path] = {
+                "path": str(path),
+                "error": f"{type(exc).__name__}: {exc}",
+            }
+            verified = False
+            continue
+        matches = actual_hash == expected_hash
+        evidence[relative_path] = {
+            "path": str(path),
+            "sha256": actual_hash,
+            "expected_sha256": expected_hash,
+            "verified": matches,
+        }
+        verified = verified and matches
+    return verified, evidence
 
 
 def _sha256_file(path: Path) -> str:
@@ -242,6 +353,31 @@ def _find_report_input(path_value: Any, roots: list[Path]) -> Path | None:
         try:
             resolved = (root / candidate).resolve()
             if resolved.is_file():
+                return resolved
+        except (OSError, ValueError):
+            continue
+    return None
+
+
+def _find_report_directory(
+    path_value: Any,
+    roots: list[Path],
+) -> Path | None:
+    if not isinstance(path_value, str) or not path_value.strip():
+        return None
+    try:
+        candidate = Path(path_value)
+    except (OSError, ValueError):
+        return None
+    candidates = (
+        [candidate]
+        if candidate.is_absolute()
+        else [root / candidate for root in roots]
+    )
+    for path in candidates:
+        try:
+            resolved = path.resolve()
+            if resolved.is_dir():
                 return resolved
         except (OSError, ValueError):
             continue
@@ -625,28 +761,55 @@ def _wilson_matches(reported: Any, expected: dict[str, Any] | None) -> bool:
 def _read_classifier_manifest(
     checks: list[dict[str, Any]],
     path: Path | None,
+    data_root: Path | None,
     *,
     category: str,
-) -> dict[str, int] | None:
-    """读取正式分类清单，独立复算总样本数和逐类 support。"""
+) -> tuple[dict[str, int], int] | None:
+    """读取正式清单，独立复算 support 与每张输入图片的 SHA-256。"""
 
-    if path is None:
+    if path is None or data_root is None:
         return None
     try:
+        frames_root = (data_root / "frames").resolve()
         with path.open("r", encoding="utf-8-sig", newline="") as handle:
             reader = csv.DictReader(handle)
             fields = set(reader.fieldnames or [])
-            if not {"image", "class_index"} <= fields:
-                raise ValueError("缺少 image 或 class_index 字段")
+            if not {"image", "image_sha256", "class_index"} <= fields:
+                raise ValueError(
+                    "缺少 image、image_sha256 或 class_index 字段"
+                )
             counts = {class_name: 0 for class_name in EXPECTED_CLASSES}
             images: set[str] = set()
+            image_hash_count = 0
             for line_number, row in enumerate(reader, start=2):
-                image = str(row.get("image", "")).strip()
-                if not image:
-                    raise ValueError(f"第 {line_number} 行 image 为空")
-                if image in images:
-                    raise ValueError(f"第 {line_number} 行 image 重复：{image}")
-                images.add(image)
+                image = normalize_manifest_image_path(row.get("image"))
+                image_key = image.casefold()
+                if image_key in images:
+                    raise ValueError(
+                        f"第 {line_number} 行 image 规范化后重复：{image}"
+                    )
+                images.add(image_key)
+                image_hash = str(row.get("image_sha256", "")).strip()
+                if not _is_sha256(image_hash):
+                    raise ValueError(
+                        f"第 {line_number} 行 image_sha256 无效"
+                    )
+                relative_image = Path(image)
+                image_path = (frames_root / relative_image).resolve()
+                if frames_root not in image_path.parents:
+                    raise ValueError(
+                        f"第 {line_number} 行 image 越出 frames 目录"
+                    )
+                if not image_path.is_file():
+                    raise FileNotFoundError(
+                        f"第 {line_number} 行图片不存在：{image_path}"
+                    )
+                actual_image_hash = _sha256_file(image_path)
+                if actual_image_hash != image_hash.casefold():
+                    raise ValueError(
+                        f"第 {line_number} 行图片 SHA-256 与 manifest 不一致"
+                    )
+                image_hash_count += 1
                 raw_index = row.get("class_index")
                 try:
                     class_index = int(str(raw_index))
@@ -678,12 +841,15 @@ def _read_classifier_manifest(
         checks,
         category,
         "分类 manifest 内容",
-        counts,
+        {
+            "class_counts": counts,
+            "image_hashes": image_hash_count,
+        },
         available=True,
         passed=bool(images),
-        detail="从实际 CSV 独立统计逐类样本数",
+        detail="从实际 CSV 统计逐类样本并逐图实算 SHA-256",
     )
-    return counts if images else None
+    return (counts, image_hash_count) if images else None
 
 
 def _percentile(values: list[float], percentile: float) -> float:
@@ -770,10 +936,27 @@ def _validate_classifier_report(
         },
         roots,
     )
-    actual_manifest_counts = _read_classifier_manifest(
+    dataset_root = _find_report_directory(dataset.get("root"), roots)
+    _check(
+        checks,
+        category,
+        "分类数据根目录",
+        dataset.get("root"),
+        available=_is_present(dataset.get("root")),
+        passed=dataset_root is not None,
+        detail="必须能从分类报告附近解析 data_root 并读取 frames",
+    )
+    manifest_audit = _read_classifier_manifest(
         checks,
         manifest_path,
+        dataset_root,
         category=category,
+    )
+    actual_manifest_counts = (
+        manifest_audit[0] if manifest_audit is not None else None
+    )
+    actual_manifest_image_hashes = (
+        manifest_audit[1] if manifest_audit is not None else None
     )
     limited = dataset.get("limited")
     _check(
@@ -842,7 +1025,53 @@ def _validate_classifier_report(
     )
     actual_preparation_consistent = False
     archive_file_verified = False
+    official_archive_file_verified = False
+    actual_official_identity = False
+    metadata_files_verified = False
+    source_preparation_verified = False
+    formal_preparation_reverified = False
+    actual_preparation_schema: Any = None
     if preparation_payload is not None and manifest_path is not None:
+        try:
+            reverification = verify_preparation_report(
+                preparation_path,
+                manifest_path,
+                str(manifest_hash),
+                dataset.get("manifest_samples"),
+                actual_manifest_counts,
+                require_formal=True,
+            )
+            formal_preparation_reverified = (
+                reverification.get("formal_eligible") is True
+                and reverification.get("schema_version")
+                == preparation_payload.get("schema_version")
+            )
+            reverification_value: Any = {
+                "schema_version": reverification.get("schema_version"),
+                "split": reverification.get("split"),
+            }
+        except (
+            OSError,
+            OverflowError,
+            RuntimeError,
+            UnicodeError,
+            json.JSONDecodeError,
+            TypeError,
+            ValueError,
+        ) as exc:
+            reverification_value = f"{type(exc).__name__}: {exc}"
+        _check(
+            checks,
+            category,
+            "分类 preparation 独立复核",
+            reverification_value,
+            available=True,
+            passed=formal_preparation_reverified,
+            detail="按 full-frame/ROI schema 重新核对源 manifest、源图和 bbox 派生链",
+        )
+        actual_preparation_schema = preparation_payload.get(
+            "schema_version"
+        )
         actual_splits = (
             preparation_payload.get("splits")
             if isinstance(preparation_payload.get("splits"), dict)
@@ -865,9 +1094,97 @@ def _validate_classifier_report(
             if isinstance(actual_dataset.get("archive"), dict)
             else {}
         )
+        identity_preparation_path = preparation_path
+        if actual_preparation_schema == BASE_PREPARATION_SCHEMA:
+            source_preparation_verified = True
+        elif actual_preparation_schema == ROI_PREPARATION_SCHEMA:
+            source_descriptor = (
+                preparation_payload.get("source_preparation")
+                if isinstance(
+                    preparation_payload.get("source_preparation"),
+                    dict,
+                )
+                else {}
+            )
+            source_preparation_path = _find_report_input(
+                source_descriptor.get("path"),
+                [
+                    preparation_path.parent,
+                    report_dir,
+                    base_dir,
+                    Path.cwd().resolve(),
+                ],
+            )
+            source_payload: dict[str, Any] | None = None
+            actual_source_hash: str | None = None
+            if source_preparation_path is not None:
+                try:
+                    actual_source_hash = _sha256_file(
+                        source_preparation_path
+                    )
+                    loaded_source = json.loads(
+                        source_preparation_path.read_text(encoding="utf-8")
+                    )
+                    if isinstance(loaded_source, dict):
+                        source_payload = loaded_source
+                except (OSError, UnicodeError, json.JSONDecodeError):
+                    source_payload = None
+            source_preparation_verified = (
+                preparation_payload.get("formal_eligible") is True
+                and source_preparation_path is not None
+                and _is_sha256(source_descriptor.get("sha256"))
+                and actual_source_hash
+                == str(source_descriptor.get("sha256")).casefold()
+                and source_descriptor.get("schema_version")
+                == BASE_PREPARATION_SCHEMA
+                and isinstance(source_payload, dict)
+                and source_payload.get("schema_version")
+                == BASE_PREPARATION_SCHEMA
+                and source_payload.get("dataset") == actual_dataset
+                and _official_preparation_identity(
+                    source_payload.get("dataset")
+                )
+            )
+            if source_preparation_path is not None:
+                identity_preparation_path = source_preparation_path
+            _check(
+                checks,
+                category,
+                "ROI 源 preparation report",
+                {
+                    "path": str(source_preparation_path)
+                    if source_preparation_path
+                    else source_descriptor.get("path"),
+                    "schema_version": source_descriptor.get(
+                        "schema_version"
+                    ),
+                },
+                available=bool(source_descriptor),
+                passed=source_preparation_verified,
+                detail="ROI 必须直接绑定可复算哈希的正式全帧 preparation",
+            )
+        actual_official_identity = _official_preparation_identity(
+            actual_dataset
+        )
+        metadata_files_verified, metadata_file_evidence = (
+            _verify_official_metadata_files(
+                identity_preparation_path.parent
+            )
+        )
+        _check(
+            checks,
+            category,
+            "分类 metadata 实文件",
+            metadata_file_evidence,
+            available=True,
+            passed=metadata_files_verified,
+            detail="必须从 preparation 数据目录读取四个文件并复算冻结 SHA-256",
+        )
         archive_roots = [
             preparation_path.parent,
             preparation_path.parent / "data_files",
+            identity_preparation_path.parent,
+            identity_preparation_path.parent / "data_files",
             report_dir,
             base_dir,
             Path.cwd().resolve(),
@@ -885,6 +1202,12 @@ def _validate_classifier_report(
                     == str(actual_archive.get("sha256")).lower()
                     and _is_int(actual_archive.get("size_bytes"), minimum=1)
                     and actual_archive["size_bytes"] == archive_path.stat().st_size
+                )
+                official_archive_file_verified = (
+                    archive_file_verified
+                    and archive_path.stat().st_size
+                    == OFFICIAL_ARCHIVE_SIZE_BYTES
+                    and actual_archive_hash == OFFICIAL_ARCHIVE_SHA256
                 )
                 archive_value: Any = {
                     "path": str(archive_path),
@@ -907,6 +1230,25 @@ def _validate_classifier_report(
             passed=archive_file_verified,
             detail=archive_detail,
         )
+        _check(
+            checks,
+            category,
+            "分类官方数据身份",
+            {
+                "revision": actual_dataset.get("revision"),
+                "archive_sha256": actual_archive.get("sha256"),
+                "archive_size_bytes": actual_archive.get("size_bytes"),
+            },
+            available=True,
+            passed=(
+                actual_official_identity
+                and official_archive_file_verified
+                and metadata_files_verified
+            ),
+            detail=(
+                "必须直接核对冻结的官方归档、metadata 和 12,000 路径契约"
+            ),
+        )
         actual_configuration = (
             preparation_payload.get("configuration")
             if isinstance(preparation_payload.get("configuration"), dict)
@@ -916,8 +1258,15 @@ def _validate_classifier_report(
             actual_split, actual_summary = matches[0]
             actual_preparation_consistent = (
                 actual_split == "test"
-                and preparation_payload.get("schema_version")
-                == "phasefall-omnifall-preparation-v1"
+                and actual_preparation_schema
+                in FORMAL_PREPARATION_SCHEMAS
+                and actual_preparation_schema
+                == preparation.get("schema_version")
+                and formal_preparation_reverified
+                and source_preparation_verified
+                and actual_official_identity
+                and official_archive_file_verified
+                and metadata_files_verified
                 and actual_summary.get("manifest_sha256") == manifest_hash
                 and actual_summary.get("failures") == 0
                 and actual_summary.get("selected_segments")
@@ -925,6 +1274,20 @@ def _validate_classifier_report(
                 == dataset.get("manifest_samples")
                 and actual_summary.get("class_coverage") == class_coverage
                 and actual_archive.get("sha256") == archive.get("sha256")
+                and actual_dataset.get("metadata")
+                == preparation.get("metadata")
+                and (
+                    actual_preparation_schema
+                    == BASE_PREPARATION_SCHEMA
+                    or (
+                        actual_preparation_schema
+                        == ROI_PREPARATION_SCHEMA
+                        and isinstance(
+                            preparation.get("roi_derivation"),
+                            dict,
+                        )
+                    )
+                )
                 and actual_configuration.get("low_support_exceptions", {})
                 == preparation.get("low_support_exceptions", {})
             )
@@ -938,15 +1301,33 @@ def _validate_classifier_report(
         },
         available=preparation_payload is not None,
         passed=actual_preparation_consistent,
-        detail="实际准备报告必须唯一绑定 test manifest、archive 和逐类覆盖",
+        detail=(
+            "全帧或 ROI 准备报告必须唯一绑定 test manifest、官方源数据和逐类覆盖"
+        ),
+    )
+    preparation_schema = preparation.get("schema_version")
+    schema_matches_dataset_kind = (
+        dataset_kind == "full-frame"
+        and preparation_schema == BASE_PREPARATION_SCHEMA
+    ) or (
+        dataset_kind == "roi"
+        and preparation_schema == ROI_PREPARATION_SCHEMA
     )
     prep_valid = (
         preparation.get("manifest_verified") is True
         and preparation.get("coverage_verified") is True
-        and preparation.get("schema_version") == "phasefall-omnifall-preparation-v1"
+        and preparation_schema in FORMAL_PREPARATION_SCHEMAS
+        and schema_matches_dataset_kind
         and preparation.get("split") == "test"
+        and preparation.get("formal_eligible") is True
         and _is_sha256(preparation.get("sha256"))
         and _is_sha256(archive.get("sha256"))
+        and str(archive.get("sha256")).casefold()
+        == OFFICIAL_ARCHIVE_SHA256
+        and archive.get("size_bytes") == OFFICIAL_ARCHIVE_SIZE_BYTES
+        and archive.get("formal_eligible") is True
+        and archive.get("official_size_verified") is True
+        and archive.get("official_sha256_verified") is True
         and set(class_coverage) == set(EXPECTED_CLASSES)
         and actual_preparation_consistent
         and archive_file_verified
@@ -958,7 +1339,9 @@ def _validate_classifier_report(
         preparation,
         available=bool(preparation),
         passed=prep_valid,
-        detail="必须验证 preparation、coverage、manifest 与数据归档哈希",
+        detail=(
+            "必须验证正式 preparation、coverage、manifest 与官方数据归档哈希"
+        ),
     )
 
     metrics = report.get("metrics") if isinstance(report.get("metrics"), dict) else {}
@@ -1030,6 +1413,34 @@ def _validate_classifier_report(
         available=manifest_samples is not None and evaluated_samples is not None,
         passed=sample_consistent,
         detail="manifest、实测、混淆矩阵与 support 样本数必须一致",
+    )
+    image_hashes_verified = dataset.get("image_hashes_verified")
+    all_image_hashes_verified = dataset.get(
+        "all_evaluated_image_hashes_verified"
+    )
+    image_hash_evidence_valid = (
+        _is_int(image_hashes_verified, minimum=1)
+        and all_image_hashes_verified is True
+        and image_hashes_verified
+        == manifest_samples
+        == evaluated_samples
+        == actual_manifest_image_hashes
+    )
+    _check(
+        checks,
+        category,
+        "分类图片哈希复算证据",
+        {
+            "reported_verified": image_hashes_verified,
+            "manifest_hashes": actual_manifest_image_hashes,
+            "all_verified": all_image_hashes_verified,
+        },
+        available=(
+            image_hashes_verified is not None
+            or all_image_hashes_verified is not None
+        ),
+        passed=image_hash_evidence_valid,
+        detail="正式报告必须证明推理前逐图复算 SHA-256 且覆盖全部样本",
     )
 
     calculated_classes: list[dict[str, float | int | str]] = []

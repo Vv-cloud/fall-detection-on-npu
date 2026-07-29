@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import copy
+import csv
 import hashlib
 import json
 import sys
@@ -18,8 +19,32 @@ if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
 from evaluation.npu_acceptance import audit_evidence, main
-from evaluation.classifier_accuracy import confusion_metrics
+from evaluation.classifier_accuracy import (
+    confusion_metrics,
+    verify_preparation_report,
+)
 from evaluation.event_metrics import EvaluationConfig, evaluate_dataset
+from training.image_artifacts import write_jpeg_verified
+from training.omnifall_archive import (
+    OFFICIAL_METADATA_REVISION,
+    OFFICIAL_METADATA_SHA256,
+)
+from training.prepare_roi_dataset import (
+    ROI_PREPARATION_REPORT_NAME,
+    convert_dataset,
+)
+
+
+TEST_ARCHIVE_BYTES = b"fallguard-test-archive"
+TEST_ARCHIVE_SHA256 = hashlib.sha256(TEST_ARCHIVE_BYTES).hexdigest()
+TEST_METADATA_BYTES = {
+    path: f"fallguard-test-metadata:{path}\n".encode("utf-8")
+    for path in OFFICIAL_METADATA_SHA256
+}
+TEST_METADATA_SHA256 = {
+    path: hashlib.sha256(payload).hexdigest()
+    for path, payload in TEST_METADATA_BYTES.items()
+}
 
 
 def _sha256(path: Path) -> str:
@@ -97,11 +122,14 @@ def _classifier_report(
             "classes": ["standing", "bending", "sitting", "lying", "falling"],
         },
         "dataset": {
+            "root": ".",
             "manifest": manifest_path.name,
             "manifest_sha256": _sha256(manifest_path),
             "manifest_samples": 800,
             "evaluated_samples": 800,
             "limited": False,
+            "image_hashes_verified": 800,
+            "all_evaluated_image_hashes_verified": True,
         },
         "dataset_preparation": {
             "path": preparation_path.name,
@@ -110,9 +138,11 @@ def _classifier_report(
             "split": "test",
             "manifest_verified": True,
             "coverage_verified": True,
+            "formal_eligible": True,
             "class_coverage": coverage,
             "low_support_exceptions": {},
             "archive": preparation_payload["dataset"]["archive"],
+            "metadata": preparation_payload["dataset"]["metadata"],
         },
         "metrics": confusion_metrics(np.asarray(matrix, dtype=np.int64)),
     }
@@ -133,28 +163,74 @@ def _write_classifier_inputs(
     coverage: dict | None = None,
     low_support_exceptions: dict | None = None,
 ) -> None:
-    rows = ["image,class_index\n"]
+    rows = ["image,image_sha256,class_index\n"]
+    frames_root = manifest_path.parent / "frames"
     for class_index, count in enumerate(counts):
-        rows.extend(
-            f"test/{class_index}-{sample}.jpg,{class_index}\n"
-            for sample in range(count)
-        )
+        for sample in range(count):
+            image = f"test/{class_index}-{sample}.jpg.bin"
+            image_path = frames_root / image
+            image_path.parent.mkdir(parents=True, exist_ok=True)
+            payload = f"fake-jpeg:{image}\n".encode("utf-8")
+            if not image_path.is_file():
+                image_path.write_bytes(payload)
+            rows.append(
+                f"{image},{hashlib.sha256(payload).hexdigest()},"
+                f"{class_index}\n"
+            )
     manifest_path.write_text("".join(rows), encoding="utf-8")
     coverage = coverage or _class_coverage(counts)
     total = sum(counts)
     archive_path = preparation_path.parent / "dataset_archive.tar"
     if not archive_path.is_file():
-        archive_path.write_bytes(b"fallguard-test-archive")
+        archive_path.write_bytes(TEST_ARCHIVE_BYTES)
+    for relative_path, payload in TEST_METADATA_BYTES.items():
+        metadata_path = preparation_path.parent / relative_path
+        metadata_path.parent.mkdir(parents=True, exist_ok=True)
+        if not metadata_path.is_file():
+            metadata_path.write_bytes(payload)
+    path_set_hash = "e" * 64
     _write_json(
         preparation_path,
         {
             "schema_version": "phasefall-omnifall-preparation-v1",
             "dataset": {
+                "formal_eligible": True,
+                "revision": OFFICIAL_METADATA_REVISION,
                 "archive": {
                     "path": archive_path.name,
                     "size_bytes": archive_path.stat().st_size,
                     "sha256": _sha256(archive_path),
-                }
+                    "video_count": 12_000,
+                    "official_size_verified": True,
+                    "official_sha256_verified": True,
+                    "formal_eligible": True,
+                    "metadata_coverage": {
+                        "complete": True,
+                        "expected_video_count": 12_000,
+                        "matched_video_count": 12_000,
+                        "path_set_sha256_match": True,
+                        "expected_video_paths_sha256": path_set_hash,
+                        "archive_video_paths_sha256": path_set_hash,
+                    },
+                    "metadata_contract": {
+                        "verified": True,
+                        "total_video_count": 12_000,
+                        "split_video_counts": {
+                            "train": 9_600,
+                            "val": 1_200,
+                            "test": 1_200,
+                        },
+                    },
+                },
+                "metadata": [
+                    {
+                        "path": path,
+                        "sha256": digest,
+                        "expected_sha256": digest,
+                        "official_sha256_verified": True,
+                    }
+                    for path, digest in TEST_METADATA_SHA256.items()
+                ],
             },
             "configuration": {
                 "low_support_exceptions": low_support_exceptions or {}
@@ -189,6 +265,8 @@ def _sync_classifier_inputs(
     classifier["dataset"]["manifest_sha256"] = _sha256(
         paths["classifier_manifest"]
     )
+    classifier["dataset"]["image_hashes_verified"] = sum(counts)
+    classifier["dataset"]["all_evaluated_image_hashes_verified"] = True
     preparation["sha256"] = _sha256(paths["classifier_preparation"])
 
 
@@ -511,10 +589,233 @@ def _complete_evidence(root: Path) -> tuple[dict, dict[str, Path]]:
     }
 
 
+def _replace_classifier_with_formal_roi(
+    root: Path,
+    evidence: dict,
+    paths: dict[str, Path],
+) -> dict[str, Path]:
+    """用五个低支持样本构造可逐图重放的正式 ROI 验收证据。"""
+
+    source_root = root / "roi_source"
+    output_root = root / "roi_output"
+    source_manifest = source_root / "test_manifest.csv"
+    source_preparation = source_root / "preparation_report.json"
+    bbox_manifest = root / "roi_boxes.csv"
+    source_root.mkdir(parents=True, exist_ok=True)
+    class_names = ("standing", "bending", "sitting", "lying", "falling")
+    manifest_rows: list[dict[str, object]] = []
+    bbox_rows: list[dict[str, object]] = []
+    for class_index, class_name in enumerate(class_names):
+        image = f"test/{class_name}/sample.jpg.bin"
+        image_path = source_root / "frames" / image
+        image_path.parent.mkdir(parents=True, exist_ok=True)
+        frame = np.full(
+            (24, 32, 3),
+            30 + class_index * 20,
+            dtype=np.uint8,
+        )
+        write_jpeg_verified(image_path, frame, 90)
+        manifest_rows.append(
+            {
+                "image": image,
+                "image_sha256": _sha256(image_path),
+                "class_index": class_index,
+                "class_name": class_name,
+            }
+        )
+        bbox_rows.append(
+            {
+                "image": image,
+                "x": 0.1,
+                "y": 0.1,
+                "w": 0.8,
+                "h": 0.8,
+                "confidence": 0.9,
+            }
+        )
+    with source_manifest.open("w", encoding="utf-8", newline="") as handle:
+        writer = csv.DictWriter(
+            handle,
+            fieldnames=(
+                "image",
+                "image_sha256",
+                "class_index",
+                "class_name",
+            ),
+        )
+        writer.writeheader()
+        writer.writerows(manifest_rows)
+    with bbox_manifest.open("w", encoding="utf-8", newline="") as handle:
+        writer = csv.DictWriter(
+            handle,
+            fieldnames=("image", "x", "y", "w", "h", "confidence"),
+        )
+        writer.writeheader()
+        writer.writerows(bbox_rows)
+
+    archive_path = source_root / "dataset_archive.tar"
+    archive_path.write_bytes(TEST_ARCHIVE_BYTES)
+    for relative_path, payload in TEST_METADATA_BYTES.items():
+        metadata_path = source_root / relative_path
+        metadata_path.parent.mkdir(parents=True, exist_ok=True)
+        metadata_path.write_bytes(payload)
+    exceptions = {
+        class_name: {"test": 1}
+        for class_name in class_names
+    }
+    coverage = {
+        class_name: {
+            "available_segments": 1,
+            "selected_segments": 1,
+            "written_samples": 1,
+            "unique_videos": 1,
+            "target_max": 160,
+            "coverage_status": "LOW_SUPPORT",
+            "low_support_expected_available": 1,
+        }
+        for class_name in class_names
+    }
+    path_set_hash = "e" * 64
+    _write_json(
+        source_preparation,
+        {
+            "schema_version": "phasefall-omnifall-preparation-v1",
+            "dataset": {
+                "formal_eligible": True,
+                "revision": OFFICIAL_METADATA_REVISION,
+                "archive": {
+                    "path": archive_path.name,
+                    "size_bytes": archive_path.stat().st_size,
+                    "sha256": _sha256(archive_path),
+                    "video_count": 12_000,
+                    "official_size_verified": True,
+                    "official_sha256_verified": True,
+                    "formal_eligible": True,
+                    "metadata_coverage": {
+                        "complete": True,
+                        "expected_video_count": 12_000,
+                        "matched_video_count": 12_000,
+                        "path_set_sha256_match": True,
+                        "expected_video_paths_sha256": path_set_hash,
+                        "archive_video_paths_sha256": path_set_hash,
+                    },
+                    "metadata_contract": {
+                        "verified": True,
+                        "total_video_count": 12_000,
+                        "split_video_counts": {
+                            "train": 9_600,
+                            "val": 1_200,
+                            "test": 1_200,
+                        },
+                    },
+                },
+                "metadata": [
+                    {
+                        "path": path,
+                        "sha256": digest,
+                        "expected_sha256": digest,
+                        "official_sha256_verified": True,
+                    }
+                    for path, digest in TEST_METADATA_SHA256.items()
+                ],
+            },
+            "configuration": {
+                "low_support_exceptions": exceptions,
+            },
+            "splits": {
+                "test": {
+                    "manifest": source_manifest.name,
+                    "manifest_sha256": _sha256(source_manifest),
+                    "selected_segments": 5,
+                    "written_samples": 5,
+                    "failures": 0,
+                    "class_coverage": coverage,
+                }
+            },
+        },
+    )
+    convert_dataset(
+        data_root=source_root,
+        bbox_manifest=bbox_manifest,
+        output_root=output_root,
+        source_preparation_report=source_preparation,
+        splits=("test",),
+        roi_size=16,
+    )
+    derived_preparation = output_root / ROI_PREPARATION_REPORT_NAME
+    derived_manifest = output_root / "test_manifest.csv"
+    preparation_evidence = verify_preparation_report(
+        derived_preparation,
+        derived_manifest,
+        _sha256(derived_manifest),
+        5,
+        {class_name: 1 for class_name in class_names},
+    )
+
+    classifier = json.loads(paths["classifier"].read_text(encoding="utf-8"))
+    classifier["dataset_kind"] = "roi"
+    classifier["dataset"].update(
+        {
+            "root": str(output_root.relative_to(root)),
+            "manifest": str(derived_manifest.relative_to(root)),
+            "manifest_sha256": _sha256(derived_manifest),
+            "manifest_samples": 5,
+            "evaluated_samples": 5,
+            "limited": False,
+            "image_hashes_verified": 5,
+            "all_evaluated_image_hashes_verified": True,
+        }
+    )
+    preparation_evidence["path"] = str(
+        derived_preparation.relative_to(root)
+    )
+    preparation_evidence["sha256"] = _sha256(derived_preparation)
+    classifier["dataset_preparation"] = preparation_evidence
+    classifier["metrics"] = confusion_metrics(
+        np.eye(5, dtype=np.int64)
+    )
+    _write_json(paths["classifier"], classifier)
+    evidence["accuracy"]["classifier_report_sha256"] = _sha256(
+        paths["classifier"]
+    )
+    return {
+        "source_preparation": source_preparation,
+        "source_manifest": source_manifest,
+        "derived_preparation": derived_preparation,
+        "derived_manifest": derived_manifest,
+        "bbox_manifest": bbox_manifest,
+        "output_root": output_root,
+    }
+
+
 def _named_check(report: dict, name: str) -> dict:
     return next(item for item in report["checks"] if item["name"] == name)
 
 
+@patch(
+    "evaluation.npu_acceptance.OFFICIAL_ARCHIVE_SIZE_BYTES",
+    len(TEST_ARCHIVE_BYTES),
+)
+@patch(
+    "evaluation.npu_acceptance.OFFICIAL_ARCHIVE_SHA256",
+    TEST_ARCHIVE_SHA256,
+)
+@patch(
+    "evaluation.npu_acceptance.OFFICIAL_METADATA_SHA256",
+    TEST_METADATA_SHA256,
+)
+@patch(
+    "evaluation.classifier_accuracy.OFFICIAL_ARCHIVE_SIZE_BYTES",
+    len(TEST_ARCHIVE_BYTES),
+)
+@patch(
+    "evaluation.classifier_accuracy.OFFICIAL_ARCHIVE_SHA256",
+    TEST_ARCHIVE_SHA256,
+)
+@patch(
+    "evaluation.classifier_accuracy.OFFICIAL_METADATA_SHA256",
+    TEST_METADATA_SHA256,
+)
 class NpuAcceptanceTests(unittest.TestCase):
     def test_完整边界证据通过且部署产物大小独立于官方存储门槛(self) -> None:
         with tempfile.TemporaryDirectory(prefix="fallguard-npu-") as temporary:
@@ -530,6 +831,167 @@ class NpuAcceptanceTests(unittest.TestCase):
             self.assertEqual(
                 _named_check(report, "NPU profiler 峰值存储")["status"],
                 "PASS",
+            )
+
+    def test_roi派生准备报告可通过双schema门禁(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="fallguard-npu-") as temporary:
+            root = Path(temporary)
+            evidence, paths = _complete_evidence(root)
+            _replace_classifier_with_formal_roi(
+                root,
+                evidence,
+                paths,
+            )
+
+            report = audit_evidence(evidence, base_dir=root)
+
+            self.assertEqual(report["status"], "PASS")
+            self.assertEqual(
+                _named_check(report, "ROI 源 preparation report")[
+                    "status"
+                ],
+                "PASS",
+            )
+
+    def test_超大ROI扩边值只会产生FAIL而不会令审计崩溃(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="fallguard-npu-") as temporary:
+            root = Path(temporary)
+            evidence, paths = _complete_evidence(root)
+            roi_paths = _replace_classifier_with_formal_roi(
+                root,
+                evidence,
+                paths,
+            )
+            derived_path = roi_paths["derived_preparation"]
+            derived = json.loads(derived_path.read_text(encoding="utf-8"))
+            derived["roi"]["margin"] = 10**400
+            _write_json(derived_path, derived)
+            classifier = json.loads(
+                paths["classifier"].read_text(encoding="utf-8")
+            )
+            classifier["dataset_preparation"]["sha256"] = _sha256(
+                derived_path
+            )
+            _write_json(paths["classifier"], classifier)
+            evidence["accuracy"]["classifier_report_sha256"] = _sha256(
+                paths["classifier"]
+            )
+
+            report = audit_evidence(evidence, base_dir=root)
+
+            self.assertEqual(report["status"], "FAIL")
+            self.assertEqual(
+                _named_check(report, "分类 preparation 独立复核")["status"],
+                "FAIL",
+            )
+            json.dumps(report, allow_nan=False)
+
+    def test_伪造正式布尔值不能绕过官方归档常量(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="fallguard-npu-") as temporary:
+            root = Path(temporary)
+            evidence, paths = _complete_evidence(root)
+            paths["classifier_archive"].write_bytes(
+                b"non-official-test-archive"
+            )
+            preparation = json.loads(
+                paths["classifier_preparation"].read_text(encoding="utf-8")
+            )
+            archive = preparation["dataset"]["archive"]
+            archive["size_bytes"] = paths["classifier_archive"].stat().st_size
+            archive["sha256"] = _sha256(paths["classifier_archive"])
+            archive["formal_eligible"] = True
+            archive["official_size_verified"] = True
+            archive["official_sha256_verified"] = True
+            _write_json(paths["classifier_preparation"], preparation)
+            classifier = json.loads(
+                paths["classifier"].read_text(encoding="utf-8")
+            )
+            classifier["dataset_preparation"]["sha256"] = _sha256(
+                paths["classifier_preparation"]
+            )
+            classifier["dataset_preparation"]["archive"] = archive
+            _write_json(paths["classifier"], classifier)
+            evidence["accuracy"]["classifier_report_sha256"] = _sha256(
+                paths["classifier"]
+            )
+
+            report = audit_evidence(evidence, base_dir=root)
+
+            self.assertEqual(report["status"], "FAIL")
+            self.assertEqual(
+                _named_check(report, "分类官方数据身份")["status"],
+                "FAIL",
+            )
+
+    def test_metadata实文件哈希不一致时拒绝验收(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="fallguard-npu-") as temporary:
+            root = Path(temporary)
+            evidence, _ = _complete_evidence(root)
+            metadata_path = root / next(iter(TEST_METADATA_BYTES))
+            metadata_path.write_bytes(b"tampered-metadata")
+
+            report = audit_evidence(evidence, base_dir=root)
+
+            self.assertEqual(report["status"], "FAIL")
+            self.assertEqual(
+                _named_check(report, "分类 metadata 实文件")["status"],
+                "FAIL",
+            )
+
+    def test_旧分类报告缺少逐图哈希统计时不能通过(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="fallguard-npu-") as temporary:
+            root = Path(temporary)
+            evidence, paths = _complete_evidence(root)
+            classifier = json.loads(
+                paths["classifier"].read_text(encoding="utf-8")
+            )
+            classifier["dataset"].pop("image_hashes_verified")
+            classifier["dataset"].pop(
+                "all_evaluated_image_hashes_verified"
+            )
+            _write_json(paths["classifier"], classifier)
+            evidence["accuracy"]["classifier_report_sha256"] = _sha256(
+                paths["classifier"]
+            )
+
+            report = audit_evidence(evidence, base_dir=root)
+
+            self.assertNotEqual(report["status"], "PASS")
+            self.assertEqual(
+                _named_check(report, "分类图片哈希复算证据")["status"],
+                "BLOCKED",
+            )
+
+    def test_分类图片内容与manifest哈希不一致时拒绝验收(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="fallguard-npu-") as temporary:
+            root = Path(temporary)
+            evidence, _ = _complete_evidence(root)
+            (root / "frames/test/0-0.jpg.bin").write_bytes(b"tampered-image")
+
+            report = audit_evidence(evidence, base_dir=root)
+
+            self.assertEqual(report["status"], "FAIL")
+            self.assertEqual(
+                _named_check(report, "分类 manifest 内容")["status"],
+                "FAIL",
+            )
+
+    def test_分类manifest图片路径别名在计数前被拒绝(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="fallguard-npu-") as temporary:
+            root = Path(temporary)
+            evidence, paths = _complete_evidence(root)
+            content = paths["classifier_manifest"].read_text(encoding="utf-8")
+            paths["classifier_manifest"].write_text(
+                content.replace("test/0-1.jpg.bin", "test/./0-0.jpg.bin", 1),
+                encoding="utf-8",
+            )
+
+            report = audit_evidence(evidence, base_dir=root)
+
+            self.assertEqual(report["status"], "FAIL")
+            self.assertEqual(
+                _named_check(report, "分类 manifest 内容")["status"],
+                "FAIL",
             )
 
     def test_缺少证据为blocked而不是误报pass(self) -> None:
@@ -671,7 +1133,7 @@ class NpuAcceptanceTests(unittest.TestCase):
             self.assertEqual(_named_check(report, "falling Recall")["status"], "FAIL")
             self.assertEqual(_named_check(report, "五分类 Accuracy")["status"], "PASS")
 
-    def test_分类样本不足是blocked而不是模型性能fail(self) -> None:
+    def test_分类样本与PASS覆盖声明矛盾时失败(self) -> None:
         with tempfile.TemporaryDirectory(prefix="fallguard-npu-") as temporary:
             root = Path(temporary)
             evidence, paths = _complete_evidence(root)
@@ -698,7 +1160,11 @@ class NpuAcceptanceTests(unittest.TestCase):
 
             report = audit_evidence(evidence, base_dir=root)
 
-            self.assertEqual(report["status"], "BLOCKED")
+            self.assertEqual(report["status"], "FAIL")
+            self.assertEqual(
+                _named_check(report, "分类 preparation 独立复核")["status"],
+                "FAIL",
+            )
             self.assertEqual(_named_check(report, "bending 样本规模")["status"], "BLOCKED")
 
     def test_事件规模分域和负样本时长不足会阻断或失败(self) -> None:
