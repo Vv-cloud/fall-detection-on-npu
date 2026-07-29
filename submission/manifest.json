@@ -19,13 +19,13 @@
   "files": [
     {
       "path": "README.md",
-      "size_bytes": 12423,
-      "sha256": "9e58ef0aeba0a93c0742c22469f1e7dc4996a7925fd6b3a39f1cf392b612fe63"
+      "size_bytes": 12585,
+      "sha256": "2b7eef9f5c2823f880fbe52c622eeed3e6843eb317b26fdef1bebe854c6ffeb0"
     },
     {
       "path": "PROJECT_GOAL.md",
-      "size_bytes": 2602,
-      "sha256": "973f27f55495655725c00c77beac538f1fac97d0f00a917ce07b353fd2e2ddba"
+      "size_bytes": 2891,
+      "sha256": "1f6192701e2bec70392b2523fbdf04d7aaf27a79534021327e2422677aebd490"
     },
     {
       "path": "requirements.txt",
@@ -44,8 +44,8 @@
     },
     {
       "path": "docs/README.md",
-      "size_bytes": 2260,
-      "sha256": "ebf66be5eea051dfceb1db358727052cba75414ea246d7582d516e13f7a1feda"
+      "size_bytes": 2412,
+      "sha256": "bef7ebc207ab67b79bb242efad8a809d265ef6a36cc397254d13b6265e9ecd42"
     },
     {
       "path": "docs/文件结构.md",
@@ -98,9 +98,19 @@
       "sha256": "d92062e74d1fd27b89730e6e1f9c2d1a91fd0eae84b5adb78f13dbc31218690b"
     },
     {
+      "path": "docs/evaluation/边缘先验消融实验.md",
+      "size_bytes": 4230,
+      "sha256": "cb116e398adbd87f46c6e0fd87c0498d449e3de4173fa2754afea728210d6f13"
+    },
+    {
       "path": "docs/architecture/短时序特征契约.md",
       "size_bytes": 4011,
       "sha256": "3837ff9a7351dbad54d6411cb11dd41bb55c72d27a3a0df8bd3178a9e6e6d531"
+    },
+    {
+      "path": "docs/architecture/边缘先验分类器.md",
+      "size_bytes": 2842,
+      "sha256": "a8c962f94b73ba0afee908be5e1ba3dc5d0bc5c9f652289299b2be84fc02a69b"
     },
     {
       "path": "docs/evaluation/OF-Syn可复现准备规范.md",
@@ -124,8 +134,8 @@
     },
     {
       "path": "docs/delivery/代码验收指标与发布门禁.md",
-      "size_bytes": 14513,
-      "sha256": "42586096d1db1367825e83b277ed445eaacae07e12fb991e8060e3693937e370"
+      "size_bytes": 14512,
+      "sha256": "0d30a71d99386386d716d8254ed0cf610fedd27354331679dd7d58ad63b0ee89"
     },
     {
       "path": "docs/delivery/人体检测与ROI阶段记录.md",
@@ -144,8 +154,8 @@
     },
     {
       "path": "evaluation/classifier_accuracy.py",
-      "size_bytes": 47498,
-      "sha256": "0b10c60524076b18691e320d70e68f14422ae435ee42768f3318209058c91f5e"
+      "size_bytes": 47981,
+      "sha256": "2838e1f62b80151e96e7f6da9b3450285049aba260df69dff3f90427ab7571a7"
     },
     {
       "path": "evaluation/event_metrics.py",
@@ -196,6 +206,16 @@
       "path": "evidence/accuracy/ofsyn_full_frame_fp32.json",
       "size_bytes": 45995,
       "sha256": "6823e3a040057f7de64fac656761182e90a79a3eedb7f05503d99c2202469d1d"
+    },
+    {
+      "path": "evidence/accuracy/sobel_edge_prior_ablation.json",
+      "size_bytes": 5100,
+      "sha256": "f5fcb6d55295ba82109ade36bd4c1e6c058123542a9de3b95bdf378abe3bf2d3"
+    },
+    {
+      "path": "evidence/accuracy/multiscale_edge_prior_exploratory.json",
+      "size_bytes": 4527,
+      "sha256": "f2f861bf6e366360f44f8917fc57c5edcaa82d1cfb722b024f0a739b8633eb2c"
     },
     {
       "path": "evidence/bbox/omnifall_bbox_readiness.json",
@@ -259,8 +279,8 @@
     },
     {
       "path": "fall_detection_mvp.py",
-      "size_bytes": 58881,
-      "sha256": "b8afa005b171b549e3c09aaace07798a7eee3cbfbb2209593b0058442cce3cb9"
+      "size_bytes": 61538,
+      "sha256": "ab775a72cfdee28d7ec526a7757c7894a4b85a99a5d90c58b88964ece089e1d7"
     },
     {
       "path": "fallguard/person_frontend.py",
@@ -324,8 +344,13 @@
     },
     {
       "path": "tests/test_classifier_accuracy.py",
-      "size_bytes": 21524,
-      "sha256": "001284a441af48e7b3c4483c643d9a68f539a906bfe32de0cf7f440df8cdd31b"
+      "size_bytes": 21704,
+      "sha256": "befe9f4541db9895f003104091bbcf4cbea7f4f0ba7c8ada94f9be37822cf5c1"
+    },
+    {
+      "path": "tests/test_classifier_model.py",
+      "size_bytes": 13411,
+      "sha256": "60d27cacf280d25e39b93b2e43baac200f6de6d17331e98e926175eeb8482ef8"
     },
     {
       "path": "tests/test_event_metrics.py",
@@ -414,8 +439,18 @@
     },
     {
       "path": "training/README.md",
-      "size_bytes": 13610,
-      "sha256": "0c7f8fbb072500a3603452a9d5496bf51df03d15dd89746accc9bfbc882f5756"
+      "size_bytes": 15628,
+      "sha256": "b7766d12f5ee2248da6f76715589798416705094ffaa1a8ac6a9d2ff183c728c"
+    },
+    {
+      "path": "training/classifier_model.py",
+      "size_bytes": 15309,
+      "sha256": "1d2c3b550e93849a023d5ad222576857c0c9696ffc9db9e86a2514bb78e16bf4"
+    },
+    {
+      "path": "training/export_quantize.py",
+      "size_bytes": 8786,
+      "sha256": "6540a84a0faae1d0bbaf0c9b7e2335bd9c1a91b9a7f595621edc3c84990961c5"
     },
     {
       "path": "training/audit_person_detection_resampling.py",
@@ -466,6 +501,11 @@
       "path": "training/resume_omnifall.py",
       "size_bytes": 17628,
       "sha256": "f3ff6e0d4c5f1af61ee6e25feca61bc1c9420a74ead47ee7fd43dc2c8b69bbef"
+    },
+    {
+      "path": "training/train_classifier.py",
+      "size_bytes": 16899,
+      "sha256": "d73a687767522c8fdbcb59f51006c9fb2d608280e960168fd23afbd40b226e03"
     },
     {
       "path": "training/yolov8_pose_onnx.py",

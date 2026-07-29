@@ -15,7 +15,11 @@ from PIL import Image
 from torch import nn
 from torch.utils.data import DataLoader, Dataset, WeightedRandomSampler
 from torchvision import transforms
-from torchvision.models import MobileNet_V3_Small_Weights, mobilenet_v3_small
+from torchvision.transforms import InterpolationMode
+
+from training.classifier_model import BACKBONES, EDGE_FUSIONS
+from training.classifier_model import build_model as _build_model
+from training.classifier_model import describe_model, optimizer_parameter_groups
 
 
 CLASS_NAMES = ("standing", "bending", "sitting", "lying", "falling")
@@ -43,17 +47,71 @@ class ManifestDataset(Dataset):
         return tensor, int(row["class_index"])
 
 
-def make_transforms(image_size: int):
-    train_transform = transforms.Compose(
-        [
-            transforms.RandomResizedCrop(image_size, scale=(0.72, 1.0), ratio=(0.78, 1.28)),
+def make_transforms(image_size: int, augmentation_profile: str = "standard"):
+    if augmentation_profile == "standard":
+        train_steps = [
+            transforms.RandomResizedCrop(
+                image_size,
+                scale=(0.72, 1.0),
+                ratio=(0.78, 1.28),
+            ),
             transforms.RandomHorizontalFlip(),
-            transforms.ColorJitter(brightness=0.28, contrast=0.28, saturation=0.18, hue=0.03),
+            transforms.ColorJitter(
+                brightness=0.28,
+                contrast=0.28,
+                saturation=0.18,
+                hue=0.03,
+            ),
             transforms.RandomGrayscale(p=0.18),
             transforms.ToTensor(),
             transforms.Normalize(IMAGENET_MEAN, IMAGENET_STD),
         ]
-    )
+    elif augmentation_profile == "strong":
+        train_steps = [
+            transforms.RandomResizedCrop(
+                image_size,
+                scale=(0.62, 1.0),
+                ratio=(0.70, 1.35),
+                interpolation=InterpolationMode.BILINEAR,
+                antialias=True,
+            ),
+            transforms.RandomHorizontalFlip(),
+            transforms.RandomApply(
+                [
+                    transforms.RandomAffine(
+                        degrees=12,
+                        translate=(0.06, 0.06),
+                        scale=(0.90, 1.10),
+                        shear=(-6, 6, -4, 4),
+                        interpolation=InterpolationMode.BILINEAR,
+                    )
+                ],
+                p=0.65,
+            ),
+            transforms.RandomPerspective(
+                distortion_scale=0.15,
+                p=0.20,
+                interpolation=InterpolationMode.BILINEAR,
+            ),
+            transforms.ColorJitter(
+                brightness=0.32,
+                contrast=0.32,
+                saturation=0.20,
+                hue=0.03,
+            ),
+            transforms.RandomGrayscale(p=0.15),
+            transforms.ToTensor(),
+            transforms.Normalize(IMAGENET_MEAN, IMAGENET_STD),
+            transforms.RandomErasing(
+                p=0.20,
+                scale=(0.02, 0.12),
+                ratio=(0.4, 2.5),
+                value="random",
+            ),
+        ]
+    else:
+        raise ValueError(f"Unsupported augmentation profile: {augmentation_profile}")
+    train_transform = transforms.Compose(train_steps)
     eval_transform = transforms.Compose(
         [
             transforms.Resize((image_size, image_size)),
@@ -64,12 +122,23 @@ def make_transforms(image_size: int):
     return train_transform, eval_transform
 
 
-def build_model(num_classes: int, pretrained: bool) -> nn.Module:
-    weights = MobileNet_V3_Small_Weights.DEFAULT if pretrained else None
-    model = mobilenet_v3_small(weights=weights)
-    input_features = model.classifier[-1].in_features
-    model.classifier[-1] = nn.Linear(input_features, num_classes)
-    return model
+def build_model(
+    num_classes: int,
+    pretrained: bool,
+    *,
+    edge_prior: bool = False,
+    edge_fusion: str = "dual_stem",
+    backbone_name: str = "small",
+) -> nn.Module:
+    return _build_model(
+        num_classes,
+        pretrained,
+        edge_prior=edge_prior,
+        edge_fusion=edge_fusion,
+        backbone_name=backbone_name,
+        mean=IMAGENET_MEAN,
+        std=IMAGENET_STD,
+    )
 
 
 def confusion_metrics(confusion: np.ndarray) -> Dict[str, object]:
@@ -143,6 +212,7 @@ def save_checkpoint(
     epoch: int,
     image_size: int,
     metrics: Dict[str, object],
+    training_config: Dict[str, object],
 ) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     torch.save(
@@ -153,6 +223,8 @@ def save_checkpoint(
             "class_names": CLASS_NAMES,
             "mean": IMAGENET_MEAN,
             "std": IMAGENET_STD,
+            "model_config": describe_model(model),
+            "training_config": training_config,
             "metrics": metrics,
         },
         path,
@@ -168,8 +240,44 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--image-size", type=int, default=224)
     parser.add_argument("--learning-rate", type=float, default=3e-4)
     parser.add_argument("--weight-decay", type=float, default=1e-4)
+    parser.add_argument("--label-smoothing", type=float, default=0.05)
+    parser.add_argument(
+        "--augmentation-profile",
+        choices=("standard", "strong"),
+        default="standard",
+    )
     parser.add_argument("--workers", type=int, default=4)
     parser.add_argument("--seed", type=int, default=42)
+    parser.add_argument(
+        "--edge-prior",
+        action=argparse.BooleanOptionalAction,
+        default=True,
+        help="Enable the fixed Sobel edge prior (default: enabled)",
+    )
+    parser.add_argument(
+        "--edge-fusion",
+        choices=EDGE_FUSIONS,
+        default="dual_stem",
+        help="Choose concat, dual-stem, or multiscale edge fusion",
+    )
+    parser.add_argument(
+        "--backbone",
+        choices=BACKBONES,
+        default="small",
+        help="MobileNetV3 backbone size (default: small)",
+    )
+    parser.add_argument(
+        "--edge-learning-rate-multiplier",
+        type=float,
+        default=5.0,
+        help="Learning-rate multiplier for trainable edge-branch parameters",
+    )
+    parser.add_argument(
+        "--deterministic",
+        action=argparse.BooleanOptionalAction,
+        default=False,
+        help="Use deterministic CUDA algorithms for reproducible ablations",
+    )
     return parser
 
 
@@ -190,18 +298,27 @@ def make_balanced_sampler(dataset: ManifestDataset) -> WeightedRandomSampler:
 
 def main() -> None:
     args = build_parser().parse_args()
+    if args.edge_learning_rate_multiplier <= 0:
+        raise ValueError("edge-learning-rate-multiplier must be positive")
+    if not 0.0 <= args.label_smoothing < 1.0:
+        raise ValueError("label-smoothing must be in [0, 1)")
     random.seed(args.seed)
     np.random.seed(args.seed)
     torch.manual_seed(args.seed)
     if torch.cuda.is_available():
         torch.cuda.manual_seed_all(args.seed)
-        torch.backends.cudnn.benchmark = True
+        torch.backends.cudnn.benchmark = not args.deterministic
+        torch.backends.cudnn.deterministic = args.deterministic
+    torch.use_deterministic_algorithms(args.deterministic)
     torch.set_float32_matmul_precision("high")
 
     data_root = args.data.resolve()
     output_root = args.output.resolve()
     output_root.mkdir(parents=True, exist_ok=True)
-    train_transform, eval_transform = make_transforms(args.image_size)
+    train_transform, eval_transform = make_transforms(
+        args.image_size,
+        args.augmentation_profile,
+    )
     datasets = {
         "train": ManifestDataset(data_root, data_root / "train_manifest.csv", train_transform),
         "val": ManifestDataset(data_root, data_root / "val_manifest.csv", eval_transform),
@@ -224,12 +341,43 @@ def main() -> None:
             pin_memory=device.type == "cuda",
             persistent_workers=worker_count > 0,
         )
-    model = build_model(len(CLASS_NAMES), pretrained=True).to(device)
+    model = build_model(
+        len(CLASS_NAMES),
+        pretrained=True,
+        edge_prior=args.edge_prior,
+        edge_fusion=args.edge_fusion,
+        backbone_name=args.backbone,
+    ).to(device)
     parameter_count = sum(parameter.numel() for parameter in model.parameters())
+    model_config = describe_model(model)
+    training_config = {
+        "seed": args.seed,
+        "deterministic": args.deterministic,
+        "epochs": args.epochs,
+        "batch_size": args.batch_size,
+        "image_size": args.image_size,
+        "learning_rate": args.learning_rate,
+        "weight_decay": args.weight_decay,
+        "label_smoothing": args.label_smoothing,
+        "augmentation_profile": args.augmentation_profile,
+        "workers": args.workers,
+        "backbone": args.backbone,
+        "edge_fusion": args.edge_fusion if args.edge_prior else None,
+        "edge_learning_rate_multiplier": (
+            args.edge_learning_rate_multiplier if args.edge_prior else None
+        ),
+    }
+    print(f"model_variant={model_config['variant']}")
     print(f"parameters={parameter_count:,} ({parameter_count / 1e6:.3f}M)")
-    criterion = nn.CrossEntropyLoss(label_smoothing=0.05)
+    criterion = nn.CrossEntropyLoss(label_smoothing=args.label_smoothing)
     optimizer = torch.optim.AdamW(
-        model.parameters(), lr=args.learning_rate, weight_decay=args.weight_decay
+        optimizer_parameter_groups(
+            model,
+            args.learning_rate,
+            args.edge_learning_rate_multiplier,
+        ),
+        lr=args.learning_rate,
+        weight_decay=args.weight_decay,
     )
     scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=args.epochs)
     scaler = torch.amp.GradScaler("cuda", enabled=device.type == "cuda")
@@ -251,6 +399,11 @@ def main() -> None:
             "train": train_metrics,
             "val": val_metrics,
             "lr": optimizer.param_groups[0]["lr"],
+            "edge_lr": (
+                optimizer.param_groups[1]["lr"]
+                if len(optimizer.param_groups) > 1
+                else None
+            ),
             "seconds": round(time.perf_counter() - started, 2),
         }
         with log_path.open("a", encoding="utf-8") as handle:
@@ -260,10 +413,24 @@ def main() -> None:
             f"val_loss={val_loss:.4f} val_acc={val_metrics['accuracy']:.4f} "
             f"val_f1={val_metrics['macro_f1']:.4f} seconds={record['seconds']}"
         )
-        save_checkpoint(output_root / "last.pt", model, epoch, args.image_size, val_metrics)
+        save_checkpoint(
+            output_root / "last.pt",
+            model,
+            epoch,
+            args.image_size,
+            val_metrics,
+            training_config,
+        )
         if float(val_metrics["macro_f1"]) > best_f1:
             best_f1 = float(val_metrics["macro_f1"])
-            save_checkpoint(output_root / "best.pt", model, epoch, args.image_size, val_metrics)
+            save_checkpoint(
+                output_root / "best.pt",
+                model,
+                epoch,
+                args.image_size,
+                val_metrics,
+                training_config,
+            )
 
     checkpoint = torch.load(output_root / "best.pt", map_location=device, weights_only=False)
     model.load_state_dict(checkpoint["model_state"])
@@ -271,6 +438,8 @@ def main() -> None:
         test_loss, test_metrics = run_epoch(model, loaders["test"], criterion, device)
     report = {
         "checkpoint_epoch": checkpoint["epoch"],
+        "model_config": model_config,
+        "training_config": training_config,
         "parameters": parameter_count,
         "model_size_fp32_mb": round(parameter_count * 4 / 1024**2, 3),
         "test_loss": round(test_loss, 6),

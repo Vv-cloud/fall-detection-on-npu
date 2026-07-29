@@ -1,0 +1,141 @@
+{
+  "schema_version": "fallguard-classifier-ablation-v1",
+  "status": "EXPLORATORY",
+  "experiment": "mobilenetv3-small fixed Sobel edge prior",
+  "date": "2026-07-29",
+  "conclusion": {
+    "overall_accuracy_improved": false,
+    "runtime_accuracy_delta": 0.0,
+    "runtime_macro_f1_delta": -0.001129,
+    "falling_recall_delta": 0.04375,
+    "falling_f1_delta": 0.044815,
+    "decision": "DO_NOT_PROMOTE",
+    "reason": "总体 Accuracy 未提高，Macro-F1 轻微下降，且数据证据不满足正式复测门禁"
+  },
+  "evidence_boundary": {
+    "dataset_kind": "other",
+    "formal_eligible": false,
+    "preparation_report_present": false,
+    "image_hashes_verified": 0,
+    "test_manifest_matches_current_formal_evidence": false,
+    "local_test_manifest_sha256": "313b3a29fae49859a3650bef07da406b3a918170264c9134b7f89728e5766dbf",
+    "current_formal_test_manifest_sha256": "8ebe5f635f82a426f8e1bfd26a189ccb9be09a33b86bef158c919984aa03d489",
+    "npu_measured": false
+  },
+  "dataset": {
+    "samples": {
+      "train": 3439,
+      "val": 666,
+      "test": 667
+    },
+    "class_counts": {
+      "train": [800, 239, 800, 800, 800],
+      "val": [160, 26, 160, 160, 160],
+      "test": [160, 27, 160, 160, 160]
+    },
+    "manifest_sha256": {
+      "train": "8efc1bf0ac3bf0b598c95a1154bc334876ce43354835e78ca264a1777058dc5b",
+      "val": "2a83e571c79ba4b55aeb560225bae74968a66d1dd723546aea445df7aa8a6676",
+      "test": "313b3a29fae49859a3650bef07da406b3a918170264c9134b7f89728e5766dbf"
+    }
+  },
+  "training": {
+    "seed": 42,
+    "deterministic": true,
+    "epochs": 8,
+    "batch_size": 128,
+    "image_size": 224,
+    "learning_rate": 0.0003,
+    "weight_decay": 0.0001,
+    "workers": 8,
+    "balanced_samples_per_epoch": 4000,
+    "selection_metric": "validation macro_f1"
+  },
+  "environment": {
+    "python": "3.11.1",
+    "torch": "2.11.0+cu128",
+    "torchvision": "0.26.0+cu128",
+    "onnx": "1.22.0",
+    "onnxruntime": "1.27.0",
+    "opencv": "4.13.0",
+    "numpy": "2.4.4",
+    "gpu": "NVIDIA GeForce RTX 5060 Laptop GPU"
+  },
+  "models": {
+    "baseline": {
+      "variant": "mobilenet_v3_small",
+      "checkpoint_epoch": 8,
+      "parameters": 1522981,
+      "onnx_bytes": 6101539,
+      "onnx_sha256": "a7c7ce6ce78371785292439c3a462218dda5aa467189cb6480bc2eac4d595b7a"
+    },
+    "sobel": {
+      "variant": "mobilenet_v3_small_sobel",
+      "checkpoint_epoch": 5,
+      "parameters": 1523413,
+      "onnx_bytes": 6110615,
+      "onnx_sha256": "dcf2376a543402b95f2dc3bab84b9e4d40402cb0bd30da6ed0e6dc40ad3f8edd"
+    }
+  },
+  "pytorch_test": {
+    "baseline": {
+      "accuracy": 0.66117,
+      "macro_f1": 0.58385,
+      "falling_precision": 0.74167,
+      "falling_recall": 0.55625,
+      "falling_f1": 0.63571
+    },
+    "sobel": {
+      "accuracy": 0.65217,
+      "macro_f1": 0.58032,
+      "falling_precision": 0.76271,
+      "falling_recall": 0.5625,
+      "falling_f1": 0.64748
+    }
+  },
+  "onnx_runtime_preprocessing": {
+    "backend": "OpenCV DNN CPU with deployment preprocessing",
+    "baseline": {
+      "accuracy": 0.655172,
+      "macro_f1": 0.583289,
+      "classes": [
+        {"class": "standing", "precision": 0.616438, "recall": 0.84375, "f1": 0.712401, "support": 160},
+        {"class": "bending", "precision": 0.241379, "recall": 0.259259, "f1": 0.25, "support": 27},
+        {"class": "sitting", "precision": 0.630303, "recall": 0.65, "f1": 0.64, "support": 160},
+        {"class": "lying", "precision": 0.745223, "recall": 0.73125, "f1": 0.73817, "support": 160},
+        {"class": "falling", "precision": 0.762887, "recall": 0.4625, "f1": 0.575875, "support": 160}
+      ],
+      "confusion_matrix": [[135, 7, 15, 2, 1], [11, 7, 6, 1, 2], [49, 2, 104, 4, 1], [4, 3, 17, 117, 19], [20, 10, 23, 33, 74]]
+    },
+    "sobel": {
+      "accuracy": 0.655172,
+      "macro_f1": 0.58216,
+      "classes": [
+        {"class": "standing", "precision": 0.637755, "recall": 0.78125, "f1": 0.702247, "support": 160},
+        {"class": "bending", "precision": 0.166667, "recall": 0.259259, "f1": 0.202899, "support": 27},
+        {"class": "sitting", "precision": 0.619883, "recall": 0.6625, "f1": 0.640483, "support": 160},
+        {"class": "lying", "precision": 0.751592, "recall": 0.7375, "f1": 0.744479, "support": 160},
+        {"class": "falling", "precision": 0.80198, "recall": 0.50625, "f1": 0.62069, "support": 160}
+      ],
+      "confusion_matrix": [[125, 11, 22, 1, 1], [11, 7, 6, 1, 2], [42, 7, 106, 4, 1], [4, 6, 16, 118, 16], [14, 11, 21, 33, 81]]
+    }
+  },
+  "onnx_export_evaluation": {
+    "preprocessing": "Pillow resize and ImageNet normalization",
+    "baseline_accuracy": 0.66267,
+    "sobel_accuracy": 0.65367,
+    "accuracy_delta": -0.009,
+    "baseline_latency_mean_ms": 2.478,
+    "sobel_latency_mean_ms": 3.101,
+    "latency_scope": "desktop CPU ONNX Runtime reference only"
+  },
+  "int8": {
+    "baseline_accuracy": 0.30135,
+    "sobel_accuracy": 0.32234,
+    "baseline_accuracy_drop": 0.36132,
+    "sobel_accuracy_drop": 0.33133,
+    "baseline_accepted": false,
+    "sobel_accepted": false,
+    "max_accuracy_drop": 0.03
+  }
+}

@@ -15,6 +15,7 @@ import numpy as np
 
 from fall_detection_mvp import (
     REVIEW_CLASSES,
+    REVIEW_INFERENCE_PROFILES,
     OpenCvOnnxReviewBackend,
     SkeletonFeatures,
 )
@@ -1012,6 +1013,7 @@ def evaluate_classifier(
     limit: int | None = None,
     source_report: Path | None = None,
     preparation_report: Path | None = None,
+    inference_profile: str = "single",
 ) -> dict[str, Any]:
     data_root = data_root.resolve()
     manifest_path = manifest_path.resolve()
@@ -1096,7 +1098,10 @@ def evaluate_classifier(
             image_hashes_verified += 1
         image_records.append((image_path, class_index, image))
 
-    backend = OpenCvOnnxReviewBackend(model_path)
+    backend = OpenCvOnnxReviewBackend(
+        model_path,
+        inference_profile=inference_profile,
+    )
     backend.warmup(224, 10)
     confusion = np.zeros((len(REVIEW_CLASSES), len(REVIEW_CLASSES)), dtype=np.int64)
     latencies_ms: list[float] = []
@@ -1139,6 +1144,8 @@ def evaluate_classifier(
             "size_bytes": model_path.stat().st_size,
             "sha256": sha256_file(model_path),
             "classes": list(REVIEW_CLASSES),
+            "inference_profile": inference_profile,
+            "inference_views": list(backend.inference_views),
         },
         "dataset": {
             "root": portable_path(data_root),
@@ -1181,6 +1188,12 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--manifest", type=Path, required=True)
     parser.add_argument("--model", type=Path, required=True)
     parser.add_argument(
+        "--inference-profile",
+        choices=REVIEW_INFERENCE_PROFILES,
+        default="single",
+        help="Review-model preprocessing and view-ensemble profile",
+    )
+    parser.add_argument(
         "--dataset-kind",
         required=True,
         choices=("full-frame", "roi", "other"),
@@ -1207,6 +1220,7 @@ def main() -> None:
         limit=args.limit,
         source_report=args.source_report,
         preparation_report=args.preparation_report,
+        inference_profile=args.inference_profile,
     )
     output_path = args.output.resolve()
     output_path.parent.mkdir(parents=True, exist_ok=True)

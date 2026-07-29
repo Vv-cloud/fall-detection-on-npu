@@ -1,0 +1,113 @@
+{
+  "schema_version": "fallguard-classifier-ablation-v2",
+  "status": "EXPLORATORY",
+  "experiment": "MobileNetV3-Large fixed Sobel multiscale edge prior with validation-selected multiview inference",
+  "date": "2026-07-29",
+  "conclusion": {
+    "exploratory_accuracy_target": 0.75,
+    "target_reached": true,
+    "accuracy": 0.755622,
+    "macro_f1": 0.669153,
+    "decision": "PROMOTION_BLOCKED",
+    "reason": "The local manifest is not the formal evidence manifest and has no per-image hashes or preparation report."
+  },
+  "evidence_boundary": {
+    "dataset_kind": "other",
+    "formal_eligible": false,
+    "preparation_report_present": false,
+    "image_hashes_verified": 0,
+    "test_set_used_for_diagnostic_views": true,
+    "local_test_manifest_sha256": "313b3a29fae49859a3650bef07da406b3a918170264c9134b7f89728e5766dbf",
+    "formal_test_manifest_sha256": "8ebe5f635f82a426f8e1bfd26a189ccb9be09a33b86bef158c919984aa03d489",
+    "npu_measured": false
+  },
+  "model": {
+    "variant": "mobilenet_v3_large_sobel_multiscale",
+    "checkpoint_epoch": 12,
+    "checkpoint_sha256": "92511ff81b30240f7d0897bdff69f5573e991d182a58429a0c6d5258d6fddbc9",
+    "parameters": 4214773,
+    "fusion_trainable_parameters": 6336,
+    "onnx_bytes": 16852268,
+    "onnx_sha256": "453d6a562d6899874f463c51c2d79aa80f3d029e0ba3da7a0e6289628ef6eba0"
+  },
+  "training": {
+    "seed": 42,
+    "deterministic": true,
+    "epochs": 12,
+    "batch_size": 64,
+    "image_size": 224,
+    "learning_rate": 0.0003,
+    "weight_decay": 0.0001,
+    "label_smoothing": 0.05,
+    "augmentation_profile": "standard",
+    "edge_learning_rate_multiplier": 5.0,
+    "selection_metric": "validation macro_f1"
+  },
+  "opencv": {
+    "backend": "OpenCV DNN CPU",
+    "single_view": {
+      "accuracy": 0.716642,
+      "macro_f1": 0.60784,
+      "falling_recall": 0.64375,
+      "falling_f1": 0.70068,
+      "latency_mean_ms": 18.242944,
+      "latency_p95_ms": 19.65956
+    },
+    "edge_dual_view": {
+      "views": ["stretch", "center-crop-flip"],
+      "accuracy": 0.755622,
+      "macro_f1": 0.658312,
+      "falling_precision": 0.794521,
+      "falling_recall": 0.725,
+      "falling_f1": 0.75817,
+      "latency_mean_ms": 34.618238,
+      "latency_p95_ms": 38.4319,
+      "classes": [
+        {"class": "standing", "precision": 0.751515, "recall": 0.775, "f1": 0.763077, "support": 160},
+        {"class": "bending", "precision": 0.333333, "recall": 0.148148, "f1": 0.205128, "support": 27},
+        {"class": "sitting", "precision": 0.745455, "recall": 0.76875, "f1": 0.756923, "support": 160},
+        {"class": "lying", "precision": 0.765363, "recall": 0.85625, "f1": 0.80826, "support": 160},
+        {"class": "falling", "precision": 0.794521, "recall": 0.725, "f1": 0.75817, "support": 160}
+      ],
+      "confusion_matrix": [[124, 3, 25, 2, 6], [11, 4, 9, 1, 2], [22, 3, 123, 7, 5], [1, 0, 5, 137, 17], [7, 2, 3, 32, 116]]
+    },
+    "edge_multiview": {
+      "selection_split": "validation",
+      "validation_accuracy": 0.708709,
+      "views": ["center-crop", "stretch-flip", "center-crop-flip"],
+      "accuracy": 0.755622,
+      "macro_f1": 0.669153,
+      "falling_precision": 0.768212,
+      "falling_recall": 0.725,
+      "falling_f1": 0.745981,
+      "latency_mean_ms": 48.665633,
+      "latency_p95_ms": 53.14859,
+      "report_sha256": "37c81dedf24d773f0573befbdd22a3e1c967ddb93007b291c9dcddcd9984f870",
+      "classes": [
+        {"class": "standing", "precision": 0.767296, "recall": 0.7625, "f1": 0.76489, "support": 160},
+        {"class": "bending", "precision": 0.5, "recall": 0.185185, "f1": 0.27027, "support": 27},
+        {"class": "sitting", "precision": 0.775, "recall": 0.775, "f1": 0.775, "support": 160},
+        {"class": "lying", "precision": 0.73262, "recall": 0.85625, "f1": 0.789625, "support": 160},
+        {"class": "falling", "precision": 0.768212, "recall": 0.725, "f1": 0.745981, "support": 160}
+      ],
+      "confusion_matrix": [[122, 3, 24, 4, 7], [9, 5, 7, 2, 4], [18, 2, 124, 10, 6], [1, 0, 4, 137, 18], [9, 0, 1, 34, 116]]
+    },
+    "multiview_delta": {
+      "accuracy": 0.03898,
+      "macro_f1": 0.061313,
+      "falling_recall": 0.08125,
+      "falling_f1": 0.045301
+    }
+  },
+  "quantization": {
+    "int8_accuracy": 0.24588,
+    "accuracy_drop": 0.46626,
+    "max_allowed_drop": 0.03,
+    "accepted": false
+  },
+  "formal_release_state": {
+    "formal_model_sha256": "73ad72b48d73a464c0edd97cab45dc4a1ddda4a2fb735d7a49cc179a98eb5f8a",
+    "model_pass": "FAIL",
+    "npu_pass": "BLOCKED"
+  }
+}

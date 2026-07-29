@@ -29,6 +29,12 @@ from training.train_classifier import (
     IMAGENET_STD,
     build_model,
 )
+from training.classifier_model import (
+    checkpoint_backbone,
+    checkpoint_edge_fusion,
+    checkpoint_uses_edge_prior,
+    describe_model,
+)
 
 
 def eval_transform(image_size: int):
@@ -145,7 +151,13 @@ def main() -> None:
     output_root.mkdir(parents=True, exist_ok=True)
     checkpoint = torch.load(checkpoint_path, map_location="cpu", weights_only=False)
     image_size = int(checkpoint.get("image_size", 224))
-    model = build_model(len(CLASS_NAMES), pretrained=False)
+    model = build_model(
+        len(CLASS_NAMES),
+        pretrained=False,
+        edge_prior=checkpoint_uses_edge_prior(checkpoint),
+        edge_fusion=checkpoint_edge_fusion(checkpoint),
+        backbone_name=checkpoint_backbone(checkpoint),
+    )
     model.load_state_dict(checkpoint["model_state"])
     model.eval()
 
@@ -193,6 +205,7 @@ def main() -> None:
     test_rows = load_manifest(data_root, "test")[: args.evaluation_samples]
     report = {
         "classes": CLASS_NAMES,
+        "model_config": describe_model(model),
         "input_shape": [1, 3, image_size, image_size],
         "normalization": {"mean": IMAGENET_MEAN, "std": IMAGENET_STD},
         "fp32": {
