@@ -1,0 +1,1557 @@
+{
+  "schema_version": "fallguard-classifier-accuracy-v1",
+  "evidence_scope": "本机 ONNX 复测",
+  "dataset_kind": "full-frame",
+  "backend": "OpenCV DNN CPU",
+  "environment": {
+    "python": "3.12.11",
+    "opencv": "5.0.0",
+    "platform": "Windows-11-10.0.26200-SP0"
+  },
+  "model": {
+    "path": "models/fall_mobilenetv3_small_v1/fall_classifier_fp32.onnx",
+    "size_bytes": 6101539,
+    "sha256": "73ad72b48d73a464c0edd97cab45dc4a1ddda4a2fb735d7a49cc179a98eb5f8a",
+    "classes": [
+      "standing",
+      "bending",
+      "sitting",
+      "lying",
+      "falling"
+    ]
+  },
+  "dataset": {
+    "root": "data/omnifall",
+    "manifest": "data/omnifall/test_manifest.csv",
+    "manifest_sha256": "8ebe5f635f82a426f8e1bfd26a189ccb9be09a33b86bef158c919984aa03d489",
+    "manifest_samples": 667,
+    "evaluated_samples": 667,
+    "limited": false,
+    "image_hashes_verified": 667,
+    "all_evaluated_image_hashes_verified": true
+  },
+  "metrics": {
+    "accuracy": 0.662669,
+    "accuracy_ci95": {
+      "method": "Wilson score",
+      "confidence_level": 0.95,
+      "lower": 0.625947,
+      "upper": 0.697527
+    },
+    "macro_f1": 0.590577,
+    "classes": [
+      {
+        "class": "standing",
+        "precision": 0.626168,
+        "recall": 0.8375,
+        "f1": 0.716578,
+        "support": 160,
+        "precision_ci95": {
+          "method": "Wilson score",
+          "confidence_level": 0.95,
+          "lower": 0.559657,
+          "upper": 0.68823
+        },
+        "recall_ci95": {
+          "method": "Wilson score",
+          "confidence_level": 0.95,
+          "lower": 0.772547,
+          "upper": 0.886626
+        }
+      },
+      {
+        "class": "bending",
+        "precision": 0.233333,
+        "recall": 0.259259,
+        "f1": 0.245614,
+        "support": 27,
+        "precision_ci95": {
+          "method": "Wilson score",
+          "confidence_level": 0.95,
+          "lower": 0.117924,
+          "upper": 0.409283
+        },
+        "recall_ci95": {
+          "method": "Wilson score",
+          "confidence_level": 0.95,
+          "lower": 0.131704,
+          "upper": 0.446786
+        }
+      },
+      {
+        "class": "sitting",
+        "precision": 0.630952,
+        "recall": 0.6625,
+        "f1": 0.646341,
+        "support": 160,
+        "precision_ci95": {
+          "method": "Wilson score",
+          "confidence_level": 0.95,
+          "lower": 0.555818,
+          "upper": 0.700232
+        },
+        "recall_ci95": {
+          "method": "Wilson score",
+          "confidence_level": 0.95,
+          "lower": 0.586185,
+          "upper": 0.731195
+        }
+      },
+      {
+        "class": "lying",
+        "precision": 0.763158,
+        "recall": 0.725,
+        "f1": 0.74359,
+        "support": 160,
+        "precision_ci95": {
+          "method": "Wilson score",
+          "confidence_level": 0.95,
+          "lower": 0.689608,
+          "upper": 0.823734
+        },
+        "recall_ci95": {
+          "method": "Wilson score",
+          "confidence_level": 0.95,
+          "lower": 0.65115,
+          "upper": 0.788299
+        }
+      },
+      {
+        "class": "falling",
+        "precision": 0.76699,
+        "recall": 0.49375,
+        "f1": 0.60076,
+        "support": 160,
+        "precision_ci95": {
+          "method": "Wilson score",
+          "confidence_level": 0.95,
+          "lower": 0.676658,
+          "upper": 0.838124
+        },
+        "recall_ci95": {
+          "method": "Wilson score",
+          "confidence_level": 0.95,
+          "lower": 0.417342,
+          "upper": 0.570451
+        }
+      }
+    ],
+    "confusion_matrix": [
+      [
+        134,
+        7,
+        16,
+        1,
+        2
+      ],
+      [
+        11,
+        7,
+        6,
+        1,
+        2
+      ],
+      [
+        47,
+        2,
+        106,
+        4,
+        1
+      ],
+      [
+        4,
+        5,
+        16,
+        116,
+        19
+      ],
+      [
+        18,
+        9,
+        24,
+        30,
+        79
+      ]
+    ]
+  },
+  "latency_ms": {
+    "scope": "单张图片读取后，含预处理与 OpenCV DNN 推理，不含磁盘读取",
+    "mean": 4.705272,
+    "p50": 4.6263,
+    "p95": 5.95833,
+    "p99": 6.743648
+  },
+  "elapsed_seconds": 5.933,
+  "misclassified_preview": [
+    {
+      "image": "test/bending/fall__fall_ch_036__11_0002501_0.jpg.bin",
+      "actual": "bending",
+      "predicted": "sitting",
+      "confidence": 0.757453
+    },
+    {
+      "image": "test/bending/fall__fall_ch_159__11_0001391_0.jpg.bin",
+      "actual": "bending",
+      "predicted": "sitting",
+      "confidence": 0.713766
+    },
+    {
+      "image": "test/bending/fall__fall_mi_135__12_0000000_1.jpg.bin",
+      "actual": "bending",
+      "predicted": "standing",
+      "confidence": 0.48651
+    },
+    {
+      "image": "test/bending/fall__fall_to_088__11_0003312_0.jpg.bin",
+      "actual": "bending",
+      "predicted": "sitting",
+      "confidence": 0.81629
+    },
+    {
+      "image": "test/bending/fall__fall_to_178__10_0003067_0.jpg.bin",
+      "actual": "bending",
+      "predicted": "falling",
+      "confidence": 0.605424
+    },
+    {
+      "image": "test/bending/fall__fall_yo_085__11_0002819_0.jpg.bin",
+      "actual": "bending",
+      "predicted": "sitting",
+      "confidence": 0.748644
+    },
+    {
+      "image": "test/bending/fallen__fallen_te_077__11_0004040_1.jpg.bin",
+      "actual": "bending",
+      "predicted": "standing",
+      "confidence": 0.560991
+    },
+    {
+      "image": "test/bending/other__other_ch_007__13_0000000_0.jpg.bin",
+      "actual": "bending",
+      "predicted": "lying",
+      "confidence": 0.436778
+    },
+    {
+      "image": "test/bending/other__other_ch_153__11_0000000_0.jpg.bin",
+      "actual": "bending",
+      "predicted": "standing",
+      "confidence": 0.668206
+    },
+    {
+      "image": "test/bending/other__other_el_039__12_0000000_0.jpg.bin",
+      "actual": "bending",
+      "predicted": "standing",
+      "confidence": 0.493861
+    },
+    {
+      "image": "test/bending/other__other_mi_111__12_0000000_1.jpg.bin",
+      "actual": "bending",
+      "predicted": "standing",
+      "confidence": 0.866059
+    },
+    {
+      "image": "test/bending/other__other_mi_111__13_0002310_0.jpg.bin",
+      "actual": "bending",
+      "predicted": "standing",
+      "confidence": 0.831495
+    },
+    {
+      "image": "test/bending/other__other_te_022__11_0000000_0.jpg.bin",
+      "actual": "bending",
+      "predicted": "standing",
+      "confidence": 0.846536
+    },
+    {
+      "image": "test/bending/other__other_te_160__12_0001556_1.jpg.bin",
+      "actual": "bending",
+      "predicted": "standing",
+      "confidence": 0.934694
+    },
+    {
+      "image": "test/bending/other__other_te_175__12_0000944_0.jpg.bin",
+      "actual": "bending",
+      "predicted": "sitting",
+      "confidence": 0.852422
+    },
+    {
+      "image": "test/bending/other__other_te_175__12_0004877_2.jpg.bin",
+      "actual": "bending",
+      "predicted": "standing",
+      "confidence": 0.933061
+    },
+    {
+      "image": "test/bending/stand_up__stand_up_ch_046__11_0003071_0.jpg.bin",
+      "actual": "bending",
+      "predicted": "standing",
+      "confidence": 0.75765
+    },
+    {
+      "image": "test/bending/stand_up__stand_up_mi_148__11_0001152_0.jpg.bin",
+      "actual": "bending",
+      "predicted": "standing",
+      "confidence": 0.470546
+    },
+    {
+      "image": "test/bending/stand_up__stand_up_te_017__13_0000000_0.jpg.bin",
+      "actual": "bending",
+      "predicted": "sitting",
+      "confidence": 0.92957
+    },
+    {
+      "image": "test/bending/stand_up__stand_up_to_125__13_0000000_0.jpg.bin",
+      "actual": "bending",
+      "predicted": "falling",
+      "confidence": 0.73652
+    },
+    {
+      "image": "test/falling/fall__fall_ch_036__1_0000000_1.jpg.bin",
+      "actual": "falling",
+      "predicted": "bending",
+      "confidence": 0.473622
+    },
+    {
+      "image": "test/falling/fall__fall_ch_043__1_0002880_0.jpg.bin",
+      "actual": "falling",
+      "predicted": "lying",
+      "confidence": 0.293975
+    },
+    {
+      "image": "test/falling/fall__fall_ch_129__2_0002165_0.jpg.bin",
+      "actual": "falling",
+      "predicted": "bending",
+      "confidence": 0.734912
+    },
+    {
+      "image": "test/falling/fall__fall_el_025__1_0000000_1.jpg.bin",
+      "actual": "falling",
+      "predicted": "lying",
+      "confidence": 0.464191
+    },
+    {
+      "image": "test/falling/fall__fall_el_025__2_0000761_0.jpg.bin",
+      "actual": "falling",
+      "predicted": "lying",
+      "confidence": 0.477957
+    },
+    {
+      "image": "test/falling/fall__fall_el_032__1_0000000_0.jpg.bin",
+      "actual": "falling",
+      "predicted": "standing",
+      "confidence": 0.419579
+    },
+    {
+      "image": "test/falling/fall__fall_el_052__1_0000000_0.jpg.bin",
+      "actual": "falling",
+      "predicted": "sitting",
+      "confidence": 0.549553
+    },
+    {
+      "image": "test/falling/fall__fall_el_120__1_0000000_0.jpg.bin",
+      "actual": "falling",
+      "predicted": "standing",
+      "confidence": 0.535568
+    },
+    {
+      "image": "test/falling/fall__fall_el_121__1_0000000_0.jpg.bin",
+      "actual": "falling",
+      "predicted": "standing",
+      "confidence": 0.336886
+    },
+    {
+      "image": "test/falling/fall__fall_el_134__2_0001691_0.jpg.bin",
+      "actual": "falling",
+      "predicted": "bending",
+      "confidence": 0.424224
+    },
+    {
+      "image": "test/falling/fall__fall_mi_007__2_0002312_0.jpg.bin",
+      "actual": "falling",
+      "predicted": "sitting",
+      "confidence": 0.528294
+    },
+    {
+      "image": "test/falling/fall__fall_mi_024__1_0000000_1.jpg.bin",
+      "actual": "falling",
+      "predicted": "sitting",
+      "confidence": 0.34497
+    },
+    {
+      "image": "test/falling/fall__fall_mi_045__2_0000404_0.jpg.bin",
+      "actual": "falling",
+      "predicted": "lying",
+      "confidence": 0.404662
+    },
+    {
+      "image": "test/falling/fall__fall_mi_089__2_0001804_1.jpg.bin",
+      "actual": "falling",
+      "predicted": "lying",
+      "confidence": 0.368239
+    },
+    {
+      "image": "test/falling/fall__fall_mi_115__1_0000000_0.jpg.bin",
+      "actual": "falling",
+      "predicted": "sitting",
+      "confidence": 0.451709
+    },
+    {
+      "image": "test/falling/fall__fall_mi_135__1_0001339_0.jpg.bin",
+      "actual": "falling",
+      "predicted": "sitting",
+      "confidence": 0.378759
+    },
+    {
+      "image": "test/falling/fall__fall_te_035__1_0000778_1.jpg.bin",
+      "actual": "falling",
+      "predicted": "standing",
+      "confidence": 0.906463
+    },
+    {
+      "image": "test/falling/fall__fall_te_073__1_0000000_0.jpg.bin",
+      "actual": "falling",
+      "predicted": "bending",
+      "confidence": 0.772762
+    },
+    {
+      "image": "test/falling/fall__fall_te_086__1_0000000_0.jpg.bin",
+      "actual": "falling",
+      "predicted": "standing",
+      "confidence": 0.531908
+    },
+    {
+      "image": "test/falling/fall__fall_te_146__1_0000000_1.jpg.bin",
+      "actual": "falling",
+      "predicted": "bending",
+      "confidence": 0.712567
+    },
+    {
+      "image": "test/falling/fall__fall_te_151__1_0000000_0.jpg.bin",
+      "actual": "falling",
+      "predicted": "bending",
+      "confidence": 0.312493
+    },
+    {
+      "image": "test/falling/fall__fall_to_046__2_0000734_0.jpg.bin",
+      "actual": "falling",
+      "predicted": "standing",
+      "confidence": 0.820006
+    },
+    {
+      "image": "test/falling/fall__fall_to_089__2_0001343_0.jpg.bin",
+      "actual": "falling",
+      "predicted": "standing",
+      "confidence": 0.509266
+    },
+    {
+      "image": "test/falling/fall__fall_to_120__1_0000000_0.jpg.bin",
+      "actual": "falling",
+      "predicted": "standing",
+      "confidence": 0.716334
+    },
+    {
+      "image": "test/falling/fall__fall_to_150__1_0000790_0.jpg.bin",
+      "actual": "falling",
+      "predicted": "sitting",
+      "confidence": 0.496536
+    },
+    {
+      "image": "test/falling/fall__fall_to_159__1_0000000_0.jpg.bin",
+      "actual": "falling",
+      "predicted": "bending",
+      "confidence": 0.336971
+    },
+    {
+      "image": "test/falling/fall__fall_to_165__2_0001970_0.jpg.bin",
+      "actual": "falling",
+      "predicted": "standing",
+      "confidence": 0.894381
+    },
+    {
+      "image": "test/falling/fall__fall_yo_053__1_0000000_0.jpg.bin",
+      "actual": "falling",
+      "predicted": "standing",
+      "confidence": 0.517418
+    },
+    {
+      "image": "test/falling/fall__fall_yo_114__1_0000000_0.jpg.bin",
+      "actual": "falling",
+      "predicted": "standing",
+      "confidence": 0.407864
+    },
+    {
+      "image": "test/falling/fall__fall_yo_122__1_0000000_1.jpg.bin",
+      "actual": "falling",
+      "predicted": "sitting",
+      "confidence": 0.649812
+    },
+    {
+      "image": "test/falling/fall__fall_yo_122__2_0001072_0.jpg.bin",
+      "actual": "falling",
+      "predicted": "sitting",
+      "confidence": 0.715195
+    },
+    {
+      "image": "test/falling/fall__fall_yo_125__1_0000000_0.jpg.bin",
+      "actual": "falling",
+      "predicted": "sitting",
+      "confidence": 0.779324
+    },
+    {
+      "image": "test/falling/fall__fall_yo_130__1_0000000_0.jpg.bin",
+      "actual": "falling",
+      "predicted": "standing",
+      "confidence": 0.476798
+    },
+    {
+      "image": "test/falling/fall__fall_yo_130__2_0001719_1.jpg.bin",
+      "actual": "falling",
+      "predicted": "standing",
+      "confidence": 0.365755
+    },
+    {
+      "image": "test/falling/fall__fall_yo_140__1_0000000_0.jpg.bin",
+      "actual": "falling",
+      "predicted": "sitting",
+      "confidence": 0.338072
+    },
+    {
+      "image": "test/falling/fall__fall_yo_164__1_0000943_0.jpg.bin",
+      "actual": "falling",
+      "predicted": "standing",
+      "confidence": 0.495836
+    },
+    {
+      "image": "test/falling/fall__fall_yo_167__1_0000000_0.jpg.bin",
+      "actual": "falling",
+      "predicted": "sitting",
+      "confidence": 0.711287
+    },
+    {
+      "image": "test/falling/fallen__fallen_ch_026__1_0000000_0.jpg.bin",
+      "actual": "falling",
+      "predicted": "bending",
+      "confidence": 0.54249
+    },
+    {
+      "image": "test/falling/fallen__fallen_ch_070__1_0000000_0.jpg.bin",
+      "actual": "falling",
+      "predicted": "lying",
+      "confidence": 0.8341
+    },
+    {
+      "image": "test/falling/fallen__fallen_ch_113__1_0000000_0.jpg.bin",
+      "actual": "falling",
+      "predicted": "lying",
+      "confidence": 0.495637
+    },
+    {
+      "image": "test/falling/fallen__fallen_ch_142__1_0000000_0.jpg.bin",
+      "actual": "falling",
+      "predicted": "lying",
+      "confidence": 0.444508
+    },
+    {
+      "image": "test/falling/fallen__fallen_ch_142__2_0002277_1.jpg.bin",
+      "actual": "falling",
+      "predicted": "lying",
+      "confidence": 0.965652
+    },
+    {
+      "image": "test/falling/fallen__fallen_ch_176__2_0000735_0.jpg.bin",
+      "actual": "falling",
+      "predicted": "sitting",
+      "confidence": 0.428152
+    },
+    {
+      "image": "test/falling/fallen__fallen_ch_190__2_0001069_0.jpg.bin",
+      "actual": "falling",
+      "predicted": "lying",
+      "confidence": 0.857163
+    },
+    {
+      "image": "test/falling/fallen__fallen_el_004__1_0000000_0.jpg.bin",
+      "actual": "falling",
+      "predicted": "bending",
+      "confidence": 0.400334
+    },
+    {
+      "image": "test/falling/fallen__fallen_el_043__2_0001010_0.jpg.bin",
+      "actual": "falling",
+      "predicted": "sitting",
+      "confidence": 0.96181
+    },
+    {
+      "image": "test/falling/fallen__fallen_el_081__1_0000000_1.jpg.bin",
+      "actual": "falling",
+      "predicted": "lying",
+      "confidence": 0.684827
+    },
+    {
+      "image": "test/falling/fallen__fallen_el_081__2_0000701_0.jpg.bin",
+      "actual": "falling",
+      "predicted": "lying",
+      "confidence": 0.782968
+    },
+    {
+      "image": "test/falling/fallen__fallen_el_090__2_0002421_0.jpg.bin",
+      "actual": "falling",
+      "predicted": "lying",
+      "confidence": 0.554797
+    },
+    {
+      "image": "test/falling/fallen__fallen_el_113__2_0001542_0.jpg.bin",
+      "actual": "falling",
+      "predicted": "standing",
+      "confidence": 0.5385
+    },
+    {
+      "image": "test/falling/fallen__fallen_el_120__2_0000586_0.jpg.bin",
+      "actual": "falling",
+      "predicted": "sitting",
+      "confidence": 0.605983
+    },
+    {
+      "image": "test/falling/fallen__fallen_el_125__1_0000000_0.jpg.bin",
+      "actual": "falling",
+      "predicted": "sitting",
+      "confidence": 0.828563
+    },
+    {
+      "image": "test/falling/fallen__fallen_el_131__1_0000000_1.jpg.bin",
+      "actual": "falling",
+      "predicted": "lying",
+      "confidence": 0.742448
+    },
+    {
+      "image": "test/falling/fallen__fallen_mi_026__1_0000000_0.jpg.bin",
+      "actual": "falling",
+      "predicted": "lying",
+      "confidence": 0.630998
+    },
+    {
+      "image": "test/falling/fallen__fallen_mi_045__1_0000000_0.jpg.bin",
+      "actual": "falling",
+      "predicted": "sitting",
+      "confidence": 0.810476
+    },
+    {
+      "image": "test/falling/fallen__fallen_mi_045__2_0001665_1.jpg.bin",
+      "actual": "falling",
+      "predicted": "lying",
+      "confidence": 0.844506
+    },
+    {
+      "image": "test/falling/fallen__fallen_mi_080__1_0000875_1.jpg.bin",
+      "actual": "falling",
+      "predicted": "sitting",
+      "confidence": 0.408364
+    },
+    {
+      "image": "test/falling/fallen__fallen_mi_080__2_0002672_0.jpg.bin",
+      "actual": "falling",
+      "predicted": "sitting",
+      "confidence": 0.394506
+    },
+    {
+      "image": "test/falling/fallen__fallen_mi_098__2_0001632_0.jpg.bin",
+      "actual": "falling",
+      "predicted": "standing",
+      "confidence": 0.892061
+    },
+    {
+      "image": "test/falling/fallen__fallen_mi_130__2_0000000_0.jpg.bin",
+      "actual": "falling",
+      "predicted": "sitting",
+      "confidence": 0.47954
+    },
+    {
+      "image": "test/falling/fallen__fallen_mi_147__2_0001370_1.jpg.bin",
+      "actual": "falling",
+      "predicted": "lying",
+      "confidence": 0.511274
+    },
+    {
+      "image": "test/falling/fallen__fallen_mi_197__1_0000000_1.jpg.bin",
+      "actual": "falling",
+      "predicted": "sitting",
+      "confidence": 0.720277
+    },
+    {
+      "image": "test/falling/fallen__fallen_te_025__2_0001749_0.jpg.bin",
+      "actual": "falling",
+      "predicted": "lying",
+      "confidence": 0.831664
+    },
+    {
+      "image": "test/falling/fallen__fallen_te_077__1_0000000_0.jpg.bin",
+      "actual": "falling",
+      "predicted": "sitting",
+      "confidence": 0.46307
+    },
+    {
+      "image": "test/falling/fallen__fallen_te_081__1_0000000_0.jpg.bin",
+      "actual": "falling",
+      "predicted": "sitting",
+      "confidence": 0.628466
+    },
+    {
+      "image": "test/falling/fallen__fallen_te_092__2_0001323_0.jpg.bin",
+      "actual": "falling",
+      "predicted": "lying",
+      "confidence": 0.51821
+    },
+    {
+      "image": "test/falling/fallen__fallen_te_095__2_0000000_0.jpg.bin",
+      "actual": "falling",
+      "predicted": "lying",
+      "confidence": 0.487451
+    },
+    {
+      "image": "test/falling/fallen__fallen_te_177__2_0001416_0.jpg.bin",
+      "actual": "falling",
+      "predicted": "lying",
+      "confidence": 0.562128
+    },
+    {
+      "image": "test/falling/fallen__fallen_to_038__1_0000000_0.jpg.bin",
+      "actual": "falling",
+      "predicted": "lying",
+      "confidence": 0.803174
+    },
+    {
+      "image": "test/falling/fallen__fallen_to_042__2_0000387_0.jpg.bin",
+      "actual": "falling",
+      "predicted": "lying",
+      "confidence": 0.888407
+    },
+    {
+      "image": "test/falling/fallen__fallen_to_061__1_0000000_0.jpg.bin",
+      "actual": "falling",
+      "predicted": "standing",
+      "confidence": 0.373942
+    },
+    {
+      "image": "test/falling/fallen__fallen_to_086__2_0000718_0.jpg.bin",
+      "actual": "falling",
+      "predicted": "sitting",
+      "confidence": 0.670362
+    },
+    {
+      "image": "test/falling/fallen__fallen_to_089__1_0000000_0.jpg.bin",
+      "actual": "falling",
+      "predicted": "lying",
+      "confidence": 0.737596
+    },
+    {
+      "image": "test/falling/fallen__fallen_to_089__2_0000800_1.jpg.bin",
+      "actual": "falling",
+      "predicted": "lying",
+      "confidence": 0.923046
+    },
+    {
+      "image": "test/falling/fallen__fallen_to_144__2_0000629_0.jpg.bin",
+      "actual": "falling",
+      "predicted": "lying",
+      "confidence": 0.810759
+    },
+    {
+      "image": "test/falling/fallen__fallen_to_145__1_0000000_0.jpg.bin",
+      "actual": "falling",
+      "predicted": "lying",
+      "confidence": 0.387691
+    },
+    {
+      "image": "test/falling/fallen__fallen_to_147__1_0000000_0.jpg.bin",
+      "actual": "falling",
+      "predicted": "sitting",
+      "confidence": 0.865229
+    },
+    {
+      "image": "test/falling/fallen__fallen_to_168__2_0000000_0.jpg.bin",
+      "actual": "falling",
+      "predicted": "lying",
+      "confidence": 0.724698
+    },
+    {
+      "image": "test/falling/fallen__fallen_to_185__2_0002103_0.jpg.bin",
+      "actual": "falling",
+      "predicted": "lying",
+      "confidence": 0.572062
+    },
+    {
+      "image": "test/falling/fallen__fallen_yo_001__2_0001436_0.jpg.bin",
+      "actual": "falling",
+      "predicted": "lying",
+      "confidence": 0.804438
+    },
+    {
+      "image": "test/falling/fallen__fallen_yo_088__1_0000000_0.jpg.bin",
+      "actual": "falling",
+      "predicted": "standing",
+      "confidence": 0.85656
+    },
+    {
+      "image": "test/lying/fallen__fallen_mi_172__6_0001508_0.jpg.bin",
+      "actual": "lying",
+      "predicted": "falling",
+      "confidence": 0.653247
+    },
+    {
+      "image": "test/lying/lie_down__lie_down_ch_015__6_0004316_1.jpg.bin",
+      "actual": "lying",
+      "predicted": "sitting",
+      "confidence": 0.881787
+    },
+    {
+      "image": "test/lying/lie_down__lie_down_ch_027__5_0000000_1.jpg.bin",
+      "actual": "lying",
+      "predicted": "falling",
+      "confidence": 0.771862
+    },
+    {
+      "image": "test/lying/lie_down__lie_down_ch_027__6_0001831_0.jpg.bin",
+      "actual": "lying",
+      "predicted": "falling",
+      "confidence": 0.591053
+    },
+    {
+      "image": "test/lying/lie_down__lie_down_ch_045__5_0000000_0.jpg.bin",
+      "actual": "lying",
+      "predicted": "falling",
+      "confidence": 0.436092
+    },
+    {
+      "image": "test/lying/lie_down__lie_down_ch_123__5_0000000_0.jpg.bin",
+      "actual": "lying",
+      "predicted": "falling",
+      "confidence": 0.665003
+    },
+    {
+      "image": "test/lying/lie_down__lie_down_ch_133__5_0000000_0.jpg.bin",
+      "actual": "lying",
+      "predicted": "standing",
+      "confidence": 0.486875
+    },
+    {
+      "image": "test/lying/lie_down__lie_down_ch_137__6_0004612_0.jpg.bin",
+      "actual": "lying",
+      "predicted": "falling",
+      "confidence": 0.636449
+    },
+    {
+      "image": "test/lying/lie_down__lie_down_el_016__5_0000000_1.jpg.bin",
+      "actual": "lying",
+      "predicted": "standing",
+      "confidence": 0.605133
+    },
+    {
+      "image": "test/lying/lie_down__lie_down_el_022__5_0000000_0.jpg.bin",
+      "actual": "lying",
+      "predicted": "sitting",
+      "confidence": 0.631131
+    },
+    {
+      "image": "test/lying/lie_down__lie_down_el_106__6_0002841_0.jpg.bin",
+      "actual": "lying",
+      "predicted": "sitting",
+      "confidence": 0.586487
+    },
+    {
+      "image": "test/lying/lie_down__lie_down_mi_140__6_0002064_0.jpg.bin",
+      "actual": "lying",
+      "predicted": "sitting",
+      "confidence": 0.475438
+    },
+    {
+      "image": "test/lying/lie_down__lie_down_mi_180__6_0002088_0.jpg.bin",
+      "actual": "lying",
+      "predicted": "bending",
+      "confidence": 0.348623
+    },
+    {
+      "image": "test/lying/lie_down__lie_down_te_021__5_0000000_1.jpg.bin",
+      "actual": "lying",
+      "predicted": "bending",
+      "confidence": 0.353822
+    },
+    {
+      "image": "test/lying/lie_down__lie_down_te_074__5_0001432_0.jpg.bin",
+      "actual": "lying",
+      "predicted": "falling",
+      "confidence": 0.804823
+    },
+    {
+      "image": "test/lying/lie_down__lie_down_te_117__5_0000000_0.jpg.bin",
+      "actual": "lying",
+      "predicted": "falling",
+      "confidence": 0.622055
+    },
+    {
+      "image": "test/lying/lie_down__lie_down_te_140__5_0000838_1.jpg.bin",
+      "actual": "lying",
+      "predicted": "bending",
+      "confidence": 0.38674
+    },
+    {
+      "image": "test/lying/lie_down__lie_down_te_156__5_0000000_0.jpg.bin",
+      "actual": "lying",
+      "predicted": "sitting",
+      "confidence": 0.809689
+    },
+    {
+      "image": "test/lying/lie_down__lie_down_te_165__5_0000000_0.jpg.bin",
+      "actual": "lying",
+      "predicted": "falling",
+      "confidence": 0.388792
+    },
+    {
+      "image": "test/lying/lie_down__lie_down_te_181__5_0000873_1.jpg.bin",
+      "actual": "lying",
+      "predicted": "sitting",
+      "confidence": 0.846056
+    },
+    {
+      "image": "test/lying/lie_down__lie_down_to_063__5_0000000_0.jpg.bin",
+      "actual": "lying",
+      "predicted": "falling",
+      "confidence": 0.53121
+    },
+    {
+      "image": "test/lying/lie_down__lie_down_to_067__5_0001440_0.jpg.bin",
+      "actual": "lying",
+      "predicted": "falling",
+      "confidence": 0.616667
+    },
+    {
+      "image": "test/lying/lie_down__lie_down_to_070__5_0003861_1.jpg.bin",
+      "actual": "lying",
+      "predicted": "falling",
+      "confidence": 0.881062
+    },
+    {
+      "image": "test/lying/lie_down__lie_down_to_070__6_0000000_0.jpg.bin",
+      "actual": "lying",
+      "predicted": "bending",
+      "confidence": 0.299064
+    },
+    {
+      "image": "test/lying/lie_down__lie_down_yo_076__6_0004642_0.jpg.bin",
+      "actual": "lying",
+      "predicted": "standing",
+      "confidence": 0.552999
+    },
+    {
+      "image": "test/lying/lie_down__lie_down_yo_103__5_0000000_0.jpg.bin",
+      "actual": "lying",
+      "predicted": "sitting",
+      "confidence": 0.636395
+    },
+    {
+      "image": "test/lying/lie_down__lie_down_yo_106__6_0002425_0.jpg.bin",
+      "actual": "lying",
+      "predicted": "sitting",
+      "confidence": 0.694373
+    },
+    {
+      "image": "test/lying/lie_down__lie_down_yo_183__5_0000000_0.jpg.bin",
+      "actual": "lying",
+      "predicted": "sitting",
+      "confidence": 0.73
+    },
+    {
+      "image": "test/lying/lie_down__lie_down_yo_186__5_0000000_1.jpg.bin",
+      "actual": "lying",
+      "predicted": "sitting",
+      "confidence": 0.961987
+    },
+    {
+      "image": "test/lying/lie_down__lie_down_yo_186__6_0001132_0.jpg.bin",
+      "actual": "lying",
+      "predicted": "sitting",
+      "confidence": 0.665233
+    },
+    {
+      "image": "test/lying/lie_down__lie_down_yo_199__5_0000000_0.jpg.bin",
+      "actual": "lying",
+      "predicted": "falling",
+      "confidence": 0.58489
+    },
+    {
+      "image": "test/lying/lying__lying_el_027__6_0000000_0.jpg.bin",
+      "actual": "lying",
+      "predicted": "sitting",
+      "confidence": 0.821518
+    },
+    {
+      "image": "test/lying/lying__lying_el_121__6_0000000_0.jpg.bin",
+      "actual": "lying",
+      "predicted": "sitting",
+      "confidence": 0.533724
+    },
+    {
+      "image": "test/lying/lying__lying_mi_003__6_0000000_0.jpg.bin",
+      "actual": "lying",
+      "predicted": "standing",
+      "confidence": 0.52525
+    },
+    {
+      "image": "test/lying/lying__lying_mi_013__6_0000000_0.jpg.bin",
+      "actual": "lying",
+      "predicted": "falling",
+      "confidence": 0.412414
+    },
+    {
+      "image": "test/lying/lying__lying_te_063__6_0000000_0.jpg.bin",
+      "actual": "lying",
+      "predicted": "falling",
+      "confidence": 0.690164
+    },
+    {
+      "image": "test/lying/lying__lying_te_176__6_0000000_0.jpg.bin",
+      "actual": "lying",
+      "predicted": "sitting",
+      "confidence": 0.440143
+    },
+    {
+      "image": "test/lying/lying__lying_to_080__6_0000000_0.jpg.bin",
+      "actual": "lying",
+      "predicted": "sitting",
+      "confidence": 0.35325
+    },
+    {
+      "image": "test/lying/lying__lying_to_127__6_0000000_0.jpg.bin",
+      "actual": "lying",
+      "predicted": "falling",
+      "confidence": 0.822102
+    },
+    {
+      "image": "test/lying/lying__lying_to_131__6_0000000_0.jpg.bin",
+      "actual": "lying",
+      "predicted": "falling",
+      "confidence": 0.73927
+    },
+    {
+      "image": "test/lying/lying__lying_to_159__6_0000000_0.jpg.bin",
+      "actual": "lying",
+      "predicted": "sitting",
+      "confidence": 0.355545
+    },
+    {
+      "image": "test/lying/lying__lying_to_165__6_0000000_0.jpg.bin",
+      "actual": "lying",
+      "predicted": "falling",
+      "confidence": 0.47227
+    },
+    {
+      "image": "test/lying/stand_up__stand_up_mi_025__6_0000000_0.jpg.bin",
+      "actual": "lying",
+      "predicted": "falling",
+      "confidence": 0.716394
+    },
+    {
+      "image": "test/lying/stand_up__stand_up_yo_033__6_0000000_0.jpg.bin",
+      "actual": "lying",
+      "predicted": "bending",
+      "confidence": 0.483482
+    },
+    {
+      "image": "test/sitting/fall__fall_te_146__4_0003719_0.jpg.bin",
+      "actual": "sitting",
+      "predicted": "standing",
+      "confidence": 0.616721
+    },
+    {
+      "image": "test/sitting/fall__fall_yo_114__4_0001331_1.jpg.bin",
+      "actual": "sitting",
+      "predicted": "falling",
+      "confidence": 0.508671
+    },
+    {
+      "image": "test/sitting/fallen__fallen_mi_197__4_0001163_0.jpg.bin",
+      "actual": "sitting",
+      "predicted": "standing",
+      "confidence": 0.457741
+    },
+    {
+      "image": "test/sitting/fallen__fallen_te_075__4_0003681_0.jpg.bin",
+      "actual": "sitting",
+      "predicted": "standing",
+      "confidence": 0.711048
+    },
+    {
+      "image": "test/sitting/lie_down__lie_down_ch_185__3_0000000_1.jpg.bin",
+      "actual": "sitting",
+      "predicted": "standing",
+      "confidence": 0.433571
+    },
+    {
+      "image": "test/sitting/lie_down__lie_down_te_074__3_0000000_1.jpg.bin",
+      "actual": "sitting",
+      "predicted": "standing",
+      "confidence": 0.97686
+    },
+    {
+      "image": "test/sitting/lie_down__lie_down_te_112__4_0000804_0.jpg.bin",
+      "actual": "sitting",
+      "predicted": "lying",
+      "confidence": 0.669308
+    },
+    {
+      "image": "test/sitting/lie_down__lie_down_te_139__3_0000000_1.jpg.bin",
+      "actual": "sitting",
+      "predicted": "standing",
+      "confidence": 0.671124
+    },
+    {
+      "image": "test/sitting/lie_down__lie_down_yo_196__3_0000000_0.jpg.bin",
+      "actual": "sitting",
+      "predicted": "bending",
+      "confidence": 0.497506
+    },
+    {
+      "image": "test/sitting/sit_down__sit_down_ch_055__4_0003106_1.jpg.bin",
+      "actual": "sitting",
+      "predicted": "bending",
+      "confidence": 0.79212
+    },
+    {
+      "image": "test/sitting/sit_down__sit_down_ch_066__3_0000000_1.jpg.bin",
+      "actual": "sitting",
+      "predicted": "standing",
+      "confidence": 0.428719
+    },
+    {
+      "image": "test/sitting/sit_down__sit_down_ch_181__4_0003233_0.jpg.bin",
+      "actual": "sitting",
+      "predicted": "standing",
+      "confidence": 0.400106
+    },
+    {
+      "image": "test/sitting/sit_down__sit_down_el_002__3_0000000_1.jpg.bin",
+      "actual": "sitting",
+      "predicted": "standing",
+      "confidence": 0.935277
+    },
+    {
+      "image": "test/sitting/sit_down__sit_down_el_002__4_0001985_0.jpg.bin",
+      "actual": "sitting",
+      "predicted": "standing",
+      "confidence": 0.748272
+    },
+    {
+      "image": "test/sitting/sit_down__sit_down_el_053__3_0000000_0.jpg.bin",
+      "actual": "sitting",
+      "predicted": "standing",
+      "confidence": 0.666995
+    },
+    {
+      "image": "test/sitting/sit_down__sit_down_el_053__4_0001983_1.jpg.bin",
+      "actual": "sitting",
+      "predicted": "standing",
+      "confidence": 0.546977
+    },
+    {
+      "image": "test/sitting/sit_down__sit_down_el_068__3_0000000_0.jpg.bin",
+      "actual": "sitting",
+      "predicted": "standing",
+      "confidence": 0.476065
+    },
+    {
+      "image": "test/sitting/sit_down__sit_down_mi_148__3_0000000_0.jpg.bin",
+      "actual": "sitting",
+      "predicted": "standing",
+      "confidence": 0.772108
+    },
+    {
+      "image": "test/sitting/sit_down__sit_down_mi_193__4_0001858_0.jpg.bin",
+      "actual": "sitting",
+      "predicted": "lying",
+      "confidence": 0.348469
+    },
+    {
+      "image": "test/sitting/sit_down__sit_down_mi_197__3_0000000_0.jpg.bin",
+      "actual": "sitting",
+      "predicted": "standing",
+      "confidence": 0.488409
+    },
+    {
+      "image": "test/sitting/sit_down__sit_down_te_016__4_0002378_0.jpg.bin",
+      "actual": "sitting",
+      "predicted": "standing",
+      "confidence": 0.772454
+    },
+    {
+      "image": "test/sitting/sit_down__sit_down_te_023__3_0000000_0.jpg.bin",
+      "actual": "sitting",
+      "predicted": "standing",
+      "confidence": 0.707114
+    },
+    {
+      "image": "test/sitting/sit_down__sit_down_te_091__4_0002239_0.jpg.bin",
+      "actual": "sitting",
+      "predicted": "standing",
+      "confidence": 0.50299
+    },
+    {
+      "image": "test/sitting/sit_down__sit_down_te_118__3_0000000_0.jpg.bin",
+      "actual": "sitting",
+      "predicted": "standing",
+      "confidence": 0.445313
+    },
+    {
+      "image": "test/sitting/sit_down__sit_down_te_136__4_0002508_0.jpg.bin",
+      "actual": "sitting",
+      "predicted": "standing",
+      "confidence": 0.639309
+    },
+    {
+      "image": "test/sitting/sit_down__sit_down_te_146__3_0000000_1.jpg.bin",
+      "actual": "sitting",
+      "predicted": "standing",
+      "confidence": 0.706725
+    },
+    {
+      "image": "test/sitting/sit_down__sit_down_te_146__4_0002107_0.jpg.bin",
+      "actual": "sitting",
+      "predicted": "standing",
+      "confidence": 0.668348
+    },
+    {
+      "image": "test/sitting/sit_down__sit_down_te_171__3_0000000_0.jpg.bin",
+      "actual": "sitting",
+      "predicted": "standing",
+      "confidence": 0.989064
+    },
+    {
+      "image": "test/sitting/sit_down__sit_down_te_191__3_0000000_1.jpg.bin",
+      "actual": "sitting",
+      "predicted": "standing",
+      "confidence": 0.900298
+    },
+    {
+      "image": "test/sitting/sit_down__sit_down_te_191__4_0003340_0.jpg.bin",
+      "actual": "sitting",
+      "predicted": "standing",
+      "confidence": 0.959045
+    },
+    {
+      "image": "test/sitting/sit_down__sit_down_to_019__3_0000000_0.jpg.bin",
+      "actual": "sitting",
+      "predicted": "standing",
+      "confidence": 0.590826
+    },
+    {
+      "image": "test/sitting/sit_down__sit_down_to_107__4_0003323_0.jpg.bin",
+      "actual": "sitting",
+      "predicted": "standing",
+      "confidence": 0.922191
+    },
+    {
+      "image": "test/sitting/sit_down__sit_down_to_113__4_0002190_0.jpg.bin",
+      "actual": "sitting",
+      "predicted": "standing",
+      "confidence": 0.68251
+    },
+    {
+      "image": "test/sitting/sit_down__sit_down_to_172__3_0000799_1.jpg.bin",
+      "actual": "sitting",
+      "predicted": "standing",
+      "confidence": 0.689617
+    },
+    {
+      "image": "test/sitting/sit_down__sit_down_to_192__4_0001748_0.jpg.bin",
+      "actual": "sitting",
+      "predicted": "standing",
+      "confidence": 0.73216
+    },
+    {
+      "image": "test/sitting/sit_down__sit_down_yo_008__4_0001580_0.jpg.bin",
+      "actual": "sitting",
+      "predicted": "lying",
+      "confidence": 0.761022
+    },
+    {
+      "image": "test/sitting/sit_down__sit_down_yo_026__3_0000000_0.jpg.bin",
+      "actual": "sitting",
+      "predicted": "standing",
+      "confidence": 0.740287
+    },
+    {
+      "image": "test/sitting/sit_down__sit_down_yo_063__3_0000000_0.jpg.bin",
+      "actual": "sitting",
+      "predicted": "standing",
+      "confidence": 0.559694
+    },
+    {
+      "image": "test/sitting/sit_down__sit_down_yo_079__4_0003386_0.jpg.bin",
+      "actual": "sitting",
+      "predicted": "standing",
+      "confidence": 0.878619
+    },
+    {
+      "image": "test/sitting/sit_down__sit_down_yo_111__4_0003152_0.jpg.bin",
+      "actual": "sitting",
+      "predicted": "standing",
+      "confidence": 0.940909
+    },
+    {
+      "image": "test/sitting/sit_down__sit_down_yo_120__3_0000713_1.jpg.bin",
+      "actual": "sitting",
+      "predicted": "standing",
+      "confidence": 0.626287
+    },
+    {
+      "image": "test/sitting/sit_down__sit_down_yo_120__4_0002321_0.jpg.bin",
+      "actual": "sitting",
+      "predicted": "standing",
+      "confidence": 0.583744
+    },
+    {
+      "image": "test/sitting/sit_down__sit_down_yo_145__3_0000000_0.jpg.bin",
+      "actual": "sitting",
+      "predicted": "standing",
+      "confidence": 0.931773
+    },
+    {
+      "image": "test/sitting/sit_down__sit_down_yo_145__4_0002079_1.jpg.bin",
+      "actual": "sitting",
+      "predicted": "standing",
+      "confidence": 0.963024
+    },
+    {
+      "image": "test/sitting/sit_down__sit_down_yo_178__4_0002351_1.jpg.bin",
+      "actual": "sitting",
+      "predicted": "standing",
+      "confidence": 0.591374
+    },
+    {
+      "image": "test/sitting/sitting__sitting_ch_045__4_0000000_0.jpg.bin",
+      "actual": "sitting",
+      "predicted": "lying",
+      "confidence": 0.534124
+    },
+    {
+      "image": "test/sitting/sitting__sitting_mi_034__4_0000000_0.jpg.bin",
+      "actual": "sitting",
+      "predicted": "standing",
+      "confidence": 0.631238
+    },
+    {
+      "image": "test/sitting/sitting__sitting_mi_058__4_0000000_0.jpg.bin",
+      "actual": "sitting",
+      "predicted": "standing",
+      "confidence": 0.653388
+    },
+    {
+      "image": "test/sitting/sitting__sitting_mi_106__4_0000000_0.jpg.bin",
+      "actual": "sitting",
+      "predicted": "standing",
+      "confidence": 0.499912
+    },
+    {
+      "image": "test/sitting/sitting__sitting_mi_178__4_0000000_0.jpg.bin",
+      "actual": "sitting",
+      "predicted": "standing",
+      "confidence": 0.705565
+    },
+    {
+      "image": "test/sitting/sitting__sitting_to_118__4_0000000_0.jpg.bin",
+      "actual": "sitting",
+      "predicted": "standing",
+      "confidence": 0.842021
+    },
+    {
+      "image": "test/sitting/sitting__sitting_to_180__4_0000000_0.jpg.bin",
+      "actual": "sitting",
+      "predicted": "standing",
+      "confidence": 0.849166
+    },
+    {
+      "image": "test/sitting/sitting__sitting_yo_089__4_0000000_0.jpg.bin",
+      "actual": "sitting",
+      "predicted": "standing",
+      "confidence": 0.374708
+    },
+    {
+      "image": "test/sitting/sitting__sitting_yo_128__4_0000000_0.jpg.bin",
+      "actual": "sitting",
+      "predicted": "standing",
+      "confidence": 0.70208
+    },
+    {
+      "image": "test/standing/fall__fall_ch_036__7_0000969_2.jpg.bin",
+      "actual": "standing",
+      "predicted": "bending",
+      "confidence": 0.458564
+    }
+  ],
+  "dataset_preparation": {
+    "path": "data/omnifall/preparation_report.json",
+    "sha256": "fe158af534abeda78a73af6bd35bfedfaac7f1ddd0038648ab24f29f4b7cbc47",
+    "schema_version": "phasefall-omnifall-preparation-v1",
+    "split": "test",
+    "manifest_verified": true,
+    "coverage_verified": true,
+    "formal_eligible": true,
+    "class_coverage": {
+      "standing": {
+        "available_segments": 745,
+        "selected_segments": 160,
+        "target_max": 160,
+        "coverage_status": "PASS",
+        "low_support_expected_available": null,
+        "written_samples": 160,
+        "unique_videos": 152
+      },
+      "bending": {
+        "available_segments": 27,
+        "selected_segments": 27,
+        "target_max": 160,
+        "coverage_status": "LOW_SUPPORT",
+        "low_support_expected_available": 27,
+        "written_samples": 27,
+        "unique_videos": 25
+      },
+      "sitting": {
+        "available_segments": 414,
+        "selected_segments": 160,
+        "target_max": 160,
+        "coverage_status": "PASS",
+        "low_support_expected_available": null,
+        "written_samples": 160,
+        "unique_videos": 136
+      },
+      "lying": {
+        "available_segments": 379,
+        "selected_segments": 160,
+        "target_max": 160,
+        "coverage_status": "PASS",
+        "low_support_expected_available": null,
+        "written_samples": 160,
+        "unique_videos": 134
+      },
+      "falling": {
+        "available_segments": 361,
+        "selected_segments": 160,
+        "target_max": 160,
+        "coverage_status": "PASS",
+        "low_support_expected_available": null,
+        "written_samples": 160,
+        "unique_videos": 137
+      }
+    },
+    "low_support_exceptions": {
+      "bending": {
+        "train": 239,
+        "val": 26,
+        "test": 27
+      }
+    },
+    "archive": {
+      "path": "omnifall-synthetic_av1.tar",
+      "size_bytes": 9716480000,
+      "sha256": "c1f7b3beeedf2ffbdb3a3c131da512ceef0d788a93aac93c656b3978a945f13a",
+      "official_size_verified": true,
+      "official_sha256_verified": true,
+      "formal_eligible": true,
+      "member_count": 12011,
+      "file_count": 12000,
+      "video_count": 12000,
+      "payload_bytes": 9707260636,
+      "first_member": ".",
+      "last_member": "./standing/standing_te_024.mp4",
+      "tar_stream_count": 1,
+      "tar_stream_start_offsets": [
+        0
+      ],
+      "logical_video_paths_sha256": "fab2d7f93a523b70255bcde1032514bdfa64c660c91eda94f642271cec3a8bfe",
+      "action_video_counts": {
+        "fall": 1200,
+        "fallen": 1200,
+        "lie_down": 1200,
+        "lying": 1200,
+        "other": 1200,
+        "sit_down": 1200,
+        "sitting": 1200,
+        "stand_up": 1200,
+        "standing": 1200,
+        "walking": 1200
+      },
+      "safe_member_paths": true,
+      "duplicate_member_paths": 0,
+      "duplicate_logical_video_paths": 0,
+      "metadata_coverage": {
+        "expected_video_count": 12000,
+        "matched_video_count": 12000,
+        "missing_video_count": 0,
+        "unexpected_video_count": 0,
+        "expected_video_paths_sha256": "fab2d7f93a523b70255bcde1032514bdfa64c660c91eda94f642271cec3a8bfe",
+        "archive_video_paths_sha256": "fab2d7f93a523b70255bcde1032514bdfa64c660c91eda94f642271cec3a8bfe",
+        "path_set_sha256_match": true,
+        "missing_examples": [],
+        "unexpected_examples": [],
+        "complete": true
+      },
+      "metadata_contract": {
+        "dataset_revision": "68e5cee56a4bad38cca4aea791cac248f96e79a0",
+        "split_video_counts": {
+          "train": 9600,
+          "val": 1200,
+          "test": 1200
+        },
+        "total_video_count": 12000,
+        "action_video_counts": {
+          "fall": 1200,
+          "fallen": 1200,
+          "lie_down": 1200,
+          "lying": 1200,
+          "other": 1200,
+          "sit_down": 1200,
+          "sitting": 1200,
+          "stand_up": 1200,
+          "standing": 1200,
+          "walking": 1200
+        },
+        "verified": true
+      }
+    },
+    "metadata": [
+      {
+        "path": "labels/of-syn.csv",
+        "size_bytes": 2722580,
+        "sha256": "c2b92c08a388fcd54e19fbe6236c38fc976c5c25701c44f178d9f30ca985ed7a",
+        "expected_sha256": "c2b92c08a388fcd54e19fbe6236c38fc976c5c25701c44f178d9f30ca985ed7a",
+        "official_sha256_verified": true
+      },
+      {
+        "path": "splits/syn/random/train.csv",
+        "size_bytes": 222750,
+        "sha256": "d7c53856c81c6c86524b280fd6cdf1f6f4c6b8a58e37ca0f8ea1abce36e3567b",
+        "expected_sha256": "d7c53856c81c6c86524b280fd6cdf1f6f4c6b8a58e37ca0f8ea1abce36e3567b",
+        "official_sha256_verified": true
+      },
+      {
+        "path": "splits/syn/random/val.csv",
+        "size_bytes": 27890,
+        "sha256": "ed194f857f6dd2481657ee516ae6bb8a09531f9dee0a5b9272144285897dbe5f",
+        "expected_sha256": "ed194f857f6dd2481657ee516ae6bb8a09531f9dee0a5b9272144285897dbe5f",
+        "official_sha256_verified": true
+      },
+      {
+        "path": "splits/syn/random/test.csv",
+        "size_bytes": 27778,
+        "sha256": "3b7a96450d613ffdb1ea7e3a7ab4c98e72ad7372a09d5af9709ec2f571638703",
+        "expected_sha256": "3b7a96450d613ffdb1ea7e3a7ab4c98e72ad7372a09d5af9709ec2f571638703",
+        "official_sha256_verified": true
+      }
+    ],
+    "roi_derivation": null
+  },
+  "source_report_comparison": {
+    "path": "models/fall_mobilenetv3_small_v1/test_report.json",
+    "sha256": "67630bf980affdbf12f7be7fb049f4e52fd27c93b165e97ed62c654785bd541d",
+    "reported_accuracy": 0.66117,
+    "reported_samples": 667,
+    "sample_count_matches": true,
+    "accuracy_difference_percentage_points": 0.1499
+  }
+}
