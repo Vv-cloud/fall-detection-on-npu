@@ -626,7 +626,7 @@ def _build_parser() -> argparse.ArgumentParser:
         "--root",
         type=Path,
         default=Path(__file__).resolve().parents[1],
-        help="NPU_test 项目根目录",
+        help="项目根目录",
     )
     parser.add_argument(
         "--output",

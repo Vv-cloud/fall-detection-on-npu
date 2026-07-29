@@ -119,7 +119,7 @@ cuDNN benchmark：启用
 
 1. 准备数据：
 
-cd NPU_test
+cd fall-detection-on-npu
 
 先按 docs\18_OF-Syn可复现准备规范.md 完成归档恢复和三重门禁，再执行：
 

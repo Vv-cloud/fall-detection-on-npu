@@ -12,6 +12,9 @@ data/
 # Bbox 人工复核图片可由正式 manifest 确定性再生，不进入普通 Git 提交
 evidence/bbox/yolov8n_pose_review_test_uniform_240/images/
 
+# 内部讨论原始记录含个人沟通信息，仅保存在本地工作区，不进入公开仓库
+docs/原始材料/01_跌倒检测讨论记录_去闲聊.json
+
 # Downloaded FFmpeg archives and binaries (about 400 MiB)
 tools/
 

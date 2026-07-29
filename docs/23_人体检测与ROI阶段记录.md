@@ -168,11 +168,22 @@ confidence 继续冻结为 0.25。证据为：
 evidence/bbox/yolov8n_pose_threshold_audit.json
 ```
 
-下一步只对这 12 张做同一官方标注片段内的候选帧审计。工具会验证完整
-detector report、官方 split、原采样时刻、9.72 GB 归档 SHA 和对应 TAR
-成员，限制动态动作时间窗，并以关键点、面积和贴边规则筛掉明显假框。输出仍
-明确为 `diagnostic_not_formal_source`，必须人工目视复核，不能直接替换正式
-数据：
+同一官方标注片段内的候选帧审计已经完成。工具复核了完整 detector report、
+官方 split、原采样时刻、9.72 GB 归档 SHA 和对应 TAR 成员，限制动态动作
+时间窗，并以关键点、面积和贴边规则筛掉明显假框。12 个零检出样本共审计
+163 个候选帧，79 帧产生检测，70 帧存在通过原始质量门禁的框；10/12 个样本
+找到 raw detector candidate，另外 2 个仍未恢复：
+
+- `train/lying/lying__lying_te_068__6_0000000_0.jpg.bin`：19 个候选帧仅
+  产生 1 个框，因触边被质量门禁拒绝；
+- `val/standing/fallen__fallen_to_115__9_0000000_1.jpg.bin`：19 个候选帧
+  均未产生检测框。
+
+报告 SHA-256 为
+`3a56a2b34f1cec664f9879fdc93a5f818aef725768fa6a995f4c6711517181ee`，
+job-state 为 `completed` 且 stderr 为空。输出仍明确为
+`diagnostic_not_formal_source`、`accuracy_claim=false`、
+`formal_source_modified=false`，必须人工目视复核，不能直接替换正式数据：
 
 ```powershell
 python -m training.audit_person_detection_resampling `
@@ -185,7 +196,8 @@ python -m training.audit_person_detection_resampling `
   --job-state data/omnifall/background_logs/person_resampling_audit_job.json
 ```
 
-该命令需流式复算 9.72 GB 归档，按长任务在后台运行。
+本次后台任务耗时 83.568672 秒，未持久化候选图片，也未使用 test 结果选择
+候选。候选只有在人工确认和正式数据处置规则通过后才可进入后续链路。
 
 ## 8. bbox 人工准确率预注册
 
@@ -239,9 +251,9 @@ GT 要求每张有人图恰好一个动作主体 `target_person`，其余可见�
 - 选错旁人、可避免错选和失败样例；
 - 以源视频为 cluster 的主 95% bootstrap 区间。
 
-## 9. 下一批任务
+## 9. 剩余工作（本批不执行）
 
-1. 完成后台同片段重选审计并人工目视确认候选；
+1. 人工目视确认同片段重选候选；
 2. 对全片段无可靠人体候选的帧形成显式数据质量处置，不用全帧伪框绕过；
 3. 由团队成员完成 240 张盲标 GT，运行正式 bbox 准确率评估；
 4. 只有零检出处置和目标人物 ROI 门禁均通过后，才冻结 detector report 并

@@ -48,14 +48,14 @@ models\ 下的 *.pt、训练日志、NPU 缓存和生成的中间模型
 本项目的 tools\ 曾进入本地但尚未推送的提交。应在仓库根目录执行：
 
 cd D:\learning\fall-detection-on-npu
-git rm -r --cached NPU_test\tools
-git add NPU_test\.gitignore NPU_test\docs\06_GitHub大文件说明.txt
+git rm -r --cached tools
+git add .gitignore docs\06_GitHub大文件说明.txt
 
 确认本地 tools\ 文件仍存在，且 Git 已不再跟踪：
 
-Test-Path NPU_test\tools\ffmpeg-release-essentials.zip
-git ls-files NPU_test\tools
-git check-ignore -v NPU_test\tools\ffmpeg-release-essentials.zip
+Test-Path tools\ffmpeg-release-essentials.zip
+git ls-files tools
+git check-ignore -v tools\ffmpeg-release-essentials.zip
 
 第一条应输出 True，第二条应无输出，第三条应显示命中的 .gitignore 规则。
 
@@ -86,7 +86,7 @@ ffprobe -version
 
 进入项目目录并安装训练依赖后执行：
 
-cd NPU_test
+cd fall-detection-on-npu
 
 先按 docs\18_OF-Syn可复现准备规范.md 下载并验证官方归档，再执行：
 
@@ -112,9 +112,9 @@ python -B -m training.train_classifier --output models\fall_mobilenetv3_small_v1
 --------------
 
 git status --short
-git ls-files NPU_test\tools
-git ls-files NPU_test\data
-git ls-files NPU_test\models\fall_mobilenetv3_small_v1\fall_classifier_fp32.onnx
+git ls-files tools
+git ls-files data
+git ls-files models\fall_mobilenetv3_small_v1\fall_classifier_fp32.onnx
 
 tools\ 和 data\ 两条查询应无输出；最后一条应显示正式 FP32 ONNX 模型路径。
 

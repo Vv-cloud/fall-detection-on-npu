@@ -8,11 +8,12 @@ FallGuard Edge 是本仓库面向华为专项赛道构建的本地视频分析�
 - 初步验证：MobileNetV3-Small 五分类模型、FP32 ONNX 导出、CPU 参考推理。
 - 待验证：真实红外效果、视频事件级指标、目标 NPU 峰值存储和端到端时延。
 
+最终目标、量化门禁和当前边界见[项目目标与当前边界](PROJECT_GOAL.md)，
 竞赛技术路线和现有实现的对应关系见[竞赛路线与实现对照](docs/07_竞赛路线与实现对照.md)。
 
 ## 1. 安装与运行
 
-在 `NPU_test` 目录执行：
+在仓库根目录执行：
 
 ```powershell
 python -m pip install -r requirements.txt
@@ -25,6 +26,12 @@ python app.py
 
 ```powershell
 python -m pip install -r requirements-training.txt
+```
+
+重新生成 DOCX 需要独立安装文档依赖：
+
+```powershell
+python -m pip install -r requirements-docs.txt
 ```
 
 也可以直接使用 Uvicorn：
@@ -111,6 +118,12 @@ Accuracy ≥75%、Macro-F1 ≥70%、`falling` Recall ≥80% 和
 降阈值。12 张逐图目视诊断已写入
 `evidence/bbox/yolov8n_pose_zero_detection_visual_review.json`，但该记录
 仍需团队成员确认，不属于正式 GT 或准确率证据。
+
+同片段重采样审计随后检查了 163 个候选帧，10/12 个零检出样本找到原始
+检测候选，2/12 仍未恢复。报告位于
+`evidence/bbox/yolov8n_pose_resampling_audit.json`，其边界固定为
+`diagnostic_not_formal_source`：未修改正式数据，不能作为 bbox 准确率或
+正式 ROI 证据。
 
 bbox 正式准确率集已经预注册：固定 seed=20260729，从 667 张 test 均匀
 无放回抽取 240 张，并提供不暴露 detector 结果的盲标清单。当前尚未填写

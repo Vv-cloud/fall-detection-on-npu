@@ -31,7 +31,7 @@ python -c "import onnxruntime as ort; print(ort.get_available_providers())"
 ## 严格基准
 
 ```powershell
-cd D:\learning\NPU_test
+cd D:\path\to\fall-detection-on-npu
 python training\benchmark_npu.py --provider intel
 ```
 
@@ -48,7 +48,7 @@ python training\benchmark_npu.py --provider intel --allow-cpu-fallback
 ## Web 应用
 
 ```powershell
-$env:FALL_ONNX_MODEL="D:\learning\NPU_test\models\fall_mobilenetv3_small_v1\fall_classifier_fp32.onnx"
+$env:FALL_ONNX_MODEL="$PWD\models\fall_mobilenetv3_small_v1\fall_classifier_fp32.onnx"
 $env:FALL_REVIEW_DEVICE="npu"
 $env:FALL_NPU_PROVIDER="intel"
 $env:FALL_NPU_STRICT="1"

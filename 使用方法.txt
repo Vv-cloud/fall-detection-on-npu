@@ -109,7 +109,7 @@ transitions
 
 1. 进入工程目录：
 
-   cd D:\learning\NPU_test
+   cd D:\path\to\fall-detection-on-npu
 
 2. 检查检测算法核心：
 
@@ -121,7 +121,7 @@ transitions
 
 3. 运行完整视频处理烟雾测试：
 
-   $env:PYTHONPATH="D:\learning\NPU_test"
+   $env:PYTHONPATH=(Resolve-Path ".")
    python -B tests\smoke_test.py
 
    该测试会自动生成一段“站立到跌倒”的合成视频，并执行完整检测流程。
@@ -149,7 +149,7 @@ transitions
 
 2. 进入工程目录：
 
-   cd D:\learning\NPU_test
+   cd D:\path\to\fall-detection-on-npu
 
 3. 安装依赖：
 
@@ -265,7 +265,7 @@ python fall_detection_mvp.py --source "test.mp4" --model "fall_classifier.onnx" 
   接入 ONNX、MediaPipe 或目标 NPU 后重新测试性能。
 
 
-工程目录：D:\learning\NPU_test
+工程目录：克隆后的 fall-detection-on-npu 仓库根目录
 Web 地址：http://127.0.0.1:8000
 接口文档：http://127.0.0.1:8000/docs
 
@@ -275,7 +275,7 @@ Web 地址：http://127.0.0.1:8000
 
 本工程已完成一次干净的 8 轮训练，最终模型为：
 
-D:\learning\NPU_test\models\fall_mobilenetv3_small_v1\fall_classifier_fp32.onnx
+models\fall_mobilenetv3_small_v1\fall_classifier_fp32.onnx
 
 测试集结果：
 
@@ -289,8 +289,8 @@ falling F1：64.09%
 
 在当前普通 Python 环境中使用训练模型（CPU 复检）：
 
-cd D:\learning\NPU_test
-$env:FALL_ONNX_MODEL="D:\learning\NPU_test\models\fall_mobilenetv3_small_v1\fall_classifier_fp32.onnx"
+cd D:\path\to\fall-detection-on-npu
+$env:FALL_ONNX_MODEL="$PWD\models\fall_mobilenetv3_small_v1\fall_classifier_fp32.onnx"
 $env:FALL_REVIEW_DEVICE="cpu"
 python app.py
 
@@ -315,16 +315,16 @@ https://account.amd.com/en/forms/downloads/ryzenai-eula-public-xef.html?filename
 3. 打开新的 PowerShell，执行 NPU 基准：
 
 conda activate ryzen-ai-1.8.0
-cd D:\learning\NPU_test
+cd D:\path\to\fall-detection-on-npu
 python training\benchmark_npu.py
 
 成功时，输出中的 providers 应包含 VitisAIExecutionProvider，precision 应为 bf16-auto-from-fp32，同时任务管理器中的 NPU 利用率会上升。结果写入：
 
-D:\learning\NPU_test\models\npu_benchmark.json
+models\npu_benchmark.json
 
 4. 强制 Web 应用使用 NPU：
 
-$env:FALL_ONNX_MODEL="D:\learning\NPU_test\models\fall_mobilenetv3_small_v1\fall_classifier_fp32.onnx"
+$env:FALL_ONNX_MODEL="$PWD\models\fall_mobilenetv3_small_v1\fall_classifier_fp32.onnx"
 $env:FALL_REVIEW_DEVICE="npu"
 python app.py
 
@@ -338,7 +338,7 @@ python app.py
 
 最终交付模型是标准 FP32 ONNX：
 
-D:\learning\NPU_test\models\fall_mobilenetv3_small_v1\fall_classifier_fp32.onnx
+models\fall_mobilenetv3_small_v1\fall_classifier_fp32.onnx
 
 目标电脑必须先安装对应厂商驱动、SDK 和 ONNX Runtime Execution Provider。然后使用以下统一命令测试：
 
@@ -362,7 +362,7 @@ python training\benchmark_npu.py --provider OpenVINOExecutionProvider
 
 Web 应用在目标 NPU 上的统一启动方式：
 
-$env:FALL_ONNX_MODEL="D:\learning\NPU_test\models\fall_mobilenetv3_small_v1\fall_classifier_fp32.onnx"
+$env:FALL_ONNX_MODEL="$PWD\models\fall_mobilenetv3_small_v1\fall_classifier_fp32.onnx"
 $env:FALL_REVIEW_DEVICE="npu"
 $env:FALL_NPU_PROVIDER="intel"
 $env:FALL_NPU_STRICT="1"

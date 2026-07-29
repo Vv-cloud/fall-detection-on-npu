@@ -1,13 +1,13 @@
 FallGuard Edge 文件结构说明
 ===========================
 
-项目根目录：D:\learning\NPU_test
+项目根目录：克隆后的 `fall-detection-on-npu` 仓库根目录
 
 
 一、总体目录树
 --------------
 
-NPU_test
+fall-detection-on-npu
 ├─ app.py                         Web 服务入口
 ├─ fall_detection_mvp.py          跌倒检测核心、状态机和推理后端
 ├─ requirements.txt               Web 运行依赖

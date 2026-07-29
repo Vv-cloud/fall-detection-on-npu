@@ -19,8 +19,38 @@
   "files": [
     {
       "path": "README.md",
-      "size_bytes": 11991,
-      "sha256": "9ee9ce7497d277f622b6364796c44d17d92eefb70ab70ca8b3dc477eccee85ef"
+      "size_bytes": 12528,
+      "sha256": "7191b52f00d94d978d467c420c33f02c6e02370982a62779da5da2123239aa25"
+    },
+    {
+      "path": "PROJECT_GOAL.md",
+      "size_bytes": 2558,
+      "sha256": "5756d82721da097492fe6ab92c40521c4712468ae9806cc1491438ecf0ce1250"
+    },
+    {
+      "path": "requirements.txt",
+      "size_bytes": 156,
+      "sha256": "289181767d77206ad30650ee84a1401747fe056bfae9f3c49c162ae2233f0d7e"
+    },
+    {
+      "path": "requirements-training.txt",
+      "size_bytes": 154,
+      "sha256": "1b5e3bb861fda6b9b1697c4769798dbb7833fa09781f1fd8c020ddc89cd3ba6a"
+    },
+    {
+      "path": "requirements-docs.txt",
+      "size_bytes": 38,
+      "sha256": "300b83df363b4e0c52a056e5b8ba2f57e96f5e95598a8b0eba426ce41c959caa"
+    },
+    {
+      "path": "docs/原始材料/README.md",
+      "size_bytes": 865,
+      "sha256": "15b0261c79c6e57068665cb4d96ae6e7c72b33fff33bc8509de6ddfcbd62b0e8"
+    },
+    {
+      "path": "docs/原始材料/02_校企协同数字技术大赛方案_华为专项赛道.docx",
+      "size_bytes": 178812,
+      "sha256": "c903060d23cbcf29b4c2a96114dda76bfb7c11a7151f17093f1c5c9c74a4f764"
     },
     {
       "path": "docs/09_事件级评测规范.md",
@@ -54,8 +84,8 @@
     },
     {
       "path": "docs/16_外部真实数据压力测试.md",
-      "size_bytes": 3872,
-      "sha256": "9b83316d168f6936385ecdca1edd2dd7d5148ae2992271b9208ae7355d3259b6"
+      "size_bytes": 3871,
+      "sha256": "8c30a8110297f332f6f875bd4e1952520572d387741638e6c88d1900147afa3c"
     },
     {
       "path": "docs/17_短时序特征契约.md",
@@ -64,8 +94,8 @@
     },
     {
       "path": "docs/18_OF-Syn可复现准备规范.md",
-      "size_bytes": 11710,
-      "sha256": "d38582ba96f3ec476bb9f0f199369654b1d3ddfc981757df18078291a0ffe382"
+      "size_bytes": 11707,
+      "sha256": "c35b755e7bd369ae7570ba58cbeb16836df00f1f30ad07ecd808b2361e8a6186"
     },
     {
       "path": "docs/19_OmniFall人体框标注缺口与格式契约.md",
@@ -74,8 +104,8 @@
     },
     {
       "path": "docs/20_真实人体前端稳定契约.md",
-      "size_bytes": 3750,
-      "sha256": "08e0f83a463cc8d2e517db7a37d50b7048e19171cbff87e3b400f0ebe7adc128"
+      "size_bytes": 3747,
+      "sha256": "e94ec2442e03973a9232aae344c7187c9eec317d1692c73f5884290eff81d56b"
     },
     {
       "path": "docs/21_文档与代码双线交付目标.md",
@@ -89,8 +119,8 @@
     },
     {
       "path": "docs/23_人体检测与ROI阶段记录.md",
-      "size_bytes": 10320,
-      "sha256": "5ceadd61c0f78775176f1966d3260d683e0fe9c682e82f16e7a08ca9617fe408"
+      "size_bytes": 11052,
+      "sha256": "af135a3b6562012a18ee19516f00606b4a24f4b6645eb579308f00cb942fecb2"
     },
     {
       "path": "evaluation/bbox_accuracy.py",
@@ -213,6 +243,11 @@
       "sha256": "5b1b7b34d0b611c397c9009e9a8ecda632db921865209da0cffd48d6721e410a"
     },
     {
+      "path": "evidence/bbox/yolov8n_pose_resampling_audit.json",
+      "size_bytes": 286943,
+      "sha256": "3a56a2b34f1cec664f9879fdc93a5f818aef725768fa6a995f4c6711517181ee"
+    },
+    {
       "path": "fall_detection_mvp.py",
       "size_bytes": 58800,
       "sha256": "49c38f87e98bb6378f9d847a544728d9035a142e93094ec6d2dcb49e356856a1"
@@ -259,8 +294,8 @@
     },
     {
       "path": "submission/check_consistency.py",
-      "size_bytes": 22631,
-      "sha256": "e799bd3fe169200b4b29f00060c9ea1bfd237b65707afab0016818b31172906a"
+      "size_bytes": 22622,
+      "sha256": "eef45de772963243437c6f1faca27a572483cc7a83bdfa868a6e425778c8af36"
     },
     {
       "path": "tests/test_binary_fall_accuracy.py",
@@ -369,8 +404,8 @@
     },
     {
       "path": "training/README.md",
-      "size_bytes": 13243,
-      "sha256": "170692df84bf25595918f7e27f0d60be2ac8287ce8e0d1602ddb863ea1a8d4c5"
+      "size_bytes": 13240,
+      "sha256": "9fe305b8e6c514f0874c77bde3c3730863a18d9fd8e57e21f2261f78dab0661d"
     },
     {
       "path": "training/audit_person_detection_resampling.py",

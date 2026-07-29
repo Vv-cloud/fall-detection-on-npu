@@ -26,7 +26,7 @@ standing、bending、sitting、lying、falling
 
 2. 进入项目目录：
 
-cd NPU_test
+cd fall-detection-on-npu
 
 3. 安装 Web 运行依赖：
 
@@ -94,7 +94,7 @@ $env:FALL_MAX_UPLOAD_MB="1000"
 
 不启动网页也可以处理视频：
 
-python fall_detection_mvp.py --source "D:\video\test.mp4" --model "D:\learning\NPU_test\models\fall_mobilenetv3_small_v1\fall_classifier_fp32.onnx" --no-display --output "D:\video\result.mp4"
+python fall_detection_mvp.py --source "D:\video\test.mp4" --model "models\fall_mobilenetv3_small_v1\fall_classifier_fp32.onnx" --no-display --output "D:\video\result.mp4"
 
 常用参数：
 
@@ -125,7 +125,7 @@ python training\benchmark_npu.py --provider intel
 
 目标机启动 Web 应用：
 
-$env:FALL_ONNX_MODEL="D:\learning\NPU_test\models\fall_mobilenetv3_small_v1\fall_classifier_fp32.onnx"
+$env:FALL_ONNX_MODEL="$PWD\models\fall_mobilenetv3_small_v1\fall_classifier_fp32.onnx"
 $env:FALL_REVIEW_DEVICE="npu"
 $env:FALL_NPU_PROVIDER="intel"
 $env:FALL_NPU_STRICT="1"
@@ -172,7 +172,7 @@ python -B fall_detection_mvp.py --self-test
 
 完整视频 smoke test：
 
-$env:PYTHONPATH="D:\learning\NPU_test"
+$env:PYTHONPATH=(Resolve-Path ".")
 python -B tests\smoke_test.py
 
 Web 健康检查：

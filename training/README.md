@@ -16,7 +16,7 @@
 
 ## 2. 安装训练依赖
 
-在 `NPU_test` 目录执行：
+在仓库根目录执行：
 
 ```powershell
 python -m pip install -r requirements-training.txt

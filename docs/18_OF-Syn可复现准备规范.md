@@ -94,7 +94,7 @@ SHA-256 和 12,000 条 split 路径全集。
 
 ## 4. 固定准备命令
 
-在 `NPU_test` 目录执行：
+在仓库根目录执行：
 
 ```powershell
 python -m training.prepare_omnifall `
