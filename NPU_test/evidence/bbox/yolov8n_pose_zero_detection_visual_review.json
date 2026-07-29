@@ -1,0 +1,157 @@
+{
+  "schema_version": "phasefall-zero-detection-visual-review-v1",
+  "created_at": "2026-07-29T14:35:11.5366508+08:00",
+  "reviewer_id": "codex_visual_review_20260729",
+  "review_method": "逐图目视诊断并由独立审查复核，尚待团队成员确认",
+  "accuracy_claim": false,
+  "formal_ground_truth": false,
+  "candidate_adoption_authorized": false,
+  "team_confirmation_required": true,
+  "boundary": "该文件只解释基线零检出与低阈值候选，不是 bbox GT、Recall、mAP 或正式 ROI 来源",
+  "source_image_root": "data/omnifall/frames",
+  "baseline_report": {
+    "path": "data/omnifall/person_detections.report.json",
+    "sha256": "c4de1dbede6959654a5c5a8192250af6df6713cc3bc3a27930ed3792855923e7",
+    "confidence_threshold": 0.25,
+    "zero_person_images": 12
+  },
+  "threshold_audit": {
+    "path": "evidence/bbox/yolov8n_pose_threshold_audit.json",
+    "sha256": "05df71658683e6ca9d4e6fb92c04504d4121a5ebeee027c608f6c2caf3a304f7",
+    "diagnostic_threshold": 0.1
+  },
+  "summary": {
+    "reviewed_images": 12,
+    "visible_person_images": 10,
+    "no_visible_person_images": 2,
+    "numeric_recovered_at_0_10": 7,
+    "largest_candidate_usable_or_borderline": 4,
+    "largest_candidate_clear_false_positive": 3,
+    "visible_person_with_no_candidate_at_0_10": 3,
+    "train_images": 11,
+    "val_images": 1,
+    "test_images": 0
+  },
+  "images": [
+    {
+      "image": "train/bending/stand_up__stand_up_te_153__11_0000000_0.jpg.bin",
+      "split": "train",
+      "class_name": "bending",
+      "image_sha256": "80a57990e2d41f0b122a79882d9d770d26bdc961749314da312027d391eba30f",
+      "visible_person": true,
+      "candidate_count_at_0_10": 4,
+      "assessment": "false_positive_largest_candidate",
+      "note": "中央人体存在可用候选，但最大面积规则会选中左侧货架假框。"
+    },
+    {
+      "image": "train/falling/fall__fall_ch_031__1_0000000_0.jpg.bin",
+      "split": "train",
+      "class_name": "falling",
+      "image_sha256": "57254f4941baafaca6b25ce7be415a588a382ee7a084d56e3a0a633225c89751",
+      "visible_person": true,
+      "candidate_count_at_0_10": 0,
+      "assessment": "no_candidate_true_miss",
+      "note": "画面中可见人体，降至 0.10 仍无候选，属于真实漏检。"
+    },
+    {
+      "image": "train/falling/fall__fall_te_174__1_0000000_0.jpg.bin",
+      "split": "train",
+      "class_name": "falling",
+      "image_sha256": "059e6c3d0da80cf1477be7d998a481a0a6aa1d03e89d05d6662432122410c792",
+      "visible_person": true,
+      "candidate_count_at_0_10": 2,
+      "assessment": "usable_candidate",
+      "note": "一个候选覆盖主要人体，另一个只覆盖局部肢体。"
+    },
+    {
+      "image": "train/falling/fall__fall_yo_002__1_0000000_0.jpg.bin",
+      "split": "train",
+      "class_name": "falling",
+      "image_sha256": "2d83c2ee7d5778a714569b7a4aceba2aa4b5358e1bc293aaee61a8d3e1d6f6b9",
+      "visible_person": true,
+      "candidate_count_at_0_10": 0,
+      "assessment": "no_candidate_true_miss",
+      "note": "画面中可见人体，降至 0.10 仍无候选，属于真实漏检。"
+    },
+    {
+      "image": "train/falling/fallen__fallen_el_057__2_0000000_0.jpg.bin",
+      "split": "train",
+      "class_name": "falling",
+      "image_sha256": "112cb71eeeb38391d30647a3e75dad66d7bcea4f8f194f561d4ba0e5b8d6d3d9",
+      "visible_person": true,
+      "candidate_count_at_0_10": 1,
+      "assessment": "usable_candidate",
+      "note": "候选框与倒地人体范围基本一致。"
+    },
+    {
+      "image": "train/falling/fallen__fallen_te_066__1_0000000_1.jpg.bin",
+      "split": "train",
+      "class_name": "falling",
+      "image_sha256": "b44577ac7f14034024ce6c2dcbf8dc82f94528ee4e33eecaf047373157948b3f",
+      "visible_person": true,
+      "candidate_count_at_0_10": 1,
+      "assessment": "borderline_candidate",
+      "note": "候选包含人体但范围偏宽并混入遮挡物，采用前需要人工确认。"
+    },
+    {
+      "image": "train/falling/fallen__fallen_yo_002__1_0000000_0.jpg.bin",
+      "split": "train",
+      "class_name": "falling",
+      "image_sha256": "6bec4457cdd5d77dc91f29516996698a53a3a261e8d851fb75a9a4e93262e950",
+      "visible_person": true,
+      "candidate_count_at_0_10": 3,
+      "assessment": "borderline_candidate",
+      "note": "多个候选包含人体但均偏宽、背景较多，采用前需要人工确认。"
+    },
+    {
+      "image": "train/lying/lie_down__lie_down_te_098__5_0000000_0.jpg.bin",
+      "split": "train",
+      "class_name": "lying",
+      "image_sha256": "280cab45a76aff2bc8611fe28394d6c0c68da62b67df94201b231ca1cbfa5b2d",
+      "visible_person": true,
+      "candidate_count_at_0_10": 0,
+      "assessment": "no_candidate_true_miss",
+      "note": "画面中可见人体，降至 0.10 仍无候选，属于真实漏检。"
+    },
+    {
+      "image": "train/lying/lying__lying_ch_136__6_0000000_0.jpg.bin",
+      "split": "train",
+      "class_name": "lying",
+      "image_sha256": "c64d9710dfdd2b373d05be773601ea69f6912f70f542973a390de260ee5a5899",
+      "visible_person": true,
+      "candidate_count_at_0_10": 1,
+      "assessment": "false_positive_candidate",
+      "note": "底部极小候选不覆盖人体，属于明显假框。"
+    },
+    {
+      "image": "train/lying/lying__lying_te_068__6_0000000_0.jpg.bin",
+      "split": "train",
+      "class_name": "lying",
+      "image_sha256": "6cbbd593978c1c880c6a4da4fb75f3ed3e14b7fd217ee6cda0d086bae2cec03b",
+      "visible_person": true,
+      "candidate_count_at_0_10": 3,
+      "assessment": "false_positive_candidate",
+      "note": "候选集中在右侧或顶部器材，未覆盖人体。"
+    },
+    {
+      "image": "train/standing/fallen__fallen_yo_015__0_0000000_0.jpg.bin",
+      "split": "train",
+      "class_name": "standing",
+      "image_sha256": "caf0e436a38024dca436889b01d84efdbe8134504a34b71765d15f267e11cf94",
+      "visible_person": false,
+      "candidate_count_at_0_10": 0,
+      "assessment": "no_person_source_frame",
+      "note": "源帧中没有可见人体，零检出本身合理，应通过同片段重选而不是伪造全帧框。"
+    },
+    {
+      "image": "val/standing/fallen__fallen_to_115__9_0000000_1.jpg.bin",
+      "split": "val",
+      "class_name": "standing",
+      "image_sha256": "723e35e2b7452c6a37a2ccad77b4bfe16e07eb99dd78779d6bb69daef16b074e",
+      "visible_person": false,
+      "candidate_count_at_0_10": 0,
+      "assessment": "no_person_source_frame",
+      "note": "源帧中没有可见人体，零检出本身合理；当前片段还需由正式重采样审计确认是否存在可靠候选。"
+    }
+  ]
+}
