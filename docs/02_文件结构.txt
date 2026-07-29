@@ -12,15 +12,28 @@ fall-detection-on-npu
 ├─ fall_detection_mvp.py          跌倒检测核心、状态机和推理后端
 ├─ requirements.txt               Web 运行依赖
 ├─ README.md                      项目概要
+├─ PROJECT_GOAL.md                当前目标、指标和交付边界
+├─ CONTRIBUTING.md                协作与文档维护规范
+├─ task_plan.md                   任务拆分和验收计划
+├─ progress.md                    按时间追加的执行日志
+├─ findings.md                    调研发现、风险和技术决策
 ├─ 使用方法.txt                   原始综合使用说明
+├─ 端侧视觉跌倒检测方案.md          原始总体设计草案
+├─ 端侧视觉跌倒检测实现方案_树状版.md 原始树状实现草案
 ├─ NPU多平台测试.md               多 NPU Provider 测试规范
 ├─ docs
+│  ├─ README.md                   文档分类、权威入口和维护规则
 │  ├─ 01_使用手册.txt
 │  ├─ 02_文件结构.txt
 │  ├─ 03_训练过程.txt
 │  ├─ 04_项目构建.txt
 │  ├─ 05_待完成部分.txt
-│  └─ 06_GitHub大文件说明.txt       GitHub 忽略规则与克隆后资源恢复说明
+│  ├─ 06_GitHub大文件说明.txt       GitHub 忽略规则与克隆后资源恢复说明
+│  ├─ 07_... 至 13_...             架构、指标与验收规范
+│  ├─ 14_... 至 15_...             初赛交付源稿
+│  ├─ 16_... 至 20_...             数据、模型与接口契约
+│  ├─ 21_... 至 23_...             交付治理与阶段记录
+│  └─ 原始材料                     赛题原文及归档说明
 ├─ fallguard
 │  ├─ jobs.py                     Web 任务状态与文件管理
 │  └─ processor.py                视频处理和核心引擎封装
@@ -35,6 +48,9 @@ fall-detection-on-npu
 │  ├─ export_quantize.py          ONNX 导出和量化评估
 │  ├─ benchmark_npu.py            多平台 NPU 严格基准
 │  └─ README.md                   训练简要说明
+├─ evaluation                     分类、事件、bbox 与 NPU 评测工具
+├─ evidence                       可追溯 JSON/CSV 实验与审计证据
+├─ submission                     初赛 DOCX/PPTX、源文件和提交清单
 ├─ tests
 │  ├─ smoke_test.py               完整视频处理测试
 │  └─ visual_test.cjs             浏览器视觉测试
@@ -42,8 +58,7 @@ fall-detection-on-npu
 │  └─ omnifall                    数据集和抽帧结果
 ├─ models
 │  └─ fall_mobilenetv3_small_v1  最终模型和报告
-├─ runtime                        上传视频、任务和标注结果
-└─ tools                          本地辅助工具
+└─ runtime                        上传视频、任务和标注结果
 
 
 二、核心源码

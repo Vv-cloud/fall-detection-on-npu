@@ -224,6 +224,11 @@ python -m evaluation.binary_fall_accuracy `
 
 ## 6. 项目文档
 
+完整文档按“使用与工程、架构与评测、数据与模型、竞赛交付、工作记录”分类，
+统一入口见 [文档中心](docs/README.md)。涉及当前完成度和发布状态时，优先查阅
+[项目目标与当前边界](PROJECT_GOAL.md)和
+[代码验收指标与发布门禁](docs/22_代码验收指标与发布门禁.md)。
+
 批量视频评测可先运行：
 
 ```powershell
@@ -236,30 +241,12 @@ python -m evaluation.run_dataset `
 
 生成的 `runs/evaluation/predictions.json` 可直接交给事件级评测器。正式准确率结论不得使用 `motion` 占位前端。
 
-- [使用手册](docs/01_使用手册.txt)
-- [文件结构](docs/02_文件结构.txt)
-- [训练过程](docs/03_训练过程.txt)
-- [项目构建](docs/04_项目构建.txt)
-- [待完成部分](docs/05_待完成部分.txt)
-- [GitHub 大文件说明](docs/06_GitHub大文件说明.txt)
-- [竞赛路线与实现对照](docs/07_竞赛路线与实现对照.md)
-- [单帧分类基线摘要](docs/08_基线指标摘要.md)
-- [视频事件级评测规范](docs/09_事件级评测规范.md)
-- [训练与部署 ROI 对齐规范](docs/10_ROI数据对齐规范.md)
-- [批量视频预测规范](docs/11_批量视频预测规范.md)
-- [分类准确率复测规范](docs/12_分类准确率复测规范.md)
-- [NPU 严格验收规范](docs/13_NPU严格验收规范.md)
-- [初赛解题文档定稿](docs/14_初赛解题文档.md)
-- [初赛答辩 PPT 内容](docs/15_初赛PPT内容.md)
-- [外部真实数据压力测试](docs/16_外部真实数据压力测试.md)
-- [短时序特征契约](docs/17_短时序特征契约.md)
-- [OF-Syn 可复现准备规范](docs/18_OF-Syn可复现准备规范.md)
-- [OmniFall 人体框标注缺口与格式契约](docs/19_OmniFall人体框标注缺口与格式契约.md)
-- [真实人体前端稳定契约](docs/20_真实人体前端稳定契约.md)
-- [人体检测与 ROI 阶段执行记录](docs/23_人体检测与ROI阶段记录.md)
-- [文档与代码双线交付目标](docs/21_文档与代码双线交付目标.md)
-- [代码验收指标与发布门禁](docs/22_代码验收指标与发布门禁.md)
-- [训练说明](training/README.md)
+常用入口：
+
+- 使用与构建：[使用手册](docs/01_使用手册.txt)、[文件结构](docs/02_文件结构.txt)、[训练说明](training/README.md)
+- 架构与评测：[竞赛路线与实现对照](docs/07_竞赛路线与实现对照.md)、[事件级评测规范](docs/09_事件级评测规范.md)、[NPU 严格验收规范](docs/13_NPU严格验收规范.md)
+- 数据与模型：[ROI 数据对齐规范](docs/10_ROI数据对齐规范.md)、[分类准确率复测规范](docs/12_分类准确率复测规范.md)、[OF-Syn 可复现准备规范](docs/18_OF-Syn可复现准备规范.md)
+- 竞赛交付：[初赛解题文档](docs/14_初赛解题文档.md)、[初赛 PPT 内容](docs/15_初赛PPT内容.md)、[提交包说明](submission/README.md)
 
 初赛交付物位于 `submission/`。解题文档可使用内置文档运行时重新生成：
 

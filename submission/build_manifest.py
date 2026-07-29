@@ -27,6 +27,7 @@ REQUIRED_FILES = (
     "requirements.txt",
     "requirements-training.txt",
     "requirements-docs.txt",
+    "docs/README.md",
     "docs/原始材料/README.md",
     "docs/原始材料/02_校企协同数字技术大赛方案_华为专项赛道.docx",
     "docs/09_事件级评测规范.md",
