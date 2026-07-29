@@ -1,0 +1,70 @@
+{
+  "target": {
+    "device_name": null,
+    "chip": null,
+    "sdk_version": null
+  },
+  "execution": {
+    "runtime_kind": null,
+    "selected_provider": null,
+    "cpu_fallback_allowed": false,
+    "session_providers": [],
+    "native_runtime": {
+      "name": null,
+      "version": null,
+      "device": null,
+      "execution_trace": null,
+      "execution_trace_sha256": null
+    },
+    "operator_allocation_report": null,
+    "operator_allocation_report_sha256": null,
+    "operator_allocation_report_schema": "fallguard-npu-operator-allocation-v1"
+  },
+  "model": {
+    "parameters": 1522981,
+    "fp32_size_bytes": 6101539,
+    "source_model_path": "../../models/fall_mobilenetv3_small_v1/fall_classifier_fp32.onnx",
+    "source_model_sha256": "73ad72b48d73a464c0edd97cab45dc4a1ddda4a2fb735d7a49cc179a98eb5f8a",
+    "deployed_artifact_path": null,
+    "deployed_artifact_size_bytes": null,
+    "deployed_artifact_sha256": null
+  },
+  "performance": {
+    "input_resolution": "1920x1080",
+    "warmup_runs": null,
+    "measured_runs": null,
+    "end_to_end_p95_ms": null,
+    "npu_peak_storage_bytes": null,
+    "vendor_profiler_log": null,
+    "vendor_profiler_log_sha256": null,
+    "vendor_profiler_schema": "fallguard-npu-profiler-v1"
+  },
+  "accuracy": {
+    "classifier_report": null,
+    "classifier_report_sha256": null,
+    "event_report": null,
+    "event_report_sha256": null,
+    "domain_evidence": {
+      "rgb": {
+        "capture_type": "real"
+      },
+      "ir": {
+        "capture_type": null,
+        "metadata_report": null,
+        "metadata_report_sha256": null
+      }
+    }
+  },
+  "quantization": {
+    "applied": null,
+    "baseline_classifier_report": null,
+    "baseline_classifier_report_sha256": null,
+    "baseline_event_report": null,
+    "baseline_event_report_sha256": null
+  },
+  "engineering": {
+    "report": null,
+    "report_sha256": null,
+    "report_schema": "fallguard-engineering-evidence-v1"
+  }
+}

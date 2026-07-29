@@ -1,0 +1,205 @@
+FallGuard Edge 使用手册
+======================
+
+一、项目用途
+------------
+
+本项目用于端侧视频跌倒检测，主要流程为：
+
+视频输入
+  -> CPU 轻量行为初筛
+  -> 触发疑似事件
+  -> 保存事件前后采样帧
+  -> ONNX 五分类模型复检
+  -> 状态机确认或排除跌倒
+  -> 输出标注视频和事件 JSON
+
+当前五个复检类别顺序固定为：
+
+standing、bending、sitting、lying、falling
+
+
+二、快速启动
+------------
+
+1. 打开 PowerShell。
+
+2. 进入项目目录：
+
+cd fall-detection-on-npu
+
+3. 安装 Web 运行依赖：
+
+python -m pip install -r requirements.txt
+
+4. 指定已经训练完成的模型：
+
+$env:FALL_ONNX_MODEL="models\fall_mobilenetv3_small_v1\fall_classifier_fp32.onnx"
+
+5. 在普通电脑上使用 CPU ONNX 复检：
+
+$env:FALL_REVIEW_DEVICE="cpu"
+python app.py
+
+6. 浏览器打开：
+
+http://127.0.0.1:8000
+
+接口文档：
+
+http://127.0.0.1:8000/docs
+
+
+三、网页使用流程
+----------------
+
+1. 将 MP4、MOV、AVI、MKV、WebM 或 M4V 视频拖入上传区。
+2. 确认视频预览、文件名和文件大小正常。
+3. 点击“开始检测”。
+4. 等待上传、CPU 初筛、候选复检和结果整理完成。
+5. 在结果页查看标注视频、事件数量、最高置信度和分析速度。
+6. 点击事件时间线可以跳转到相应视频时刻。
+7. 点击事件详情按钮可以查看事件 JSON。
+8. 使用下载按钮保存标注后的视频。
+
+默认最大上传大小为 500MB，可通过以下变量修改：
+
+$env:FALL_MAX_UPLOAD_MB="1000"
+
+
+四、如何准备测试视频
+--------------------
+
+正样本建议包含：
+
+1. 跌倒前站立或行走 3 至 5 秒。
+2. 明显的前跌、后跌或侧跌动作。
+3. 跌倒后在地面保持 2 至 5 秒。
+4. 人体全身尽量保持在画面内。
+5. 推荐固定摄像机，视频长度 10 至 30 秒。
+
+负样本建议包含：
+
+1. 正常坐下和起立。
+2. 弯腰捡物。
+3. 下蹲、跪下和重新站起。
+4. 主动躺到床或沙发。
+5. 快速经过摄像机但没有跌倒。
+
+安全要求：不要进行无保护的真实硬摔。应使用软垫、防护人员或表演数据。
+
+
+五、命令行检测
+--------------
+
+不启动网页也可以处理视频：
+
+python fall_detection_mvp.py --source "D:\video\test.mp4" --model "models\fall_mobilenetv3_small_v1\fall_classifier_fp32.onnx" --no-display --output "D:\video\result.mp4"
+
+常用参数：
+
+--source       输入视频路径，填写 0 时表示默认摄像头
+--model        五分类 ONNX 模型
+--output       标注视频保存位置
+--no-display   不显示 OpenCV 实时窗口
+--ir           将输入转换为三通道灰度图，模拟红外输入
+
+
+六、NPU 使用方法
+----------------
+
+FP32 ONNX 是统一源模型。目标电脑必须先安装对应厂商驱动、SDK 和 ONNX Runtime Execution Provider。
+
+支持的 Provider 别名：
+
+amd       VitisAIExecutionProvider
+intel     OpenVINOExecutionProvider
+ascend    CANNExecutionProvider
+qualcomm  QNNExecutionProvider
+
+严格 NPU 基准示例：
+
+python training\benchmark_npu.py --provider intel
+
+该脚本默认禁止 CPU 回退。只有目标 Provider 能独立完成模型加载和推理时才算通过。
+
+目标机启动 Web 应用：
+
+$env:FALL_ONNX_MODEL="$PWD\models\fall_mobilenetv3_small_v1\fall_classifier_fp32.onnx"
+$env:FALL_REVIEW_DEVICE="npu"
+$env:FALL_NPU_PROVIDER="intel"
+$env:FALL_NPU_STRICT="1"
+python app.py
+
+将 intel 替换为 amd、ascend、qualcomm 或完整 Provider 名称即可。
+
+厂商参数可通过 JSON 传入：
+
+$env:FALL_NPU_PROVIDER_OPTIONS='{"device_type":"NPU"}'
+
+
+七、检测结果说明
+----------------
+
+CONFIRMED
+  状态机确认了跌倒事件。
+
+COOLDOWN
+  候选事件被排除，或者已进入事件冷却阶段。
+
+event_confidence
+  事件级置信度，范围为 0 至 1。
+
+frame_count
+  事件缓冲区中的采样帧数量，最多 21 帧。
+
+reviewed_frame_count
+  已完成模型复检的采样帧数量。
+
+review_latency_ms
+  复检模型单帧推理延迟。
+
+runtime.review_backend
+  实际使用的复检后端或 NPU Provider。
+
+
+八、自测命令
+------------
+
+核心算法自测：
+
+python -B fall_detection_mvp.py --self-test
+
+完整视频 smoke test：
+
+$env:PYTHONPATH=(Resolve-Path ".")
+python -B tests\smoke_test.py
+
+Web 健康检查：
+
+Invoke-RestMethod http://127.0.0.1:8000/api/health
+
+正常结果为 status=ok。
+
+
+九、常见问题
+------------
+
+1. 网页打不开
+   检查 app.py 是否正在运行，以及 8000 端口是否被占用。
+
+2. 视频无法解码
+   优先转为 H.264 MP4，并确认本机 OpenCV 能正常读取。
+
+3. 没有触发事件
+   确保视频包含跌倒前的站立或行走过程。人物从第一帧开始就躺在地上，CPU 动态初筛可能不会触发。
+
+4. NPU 测试提示 Provider 不存在
+   说明目标厂商 SDK 或对应 ONNX Runtime 包没有安装到当前 Python 环境。
+
+5. NPU 测试很快但任务管理器没有 NPU 占用
+   使用严格模式重新测试，并检查厂商算子分配报告。允许 CPU fallback 的结果不能作为 NPU 成绩。
+
+6. bending 分类效果差
+   官方划分中该类训练、验证、测试样本分别只有 239、26、27 个，需要补充真实困难负样本。
+

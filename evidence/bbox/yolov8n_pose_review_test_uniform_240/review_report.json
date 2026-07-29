@@ -1,0 +1,261 @@
+{
+  "schema_version": "phasefall-bbox-review-set-v1",
+  "formal_eligible": true,
+  "review_ready": true,
+  "artifact_integrity_verified": true,
+  "detector_coverage_gate_passed": false,
+  "created_at": "2026-07-29T05:46:43.937460+00:00",
+  "metrics_status": "not_computed_without_human_ground_truth",
+  "note": "本报告仅证明抽样与证据绑定，不代表人体框准确率；被测 detector 的覆盖门禁与证据完整性分别记录，覆盖门禁失败不会阻止固定 test 均匀样本产出正式失败指标。",
+  "selection": {
+    "sampling_mode": "formal_uniform_test",
+    "algorithm": "stable-uniform-source-sha256-without-replacement-v1",
+    "seed": 20260729,
+    "requested_images": 240,
+    "selected_images": 240,
+    "minimum_formal_images": 200,
+    "splits": [
+      "test"
+    ],
+    "candidate_population": 667,
+    "inclusion_probability": 0.3598200899550225,
+    "outcome_independent": true,
+    "strata_dimensions": [],
+    "thresholds": {
+      "low_confidence": 0.5,
+      "small_area_ratio": 0.1,
+      "border_ratio": 0.01,
+      "extreme_aspect_ratio": 1.5
+    },
+    "candidate_difficulty_counts": {
+      "border_touch": 201,
+      "extreme_aspect": 189,
+      "low_confidence": 1,
+      "multi_person": 121,
+      "nominal": 103,
+      "small_person": 52
+    },
+    "selected_strata": [
+      {
+        "split": "test",
+        "class_name": "bending",
+        "difficulty_type": "border_touch",
+        "images": 1
+      },
+      {
+        "split": "test",
+        "class_name": "bending",
+        "difficulty_type": "extreme_aspect",
+        "images": 1
+      },
+      {
+        "split": "test",
+        "class_name": "bending",
+        "difficulty_type": "multi_person",
+        "images": 2
+      },
+      {
+        "split": "test",
+        "class_name": "bending",
+        "difficulty_type": "nominal",
+        "images": 5
+      },
+      {
+        "split": "test",
+        "class_name": "falling",
+        "difficulty_type": "border_touch",
+        "images": 14
+      },
+      {
+        "split": "test",
+        "class_name": "falling",
+        "difficulty_type": "extreme_aspect",
+        "images": 16
+      },
+      {
+        "split": "test",
+        "class_name": "falling",
+        "difficulty_type": "multi_person",
+        "images": 15
+      },
+      {
+        "split": "test",
+        "class_name": "falling",
+        "difficulty_type": "nominal",
+        "images": 7
+      },
+      {
+        "split": "test",
+        "class_name": "falling",
+        "difficulty_type": "small_person",
+        "images": 4
+      },
+      {
+        "split": "test",
+        "class_name": "lying",
+        "difficulty_type": "border_touch",
+        "images": 23
+      },
+      {
+        "split": "test",
+        "class_name": "lying",
+        "difficulty_type": "extreme_aspect",
+        "images": 26
+      },
+      {
+        "split": "test",
+        "class_name": "lying",
+        "difficulty_type": "multi_person",
+        "images": 7
+      },
+      {
+        "split": "test",
+        "class_name": "lying",
+        "difficulty_type": "nominal",
+        "images": 6
+      },
+      {
+        "split": "test",
+        "class_name": "lying",
+        "difficulty_type": "small_person",
+        "images": 3
+      },
+      {
+        "split": "test",
+        "class_name": "sitting",
+        "difficulty_type": "border_touch",
+        "images": 14
+      },
+      {
+        "split": "test",
+        "class_name": "sitting",
+        "difficulty_type": "extreme_aspect",
+        "images": 13
+      },
+      {
+        "split": "test",
+        "class_name": "sitting",
+        "difficulty_type": "multi_person",
+        "images": 13
+      },
+      {
+        "split": "test",
+        "class_name": "sitting",
+        "difficulty_type": "nominal",
+        "images": 17
+      },
+      {
+        "split": "test",
+        "class_name": "sitting",
+        "difficulty_type": "small_person",
+        "images": 5
+      },
+      {
+        "split": "test",
+        "class_name": "standing",
+        "difficulty_type": "border_touch",
+        "images": 12
+      },
+      {
+        "split": "test",
+        "class_name": "standing",
+        "difficulty_type": "extreme_aspect",
+        "images": 11
+      },
+      {
+        "split": "test",
+        "class_name": "standing",
+        "difficulty_type": "multi_person",
+        "images": 10
+      },
+      {
+        "split": "test",
+        "class_name": "standing",
+        "difficulty_type": "nominal",
+        "images": 9
+      },
+      {
+        "split": "test",
+        "class_name": "standing",
+        "difficulty_type": "small_person",
+        "images": 6
+      }
+    ]
+  },
+  "source": {
+    "data_root": "../../../data/omnifall",
+    "preparation_report": {
+      "path": "../../../data/omnifall/preparation_report.json",
+      "sha256": "fe158af534abeda78a73af6bd35bfedfaac7f1ddd0038648ab24f29f4b7cbc47",
+      "schema_version": "phasefall-omnifall-preparation-v1"
+    },
+    "manifests": {
+      "test": {
+        "path": "../../../data/omnifall/test_manifest.csv",
+        "sha256": "8ebe5f635f82a426f8e1bfd26a189ccb9be09a33b86bef158c919984aa03d489"
+      }
+    }
+  },
+  "detector": {
+    "detector": "ultralytics-yolov8n-pose-onnx",
+    "detector_version": "8.4.102",
+    "model_sha256": "6f462098d9222390ce170b567a9f2479da7ff3ae617a24df37c1802114ed2363",
+    "detector_csv_sha256": "5eada50fac3407bddf72872b22f07ba0b5918c84200ecee030d5dbbadab31ef6",
+    "detector_report_sha256": "c4de1dbede6959654a5c5a8192250af6df6713cc3bc3a27930ed3792855923e7",
+    "detector_coverage_gate_passed": false,
+    "csv_path": "../../../data/omnifall/person_detections.csv",
+    "report_path": "../../../data/omnifall/person_detections.report.json",
+    "report_declared_formal_eligible": false,
+    "coverage": {
+      "expected_images": 4772,
+      "attempted_images": 4772,
+      "succeeded_images": 4772,
+      "failed_images": 0,
+      "failed_examples": [],
+      "missing_checkpoint_images": 0,
+      "zero_person_images": 12,
+      "zero_person_examples": [
+        "train/bending/stand_up__stand_up_te_153__11_0000000_0.jpg.bin",
+        "train/falling/fall__fall_ch_031__1_0000000_0.jpg.bin",
+        "train/falling/fall__fall_te_174__1_0000000_0.jpg.bin",
+        "train/falling/fall__fall_yo_002__1_0000000_0.jpg.bin",
+        "train/falling/fallen__fallen_el_057__2_0000000_0.jpg.bin",
+        "train/falling/fallen__fallen_te_066__1_0000000_1.jpg.bin",
+        "train/falling/fallen__fallen_yo_002__1_0000000_0.jpg.bin",
+        "train/lying/lie_down__lie_down_te_098__5_0000000_0.jpg.bin",
+        "train/lying/lying__lying_ch_136__6_0000000_0.jpg.bin",
+        "train/lying/lying__lying_te_068__6_0000000_0.jpg.bin",
+        "train/standing/fallen__fallen_yo_015__0_0000000_0.jpg.bin",
+        "val/standing/fallen__fallen_to_115__9_0000000_1.jpg.bin"
+      ],
+      "images_with_detections": 4760,
+      "rows": 6893,
+      "missing_rate": 0.00251467
+    }
+  },
+  "outputs": {
+    "review_manifest": {
+      "path": "review_manifest.csv",
+      "sha256": "5ed2eb1e4e5b38888b941286cba268f062c103f52faf2cc0d21e4096cbe9bddf",
+      "rows": 240
+    },
+    "blinded_annotation_manifest": {
+      "path": "blinded_annotation_manifest.csv",
+      "sha256": "d2e36263dc2390d5fddaf763917dfbd58809373e20b17b1994757f8fa7936b2f",
+      "rows": 240,
+      "excluded_fields": [
+        "difficulty_type",
+        "detector_person_count",
+        "detector_selected_confidence",
+        "detector_selected_area_ratio",
+        "detector_selected_aspect_ratio"
+      ]
+    },
+    "ground_truth_template": {
+      "path": "ground_truth_template.csv",
+      "sha256": "2e77540936f79624476f98931fc1fd5d7145dfd0d0b3ad443a648529488ef70b",
+      "rows": 240
+    },
+    "copied_images": 240
+  }
+}

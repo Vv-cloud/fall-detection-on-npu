@@ -1,0 +1,9 @@
+{
+  "schema_version": "fallguard-ir-source-v1",
+  "domain": "ir",
+  "capture_type": "real",
+  "sensor_model": null,
+  "source_videos": null,
+  "ground_truth_sha256": null,
+  "input_manifest_sha256": null
+}

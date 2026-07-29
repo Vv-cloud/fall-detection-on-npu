@@ -1,0 +1,335 @@
+{
+  "schema_version": "phasefall-person-threshold-audit-v1",
+  "created_at": "2026-07-29T06:21:20.242309+00:00",
+  "selection_eligible": false,
+  "accuracy_claim": false,
+  "boundary": "仅验证基线零检出恢复与候选框几何；不等同于 bbox Recall、mAP 或跌倒分类准确率",
+  "baseline_report": {
+    "path": "data/omnifall/person_detections.report.json",
+    "sha256": "c4de1dbede6959654a5c5a8192250af6df6713cc3bc3a27930ed3792855923e7",
+    "confidence_threshold": 0.25,
+    "zero_person_images": 12
+  },
+  "checkpoint": {
+    "path": "data/omnifall/background_logs/person_detections.progress.jsonl",
+    "sha256": "668af583c258c9c7af8605fbc67cf831d889b8431f46784d576f2adeaadc4dc5"
+  },
+  "model": {
+    "path": "models/person_yolov8n_pose_v8.4.102/yolov8n-pose.onnx",
+    "sha256": "6f462098d9222390ce170b567a9f2479da7ff3ae617a24df37c1802114ed2363"
+  },
+  "configuration": {
+    "allowed_splits": [
+      "train",
+      "val"
+    ],
+    "candidate_thresholds": [
+      0.2,
+      0.15,
+      0.1
+    ],
+    "nms_iou_threshold": 0.45,
+    "provider": "CPUExecutionProvider"
+  },
+  "split_policy": {
+    "eligible_zero_images": 12,
+    "blocked_test_or_other_images": 0,
+    "blocked_examples": [],
+    "test_used_for_threshold_selection": false
+  },
+  "threshold_results": [
+    {
+      "threshold": 0.2,
+      "eligible_images": 12,
+      "recovered_images": 3,
+      "remaining_zero_images": 9,
+      "remaining_examples": [
+        "train/falling/fall__fall_ch_031__1_0000000_0.jpg.bin",
+        "train/falling/fall__fall_te_174__1_0000000_0.jpg.bin",
+        "train/falling/fall__fall_yo_002__1_0000000_0.jpg.bin",
+        "train/falling/fallen__fallen_el_057__2_0000000_0.jpg.bin",
+        "train/falling/fallen__fallen_te_066__1_0000000_1.jpg.bin",
+        "train/lying/lie_down__lie_down_te_098__5_0000000_0.jpg.bin",
+        "train/lying/lying__lying_ch_136__6_0000000_0.jpg.bin",
+        "train/standing/fallen__fallen_yo_015__0_0000000_0.jpg.bin",
+        "val/standing/fallen__fallen_to_115__9_0000000_1.jpg.bin"
+      ],
+      "selected_confidence_min": 0.2046828,
+      "selected_area_ratio_min": 0.05405244,
+      "selected_area_ratio_max": 0.12780325
+    },
+    {
+      "threshold": 0.15,
+      "eligible_images": 12,
+      "recovered_images": 6,
+      "remaining_zero_images": 6,
+      "remaining_examples": [
+        "train/falling/fall__fall_ch_031__1_0000000_0.jpg.bin",
+        "train/falling/fall__fall_yo_002__1_0000000_0.jpg.bin",
+        "train/falling/fallen__fallen_te_066__1_0000000_1.jpg.bin",
+        "train/lying/lie_down__lie_down_te_098__5_0000000_0.jpg.bin",
+        "train/standing/fallen__fallen_yo_015__0_0000000_0.jpg.bin",
+        "val/standing/fallen__fallen_to_115__9_0000000_1.jpg.bin"
+      ],
+      "selected_confidence_min": 0.1549176,
+      "selected_area_ratio_min": 0.0055802,
+      "selected_area_ratio_max": 0.22884041
+    },
+    {
+      "threshold": 0.1,
+      "eligible_images": 12,
+      "recovered_images": 7,
+      "remaining_zero_images": 5,
+      "remaining_examples": [
+        "train/falling/fall__fall_ch_031__1_0000000_0.jpg.bin",
+        "train/falling/fall__fall_yo_002__1_0000000_0.jpg.bin",
+        "train/lying/lie_down__lie_down_te_098__5_0000000_0.jpg.bin",
+        "train/standing/fallen__fallen_yo_015__0_0000000_0.jpg.bin",
+        "val/standing/fallen__fallen_to_115__9_0000000_1.jpg.bin"
+      ],
+      "selected_confidence_min": 0.10500789,
+      "selected_area_ratio_min": 0.0055802,
+      "selected_area_ratio_max": 0.35819633
+    }
+  ],
+  "recommended_threshold_for_full_rerun": null,
+  "manual_review_required": true,
+  "formal_full_rerun_required": true,
+  "images": [
+    {
+      "image": "train/bending/stand_up__stand_up_te_153__11_0000000_0.jpg.bin",
+      "split": "train",
+      "class_name": "bending",
+      "image_sha256": "80a57990e2d41f0b122a79882d9d770d26bdc961749314da312027d391eba30f",
+      "width": 720,
+      "height": 405,
+      "detections_at_min_threshold": [
+        {
+          "x1": 0.0,
+          "y1": 2.41574764251709,
+          "x2": 123.66888999938965,
+          "y2": 219.27063846588135,
+          "confidence": 0.24953007698059082,
+          "area_ratio": 0.09196915
+        },
+        {
+          "x1": 303.42315673828125,
+          "y1": 106.88824367523193,
+          "x2": 415.3597640991211,
+          "y2": 322.9928369522095,
+          "confidence": 0.21939992904663086,
+          "area_ratio": 0.08295616
+        },
+        {
+          "x1": 0.4569282531738281,
+          "y1": 100.39773559570312,
+          "x2": 151.50386810302734,
+          "y2": 347.1251907348633,
+          "confidence": 0.20468279719352722,
+          "area_ratio": 0.12780325
+        },
+        {
+          "x1": 27.435762405395508,
+          "y1": 2.1587791442871094,
+          "x2": 217.72493934631348,
+          "y2": 190.44161224365234,
+          "confidence": 0.18673014640808105,
+          "area_ratio": 0.12286758
+        }
+      ]
+    },
+    {
+      "image": "train/falling/fall__fall_ch_031__1_0000000_0.jpg.bin",
+      "split": "train",
+      "class_name": "falling",
+      "image_sha256": "57254f4941baafaca6b25ce7be415a588a382ee7a084d56e3a0a633225c89751",
+      "width": 720,
+      "height": 405,
+      "detections_at_min_threshold": []
+    },
+    {
+      "image": "train/falling/fall__fall_te_174__1_0000000_0.jpg.bin",
+      "split": "train",
+      "class_name": "falling",
+      "image_sha256": "059e6c3d0da80cf1477be7d998a481a0a6aa1d03e89d05d6662432122410c792",
+      "width": 720,
+      "height": 405,
+      "detections_at_min_threshold": [
+        {
+          "x1": 147.082368850708,
+          "y1": 233.95227813720703,
+          "x2": 201.09799003601074,
+          "y2": 332.0698013305664,
+          "confidence": 0.17108872532844543,
+          "area_ratio": 0.01817517
+        },
+        {
+          "x1": 220.60534000396729,
+          "y1": 247.8028106689453,
+          "x2": 429.09671688079834,
+          "y2": 359.2671432495117,
+          "confidence": 0.10500788688659668,
+          "area_ratio": 0.079696
+        }
+      ]
+    },
+    {
+      "image": "train/falling/fall__fall_yo_002__1_0000000_0.jpg.bin",
+      "split": "train",
+      "class_name": "falling",
+      "image_sha256": "2d83c2ee7d5778a714569b7a4aceba2aa4b5358e1bc293aaee61a8d3e1d6f6b9",
+      "width": 720,
+      "height": 405,
+      "detections_at_min_threshold": []
+    },
+    {
+      "image": "train/falling/fallen__fallen_el_057__2_0000000_0.jpg.bin",
+      "split": "train",
+      "class_name": "falling",
+      "image_sha256": "112cb71eeeb38391d30647a3e75dad66d7bcea4f8f194f561d4ba0e5b8d6d3d9",
+      "width": 720,
+      "height": 405,
+      "detections_at_min_threshold": [
+        {
+          "x1": 96.34323120117188,
+          "y1": 195.0351333618164,
+          "x2": 438.5668716430664,
+          "y2": 315.59710693359375,
+          "confidence": 0.15491759777069092,
+          "area_ratio": 0.14149231
+        }
+      ]
+    },
+    {
+      "image": "train/falling/fallen__fallen_te_066__1_0000000_1.jpg.bin",
+      "split": "train",
+      "class_name": "falling",
+      "image_sha256": "b44577ac7f14034024ce6c2dcbf8dc82f94528ee4e33eecaf047373157948b3f",
+      "width": 720,
+      "height": 405,
+      "detections_at_min_threshold": [
+        {
+          "x1": 119.19273376464844,
+          "y1": 178.0411891937256,
+          "x2": 591.1465759277344,
+          "y2": 399.3553104400635,
+          "confidence": 0.1349106729030609,
+          "area_ratio": 0.35819633
+        }
+      ]
+    },
+    {
+      "image": "train/falling/fallen__fallen_yo_002__1_0000000_0.jpg.bin",
+      "split": "train",
+      "class_name": "falling",
+      "image_sha256": "6bec4457cdd5d77dc91f29516996698a53a3a261e8d851fb75a9a4e93262e950",
+      "width": 720,
+      "height": 405,
+      "detections_at_min_threshold": [
+        {
+          "x1": 291.21961212158203,
+          "y1": 264.2044200897217,
+          "x2": 512.8770217895508,
+          "y2": 398.56147956848145,
+          "confidence": 0.21616053581237793,
+          "area_ratio": 0.10213045
+        },
+        {
+          "x1": 230.58338928222656,
+          "y1": 262.4256134033203,
+          "x2": 715.4290008544922,
+          "y2": 400.05677032470703,
+          "confidence": 0.19240671396255493,
+          "area_ratio": 0.22884041
+        },
+        {
+          "x1": 101.04414367675781,
+          "y1": 260.7216339111328,
+          "x2": 482.70362091064453,
+          "y2": 399.90831756591797,
+          "confidence": 0.10042986273765564,
+          "area_ratio": 0.18217393
+        }
+      ]
+    },
+    {
+      "image": "train/lying/lie_down__lie_down_te_098__5_0000000_0.jpg.bin",
+      "split": "train",
+      "class_name": "lying",
+      "image_sha256": "280cab45a76aff2bc8611fe28394d6c0c68da62b67df94201b231ca1cbfa5b2d",
+      "width": 720,
+      "height": 405,
+      "detections_at_min_threshold": []
+    },
+    {
+      "image": "train/lying/lying__lying_ch_136__6_0000000_0.jpg.bin",
+      "split": "train",
+      "class_name": "lying",
+      "image_sha256": "c64d9710dfdd2b373d05be773601ea69f6912f70f542973a390de260ee5a5899",
+      "width": 720,
+      "height": 405,
+      "detections_at_min_threshold": [
+        {
+          "x1": 627.0974464416504,
+          "y1": 368.4324188232422,
+          "x2": 672.2577781677246,
+          "y2": 404.46372985839844,
+          "confidence": 0.16989198327064514,
+          "area_ratio": 0.0055802
+        }
+      ]
+    },
+    {
+      "image": "train/lying/lying__lying_te_068__6_0000000_0.jpg.bin",
+      "split": "train",
+      "class_name": "lying",
+      "image_sha256": "6cbbd593978c1c880c6a4da4fb75f3ed3e14b7fd217ee6cda0d086bae2cec03b",
+      "width": 720,
+      "height": 405,
+      "detections_at_min_threshold": [
+        {
+          "x1": 645.5123519897461,
+          "y1": 1.4175453186035156,
+          "x2": 719.9495315551758,
+          "y2": 213.16243743896484,
+          "confidence": 0.2236226201057434,
+          "area_ratio": 0.05405244
+        },
+        {
+          "x1": 587.5149078369141,
+          "y1": 0.0,
+          "x2": 711.5240478515625,
+          "y2": 68.48787689208984,
+          "confidence": 0.16616037487983704,
+          "area_ratio": 0.02912594
+        },
+        {
+          "x1": 549.7083263397217,
+          "y1": 0.0,
+          "x2": 711.0513782501221,
+          "y2": 127.18230056762695,
+          "confidence": 0.13066896796226501,
+          "area_ratio": 0.0703703
+        }
+      ]
+    },
+    {
+      "image": "train/standing/fallen__fallen_yo_015__0_0000000_0.jpg.bin",
+      "split": "train",
+      "class_name": "standing",
+      "image_sha256": "caf0e436a38024dca436889b01d84efdbe8134504a34b71765d15f267e11cf94",
+      "width": 720,
+      "height": 405,
+      "detections_at_min_threshold": []
+    },
+    {
+      "image": "val/standing/fallen__fallen_to_115__9_0000000_1.jpg.bin",
+      "split": "val",
+      "class_name": "standing",
+      "image_sha256": "723e35e2b7452c6a37a2ccad77b4bfe16e07eb99dd78779d6bb69daef16b074e",
+      "width": 720,
+      "height": 405,
+      "detections_at_min_threshold": []
+    }
+  ]
+}
