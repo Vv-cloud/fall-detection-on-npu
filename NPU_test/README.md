@@ -74,7 +74,7 @@ $env:FALL_REVIEW_DEVICE="auto"
 python app.py
 ```
 
-当前模型使用 OmniFall 合成数据子集进行五分类训练。现有测试报告为：
+当前模型使用 OmniFall 合成数据子集进行五分类训练。仓库既有历史测试报告为：
 
 | 指标 | 结果 |
 |---|---:|
@@ -85,6 +85,24 @@ python app.py
 | `falling` F1 | 0.6409 |
 
 这些结果是单帧分类指标，不能替代视频事件级 Precision、Recall、FA/h 和报警延迟。
+
+2026-07-29 使用官方 OF-Syn 归档、固定 test manifest 和同一 FP32 ONNX
+完成了本机正式复测。667/667 个样本均参与推理，667 个图片 SHA-256
+全部通过，且未使用 `--limit`：
+
+| 正式复测指标 | 结果 |
+|---|---:|
+| Accuracy | 66.2669% |
+| Macro F1 | 0.590577 |
+| `falling` Precision | 76.6990% |
+| `falling` Recall | 49.3750% |
+| `falling` F1 | 0.600760 |
+
+本次结果与历史 Accuracy 相差 +0.1499 个百分点，但仍低于团队内部
+Accuracy ≥75%、Macro-F1 ≥70%、`falling` Recall ≥80% 和
+`falling` F1 ≥75% 的模型发布线。因此它是可审计的 full-frame 基线，
+不是已达标候选模型。正式证据位于
+`evidence/accuracy/ofsyn_full_frame_fp32.json`。
 
 通用 ONNX INT8 实验造成 37.75 个百分点的准确率下降，因此已拒绝该量化结果。正式部署应保留 FP32 ONNX 作为源模型，再使用目标 NPU 厂商工具重新量化、编译和验证。
 
@@ -157,8 +175,15 @@ python -m evaluation.classifier_accuracy `
   --dataset-kind full-frame `
   --preparation-report data/omnifall/preparation_report.json `
   --source-report models/fall_mobilenetv3_small_v1/test_report.json `
-  --output runs/accuracy/full_frame_fp32.json
+  --output evidence/accuracy/ofsyn_full_frame_fp32.json
 ```
+
+当前命令已在官方 9,716,480,000 字节归档上完成：归档 SHA-256 为
+`c1f7b3be...f13a`，12,000/12,000 个视频路径匹配，train/val/test
+分别写入 3,439/666/667 张代表帧且失败数均为 0。由于本机文件过滤器会
+阻塞以 `.jpg` 结尾的高并发写入，准备器把标准 JPEG 字节保存为
+`.jpg.bin`；OpenCV/Pillow 按文件内容解码，manifest 中的逐图 SHA-256
+用于验证载荷未被替换。
 
 当前还使用 Le2i 三帧摘要公开集完成了一次独立的真实外部视频级压力测试。该集合只有视频级 `has_fall`，因此不报告逐帧准确率。固定阈值 0.5 规则得到 Accuracy 63.08%、F1 71.08%、Recall 59.60%；“任一帧 argmax 为 `falling`”规则得到 Accuracy 68.46%、F1 76.30%、Recall 66.67%。这组结果不与 OF-Syn 五分类历史基线合并：
 

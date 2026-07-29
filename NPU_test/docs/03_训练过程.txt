@@ -119,10 +119,14 @@ cuDNN benchmark：启用
 
 1. 准备数据：
 
-cd D:\learning\NPU_test
-python -B -m training.prepare_omnifall --download-archive --workers 6
+cd NPU_test
 
-如果归档已经存在，可以去掉 --download-archive。
+先按 docs\18_OF-Syn可复现准备规范.md 完成归档恢复和三重门禁，再执行：
+
+python -B -m training.prepare_omnifall --root data\omnifall --archive data\omnifall\data_files\omnifall-synthetic_av1.tar --workers 6
+
+正式输入必须通过官方 SHA-256、全段 TAR 结构和 12,000 条视频路径全集核对；
+普通解压器看到的首段文件不能用于训练或准确率复测。
 
 2. 开始训练：
 

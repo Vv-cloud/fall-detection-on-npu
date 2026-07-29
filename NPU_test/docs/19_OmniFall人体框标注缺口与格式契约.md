@@ -79,6 +79,7 @@ python -m training.omnifall_bbox_manifest convert `
 python -m training.prepare_roi_dataset `
   --data-root data/omnifall `
   --bbox-manifest data/omnifall/person_boxes.csv `
+  --source-preparation-report data/omnifall/preparation_report.json `
   --output-root data/omnifall_roi
 ```
 

@@ -72,7 +72,11 @@ python training/benchmark_npu.py `
 
 分类报告必须由 `evaluation.classifier_accuracy` 生成，并满足：
 
-- 实际读取 test manifest、preparation report 和数据归档，逐一实算哈希；
+- 实际读取 test manifest、preparation report、官方归档、四个 metadata
+  文件和全部测试图片，逐一实算哈希；
+- `full-frame` 接受 `phasefall-omnifall-preparation-v1`；`roi` 接受
+  `phasefall-omnifall-roi-preparation-v1`，并继续复核其全帧源报告、源
+  manifest、源图片和 bbox manifest 派生链；
 - manifest 行数、逐类数量、混淆矩阵和 support 一致；
 - Accuracy、Macro-F1、逐类指标与混淆矩阵可复算；
 - Accuracy 与逐类 Precision/Recall 的 95% Wilson 区间可复算；

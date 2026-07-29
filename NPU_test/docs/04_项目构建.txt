@@ -66,26 +66,29 @@ python -c "import torch; print(torch.__version__); print(torch.cuda.is_available
 四、建立数据集
 --------------
 
-自动下载和准备：
+先按照 docs\18_OF-Syn可复现准备规范.md 下载、恢复和晋升官方归档。不要把
+普通解压器只看到的首个 TAR 段当作完整数据，也不要直接改名覆盖正式路径。
 
-python -B -m training.prepare_omnifall --download-archive --workers 6
+通过官方大小、SHA-256、全段物理结构和 12,000 条视频路径全集门禁后执行：
+
+python -B -m training.prepare_omnifall ^
+  --root data\omnifall ^
+  --archive data\omnifall\data_files\omnifall-synthetic_av1.tar ^
+  --train-per-class 800 ^
+  --val-per-class 160 ^
+  --test-per-class 160 ^
+  --seed 42 ^
+  --jpeg-quality 90 ^
+  --workers 6
 
 该命令会：
 
-1. 下载 OmniFall 标签和官方划分。
-2. 下载约 9.7GB 视频归档。
-3. 按五类映射抽取片段。
-4. 只解压被选中的视频。
+1. 核对 OmniFall 标签、官方划分和视频全集。
+2. 完整扫描可能串接的 TAR 逻辑段。
+3. 按五类映射抽取固定片段。
+4. 以临时文件和原子替换方式提取被选中的视频。
 5. 生成 train、val、test 图片。
-6. 写入三个 manifest.csv。
-
-如网络证书或下载速度异常，可以手动下载归档并放到：
-
-data\omnifall\data_files\omnifall-synthetic_av1.tar
-
-然后执行：
-
-python -B -m training.prepare_omnifall --workers 6
+6. 写入三个 manifest.csv 和 preparation_report.json。
 
 
 五、训练与导出

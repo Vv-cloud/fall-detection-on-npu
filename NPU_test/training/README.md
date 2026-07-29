@@ -36,28 +36,47 @@ python -m pip install -r requirements-training.txt
 - 划分依据：OmniFall 的源视频划分；
 - 采样方式：每个标注动作片段抽取一个代表帧。
 
-这些数量只描述旧报告对应的数据，不代表本轮复测已重建完成。本轮实际样本数
-必须以新生成的 `data/omnifall/preparation_report.json` 为准。
+2026-07-29 已按固定官方划分重新生成完全相同的 3,439/666/667 样本，
+`preparation_report.json` 标记 `formal_eligible=true`，三个 split
+写入失败数均为 0。上述数字现在既是历史基线规模，也是本轮正式准备实测规模。
 
-官方归档下载完成后执行：
+复现正式数据时执行：
 
 ```powershell
 python -m training.prepare_omnifall `
   --root data/omnifall `
-  --archive <omnifall-synthetic_av1.tar 的完整路径> `
+  --archive data/omnifall/data_files/omnifall-synthetic_av1.tar `
   --train-per-class 800 `
   --val-per-class 160 `
   --test-per-class 160 `
-  --seed 42
+  --seed 42 `
+  --jpeg-quality 90 `
+  --workers 6 `
+  --low-support-exception bending=239,26,27 `
+  --expected-archive-bytes 9716480000 `
+  --expected-archive-sha256 c1f7b3beeedf2ffbdb3a3c131da512ceef0d788a93aac93c656b3978a945f13a
 ```
 
-工具默认要求官方归档恰好为 9,716,480,000 字节，并在抽帧前检查 tar
-结构、计算 archive SHA-256、验证 train/val/test 视频互斥。清单行使用稳定
-排序；任一视频缺失或抽帧失败都会阻止写入正式清单。输出报告同时记录
-archive、metadata 和三个 manifest 的大小与 SHA-256。
+工具默认要求官方归档恰好为 9,716,480,000 字节且 SHA-256 为
+`c1f7b3be...f13a`。它会扫描至物理文件末尾，兼容串接 TAR 并拒绝段间
+非零无效块、危险或重复路径，要求归档视频与三个官方 split 的
+12,000 条路径全集完全一致。随后才验证 split 互斥、抽样和抽帧。清单行使用
+稳定排序；任一视频缺失或抽帧失败都会阻止写入正式清单。输出报告同时记录
+archive 全段结构、metadata 覆盖和三个 manifest 的大小与 SHA-256。
+本次官方文件实测 `tar_stream_count=1`。每张代表帧都会关闭后复算实际文件
+SHA-256 并写入 manifest；正式准确率工具在推理前逐图复算，旧图片缓存或
+事后篡改不能进入正式报告。
+
+普通解压器的可见文件数不能替代官方哈希、完整物理扫描和路径全集审计。
+由于本机文件过滤器会阻塞以 `.jpg` 结尾的批量写入，准备器把标准 JPEG
+字节保存为 `.jpg.bin`。训练使用 Pillow、评测使用 OpenCV，二者均按文件
+内容正确解码。
+归档恢复、错误文件历史审计和正式准备结论见
+`../docs/18_OF-Syn可复现准备规范.md`。
 
 `--allow-frame-failures` 只允许用于排查坏视频，不得用于正式复测。
-`--expected-archive-bytes 0` 只允许用于明确接受重新打包归档的非官方实验。
+`--expected-archive-bytes 0` 与 `--expected-archive-sha256 ""` 只允许用于
+明确接受重新打包归档的非官方实验，结果不得进入正式竞赛准确率表。
 
 当前数据准备流程使用完整视频帧，而应用运行时会裁剪人体 ROI。该训练—部署
 分布差异是已知问题，后续必须统一 ROI 后重新训练和评测。完整证据要求见
@@ -81,6 +100,12 @@ models/fall_mobilenetv3_small_v1/test_report.json
 ```
 
 报告中的 Accuracy 和 F1 是单帧分类指标，不能替代视频事件级 Precision、Recall、FA/h 和报警延迟。
+
+本轮正式 full-frame 复测证据为
+`evidence/accuracy/ofsyn_full_frame_fp32.json`：667/667 样本、
+667/667 图片哈希通过，Accuracy 0.662669、Macro-F1 0.590577、
+`falling` Precision/Recall/F1 为 0.766990/0.493750/0.600760。
+该结果低于团队内部模型发布线，应作为下一轮 ROI 对齐与重训练的可审计基线。
 
 ## 5. ONNX 导出与量化
 
@@ -181,9 +206,14 @@ python -m training.omnifall_bbox_manifest convert `
 python -m training.prepare_roi_dataset `
   --data-root data/omnifall `
   --bbox-manifest data/omnifall/person_boxes.csv `
+  --source-preparation-report data/omnifall/preparation_report.json `
   --output-root data/omnifall_roi
 ```
 
-转换器调用与应用运行时相同的 `fallguard-roi-v1` 裁剪规则。详细格式和验收要求见 `../docs/10_ROI数据对齐规范.md`。
+正式转换会先核对全帧 preparation、源 manifest 和每张源图 SHA-256，且不允许
+缺失 bbox；完成后除 `roi_report.json` 外还会生成
+`roi_preparation_report.json`，供 ROI 准确率复测继续核验证据链。转换器调用
+与应用运行时相同的 `fallguard-roi-v1` 裁剪规则。详细格式和验收要求见
+`../docs/10_ROI数据对齐规范.md`。
 官方标注缺口、检测输出格式和人工抽查要求见
 `../docs/19_OmniFall人体框标注缺口与格式契约.md`。

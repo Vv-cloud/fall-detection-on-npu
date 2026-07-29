@@ -111,7 +111,32 @@ def add_page_field(paragraph) -> None:
     run._r.extend((fld_char_begin, instr_text, fld_char_end))
 
 
+def configure_default_language(document: Document) -> None:
+    """把文档默认语言和东亚语言设为简体中文，供校对与辅助技术识别。"""
+
+    styles = document.styles.element
+    doc_defaults = styles.find(qn("w:docDefaults"))
+    if doc_defaults is None:
+        doc_defaults = OxmlElement("w:docDefaults")
+        styles.insert(0, doc_defaults)
+    r_pr_default = doc_defaults.find(qn("w:rPrDefault"))
+    if r_pr_default is None:
+        r_pr_default = OxmlElement("w:rPrDefault")
+        doc_defaults.insert(0, r_pr_default)
+    r_pr = r_pr_default.find(qn("w:rPr"))
+    if r_pr is None:
+        r_pr = OxmlElement("w:rPr")
+        r_pr_default.append(r_pr)
+    language = r_pr.find(qn("w:lang"))
+    if language is None:
+        language = OxmlElement("w:lang")
+        r_pr.append(language)
+    language.set(qn("w:val"), "zh-CN")
+    language.set(qn("w:eastAsia"), "zh-CN")
+
+
 def configure_styles(document: Document) -> None:
+    configure_default_language(document)
     normal = document.styles["Normal"]
     normal.font.name = "Calibri"
     normal._element.rPr.rFonts.set(qn("w:eastAsia"), "微软雅黑")
@@ -215,8 +240,8 @@ def add_cover(document: Document) -> None:
     table.rows[0]._tr.get_or_add_trPr().append(OxmlElement("w:tblHeader"))
     values = (
         ("工程底座", "FallGuard Edge"),
-        ("文档状态", "工程基线已运行｜真实 ROI、红外与 NPU 板端待验证"),
-        ("版本日期", "2026-07-25"),
+        ("文档状态", "OF-Syn full-frame 已复测｜真实 ROI、红外与 NPU 板端待验证"),
+        ("版本日期", "2026-07-29"),
     )
     for row, values_row in zip(table.rows, values):
         for index, value in enumerate(values_row):

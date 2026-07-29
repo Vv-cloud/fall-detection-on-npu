@@ -87,9 +87,13 @@ ffprobe -version
 进入项目目录并安装训练依赖后执行：
 
 cd NPU_test
-python -B -m training.prepare_omnifall --download-archive --workers 6
 
-该命令会下载 OmniFall 资源并在 data\ 下生成训练集、验证集、测试集和清单文件。
+先按 docs\18_OF-Syn可复现准备规范.md 下载并验证官方归档，再执行：
+
+python -B -m training.prepare_omnifall --root data\omnifall --archive data\omnifall\data_files\omnifall-synthetic_av1.tar --workers 6
+
+准备工具只有在官方大小和 SHA-256、串接 TAR 全段物理结构、12,000 条视频
+路径全集均通过后，才会在 data\ 下生成训练集、验证集、测试集和清单文件。
 请至少预留 20 GiB 可用磁盘空间。
 
 

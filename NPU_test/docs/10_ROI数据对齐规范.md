@@ -51,14 +51,18 @@ train/standing/example.jpg,0.25,0.08,0.32,0.84,0.93,person-1
 python -m training.prepare_roi_dataset `
   --data-root data/omnifall `
   --bbox-manifest data/omnifall/person_boxes.csv `
+  --source-preparation-report data/omnifall/preparation_report.json `
   --output-root data/omnifall_roi `
   --roi-size 256 `
   --roi-margin 0.10
 ```
 
-默认要求所有样本都有 bbox。若缺失率大于 0，工具会在写入前失败，避免将完整帧静默混入 ROI 数据。
+提供 `--source-preparation-report` 表示正式转换：工具会重新核对官方数据身份、
+三个源 manifest、每张源图 SHA-256 和逐类覆盖，并强制 bbox 缺失数为 0。
+任一源图被替换或源证据哈希不一致都会在裁剪前失败，避免把篡改后的源图重新
+签发为合法 ROI。
 
-仅在分析检测失败率时才允许临时放宽：
+仅在分析检测失败率时才允许省略正式源报告并临时放宽：
 
 ```powershell
 python -m training.prepare_roi_dataset `
@@ -78,15 +82,20 @@ python -m training.prepare_roi_dataset `
 - `train_manifest.csv`；
 - `val_manifest.csv`；
 - `test_manifest.csv`；
-- `roi_report.json`。
+- `roi_report.json`；
+- `roi_preparation_report.json`（仅正式转换生成）。
 
 新 manifest 会增加：
 
+- ROI 图片内容的 `image_sha256`；
 - 实际使用的 bbox；
 - bbox 置信度和 track_id；
 - ROI 尺寸、扩边比例和策略版本。
 
-`roi_report.json` 会记录 bbox 清单 SHA256、选择规则、缺失率和每个数据划分的处理数量。
+`roi_report.json` 会记录 bbox 清单 SHA-256、选择规则、缺失率和每个数据划分
+的处理数量。`roi_preparation_report.json` 使用
+`phasefall-omnifall-roi-preparation-v1`，绑定官方全帧 preparation、源/ROI
+manifest、bbox 清单、裁剪契约、逐类覆盖和全部 SHA-256。
 
 ## 6. 验收
 
@@ -96,7 +105,7 @@ python -m training.prepare_roi_dataset `
 2. 分别统计站立、弯腰、坐下、躺卧和跌倒的 bbox 缺失率；
 3. 对比整帧基线与 ROI 重训练结果；
 4. 使用同一真实视频集合计算事件级 Recall、FA/h 和 TTD；
-5. 固定 bbox 清单、数据 manifest 和 SHA256；
+5. 固定 bbox 清单、源/ROI manifest、全帧/ROI preparation 和全部 SHA-256；
 6. 在文档中说明当前最大目标策略对多人场景的限制。
 
 在完成上述实验前，竞赛材料只能写“已建立统一 ROI 工具链”，不能写“ROI 对齐已提升准确率”。

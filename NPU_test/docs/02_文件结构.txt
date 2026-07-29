@@ -122,28 +122,31 @@ CSV 清单记录图片相对路径、类别、原标签、来源视频和采样�
 models\fall_mobilenetv3_small_v1
 
 best.pt
-  验证宏 F1 最佳的 PyTorch checkpoint。
+  训练时可生成的验证宏 F1 最佳 PyTorch checkpoint。当前仓库不包含该文件，
+  需要重新训练后生成。
 
 last.pt
-  第 8 轮训练结束时的 checkpoint。
+  训练时可生成的最后一轮 checkpoint。当前仓库不包含该文件。
 
 training_log.jsonl
-  每个 epoch 的损失、准确率、宏 F1、逐类指标和混淆矩阵。
+  训练时可生成的每轮损失、准确率、宏 F1、逐类指标和混淆矩阵日志。当前仓库
+  不包含该文件。
 
 test_report.json
-  最佳 checkpoint 在独立测试集上的完整报告。
+  仓库当前保留的历史独立测试集报告。
 
 fall_classifier_fp32.onnx
-  当前正式使用的标准源模型，约 5.82MB。
+  仓库当前实际包含并正式使用的标准源模型，6,101,539 字节。
 
 fall_classifier_fp32_preprocessed.onnx
-  ONNX 量化预处理后的中间模型。
+  量化流程可生成的 ONNX 中间模型。当前仓库不包含该文件。
 
 fall_classifier_int8_rejected.onnx
-  被拒绝的通用 INT8 实验模型。准确率下降过大，禁止部署。
+  历史量化实验可能生成的拒绝产物。当前仓库不包含该文件；通用 INT8 因历史
+  报告中的准确率下降过大而禁止部署。
 
 export_report.json
-  FP32 和 INT8 的体积、准确率、CPU 延迟及接受状态。
+  仓库当前保留的 FP32 与历史 INT8 对照报告。
 
 
 五、运行时目录
@@ -171,11 +174,14 @@ runtime 中的数据是运行结果，可以在不需要历史任务时清理。
 data\
 runtime\
 events\
-*.onnx
+生成的 *.onnx（正式 FP32 部署模型有显式例外并已提交）
 models 下的 checkpoint 和训练日志
 Python __pycache__
 
-这些文件仍然真实存在于磁盘，只是不适合提交到普通 Git 仓库。交付模型时需要另外复制 models 目录或使用大文件存储。
+被忽略表示 Git 默认不跟踪，并不表示文件当前一定存在。当前仓库实际包含
+fall_classifier_fp32.onnx、test_report.json 和 export_report.json；checkpoint、
+训练日志和中间/拒绝模型需要重新训练或运行相应导出流程后生成。若交付训练
+产物，应先核对实文件和 SHA-256，再另行复制或使用大文件存储。
 
 
 七、不可改变的模型契约
