@@ -1,0 +1,38 @@
+{
+  "schema_version": "phasefall-bbox-accuracy-v1",
+  "created_at": "2026-07-29T05:47:01.232312+00:00",
+  "artifact_integrity_verified": true,
+  "detector_coverage_gate_passed": false,
+  "configuration": {
+    "iou_threshold": 0.5,
+    "matching": "maximum-cardinality-one-to-one-at-iou-threshold",
+    "precision_zero_division": 0,
+    "roi_selection_rule": "largest-area-then-confidence",
+    "bootstrap_iterations": 2000,
+    "bootstrap_seed": 20260729,
+    "minimum_formal_review_images": 200
+  },
+  "evidence": {
+    "review_manifest": {
+      "path": "review_manifest.csv",
+      "sha256": "5ed2eb1e4e5b38888b941286cba268f062c103f52faf2cc0d21e4096cbe9bddf",
+      "images": 240
+    },
+    "review_report": {
+      "path": "review_report.json",
+      "sha256": "3b28d424d64974910ef89fb1f9c4e00144fe1764561d30aafa7a019f8064c985",
+      "artifact_integrity_verified": true
+    },
+    "detector_csv": {
+      "path": "../../../data/omnifall/person_detections.csv",
+      "sha256": "5eada50fac3407bddf72872b22f07ba0b5918c84200ecee030d5dbbadab31ef6"
+    },
+    "model_sha256": "6f462098d9222390ce170b567a9f2479da7ff3ae617a24df37c1802114ed2363",
+    "preparation_report_sha256": "fe158af534abeda78a73af6bd35bfedfaac7f1ddd0038648ab24f29f4b7cbc47"
+  },
+  "status": "awaiting_human_annotation",
+  "formal_eligible": false,
+  "ground_truth": null,
+  "metrics": null,
+  "note": "未提供人工 GT，因此没有计算 Recall、漏检率或准确率；检测框不能替代人工真值。"
+}

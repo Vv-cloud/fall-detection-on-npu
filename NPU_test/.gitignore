@@ -9,6 +9,9 @@ events/
 # Local datasets and extracted frames (about 12.5 GiB)
 data/
 
+# Bbox 人工复核图片可由正式 manifest 确定性再生，不进入普通 Git 提交
+evidence/bbox/yolov8n_pose_review_test_uniform_240/images/
+
 # Downloaded FFmpeg archives and binaries (about 400 MiB)
 tools/
 
