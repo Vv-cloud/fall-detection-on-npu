@@ -1,0 +1,1938 @@
+{
+  "schema_version": "fallguard-classifier-accuracy-v1",
+  "evidence_scope": "本机 ONNX 复测",
+  "dataset_kind": "full-frame",
+  "backend": "OpenCV DNN CPU",
+  "environment": {
+    "python": "3.11.1",
+    "opencv": "4.13.0",
+    "platform": "Windows-10-10.0.26200-SP0"
+  },
+  "model": {
+    "path": "runtime/experiments/formal_edge_candidate_20260730/multiscale_regularized_v2/export_full/fall_classifier_fp32.onnx",
+    "size_bytes": 16852268,
+    "sha256": "c184d99d2f453b053eec3e6f31bcb6de9ffb0a851d85f63f5504f3770b78a250",
+    "classes": [
+      "standing",
+      "bending",
+      "sitting",
+      "lying",
+      "falling"
+    ],
+    "inference_profile": "edge-dual-view",
+    "inference_views": [
+      "stretch",
+      "center-crop-flip"
+    ]
+  },
+  "dataset": {
+    "root": "runtime/experiments/formal_edge_candidate_20260730/omnifall",
+    "manifest": "runtime/experiments/formal_edge_candidate_20260730/omnifall/test_manifest.csv",
+    "manifest_sha256": "8ebe5f635f82a426f8e1bfd26a189ccb9be09a33b86bef158c919984aa03d489",
+    "manifest_samples": 667,
+    "evaluated_samples": 667,
+    "limited": false,
+    "image_hashes_verified": 667,
+    "all_evaluated_image_hashes_verified": true
+  },
+  "metrics": {
+    "accuracy": 0.731634,
+    "accuracy_ci95": {
+      "method": "Wilson score",
+      "confidence_level": 0.95,
+      "lower": 0.69675,
+      "upper": 0.763865
+    },
+    "macro_f1": 0.639589,
+    "classes": [
+      {
+        "class": "standing",
+        "precision": 0.781818,
+        "recall": 0.80625,
+        "f1": 0.793846,
+        "support": 160,
+        "precision_ci95": {
+          "method": "Wilson score",
+          "confidence_level": 0.95,
+          "lower": 0.71278,
+          "upper": 0.838033
+        },
+        "recall_ci95": {
+          "method": "Wilson score",
+          "confidence_level": 0.95,
+          "lower": 0.738126,
+          "upper": 0.860013
+        }
+      },
+      {
+        "class": "bending",
+        "precision": 0.363636,
+        "recall": 0.148148,
+        "f1": 0.210526,
+        "support": 27,
+        "precision_ci95": {
+          "method": "Wilson score",
+          "confidence_level": 0.95,
+          "lower": 0.151665,
+          "upper": 0.646199
+        },
+        "recall_ci95": {
+          "method": "Wilson score",
+          "confidence_level": 0.95,
+          "lower": 0.059159,
+          "upper": 0.324787
+        }
+      },
+      {
+        "class": "sitting",
+        "precision": 0.821429,
+        "recall": 0.71875,
+        "f1": 0.766667,
+        "support": 160,
+        "precision_ci95": {
+          "method": "Wilson score",
+          "confidence_level": 0.95,
+          "lower": 0.74967,
+          "upper": 0.876019
+        },
+        "recall_ci95": {
+          "method": "Wilson score",
+          "confidence_level": 0.95,
+          "lower": 0.644586,
+          "upper": 0.782657
+        }
+      },
+      {
+        "class": "lying",
+        "precision": 0.894231,
+        "recall": 0.58125,
+        "f1": 0.704545,
+        "support": 160,
+        "precision_ci95": {
+          "method": "Wilson score",
+          "confidence_level": 0.95,
+          "lower": 0.820469,
+          "upper": 0.939907
+        },
+        "recall_ci95": {
+          "method": "Wilson score",
+          "confidence_level": 0.95,
+          "lower": 0.503778,
+          "upper": 0.654912
+        }
+      },
+      {
+        "class": "falling",
+        "precision": 0.595142,
+        "recall": 0.91875,
+        "f1": 0.722359,
+        "support": 160,
+        "precision_ci95": {
+          "method": "Wilson score",
+          "confidence_level": 0.95,
+          "lower": 0.532922,
+          "upper": 0.654447
+        },
+        "recall_ci95": {
+          "method": "Wilson score",
+          "confidence_level": 0.95,
+          "lower": 0.86596,
+          "upper": 0.951904
+        }
+      }
+    ],
+    "confusion_matrix": [
+      [
+        129,
+        5,
+        15,
+        0,
+        11
+      ],
+      [
+        10,
+        4,
+        2,
+        1,
+        10
+      ],
+      [
+        22,
+        1,
+        115,
+        5,
+        17
+      ],
+      [
+        0,
+        1,
+        4,
+        93,
+        62
+      ],
+      [
+        4,
+        0,
+        4,
+        5,
+        147
+      ]
+    ]
+  },
+  "latency_ms": {
+    "scope": "单张图片读取后，含预处理与 OpenCV DNN 推理，不含磁盘读取",
+    "mean": 29.4811,
+    "p50": 29.4388,
+    "p95": 31.96925,
+    "p99": 33.363276
+  },
+  "elapsed_seconds": 21.705,
+  "misclassified_preview": [
+    {
+      "image": "test/bending/fall__fall_ch_036__11_0002501_0.jpg.bin",
+      "actual": "bending",
+      "predicted": "sitting",
+      "confidence": 0.949243,
+      "raw_predicted": "sitting",
+      "nonfall_probability": 0.997263
+    },
+    {
+      "image": "test/bending/fall__fall_ch_159__11_0001391_0.jpg.bin",
+      "actual": "bending",
+      "predicted": "sitting",
+      "confidence": 0.899966,
+      "raw_predicted": "sitting",
+      "nonfall_probability": 0.978305
+    },
+    {
+      "image": "test/bending/fall__fall_el_188__11_0003628_0.jpg.bin",
+      "actual": "bending",
+      "predicted": "standing",
+      "confidence": 0.935507,
+      "raw_predicted": "standing",
+      "nonfall_probability": 0.991914
+    },
+    {
+      "image": "test/bending/fall__fall_mi_135__12_0000000_1.jpg.bin",
+      "actual": "bending",
+      "predicted": "standing",
+      "confidence": 0.960196,
+      "raw_predicted": "standing",
+      "nonfall_probability": 0.996146
+    },
+    {
+      "image": "test/bending/fall__fall_to_088__11_0003312_0.jpg.bin",
+      "actual": "bending",
+      "predicted": "falling",
+      "confidence": 0.599308,
+      "raw_predicted": "falling",
+      "nonfall_probability": 0.400692
+    },
+    {
+      "image": "test/bending/fall__fall_to_178__10_0003067_0.jpg.bin",
+      "actual": "bending",
+      "predicted": "falling",
+      "confidence": 0.26947,
+      "raw_predicted": "bending",
+      "nonfall_probability": 0.73053
+    },
+    {
+      "image": "test/bending/fall__fall_yo_085__11_0002819_0.jpg.bin",
+      "actual": "bending",
+      "predicted": "falling",
+      "confidence": 0.928008,
+      "raw_predicted": "falling",
+      "nonfall_probability": 0.071992
+    },
+    {
+      "image": "test/bending/fall__fall_yo_105__13_0003116_0.jpg.bin",
+      "actual": "bending",
+      "predicted": "falling",
+      "confidence": 0.243804,
+      "raw_predicted": "sitting",
+      "nonfall_probability": 0.756196
+    },
+    {
+      "image": "test/bending/fallen__fallen_te_077__11_0004040_1.jpg.bin",
+      "actual": "bending",
+      "predicted": "standing",
+      "confidence": 0.997285,
+      "raw_predicted": "standing",
+      "nonfall_probability": 0.998437
+    },
+    {
+      "image": "test/bending/lie_down__lie_down_te_140__11_0000000_0.jpg.bin",
+      "actual": "bending",
+      "predicted": "falling",
+      "confidence": 0.243842,
+      "raw_predicted": "bending",
+      "nonfall_probability": 0.756158
+    },
+    {
+      "image": "test/bending/lie_down__lie_down_yo_167__11_0000000_3.jpg.bin",
+      "actual": "bending",
+      "predicted": "lying",
+      "confidence": 0.739664,
+      "raw_predicted": "lying",
+      "nonfall_probability": 0.989787
+    },
+    {
+      "image": "test/bending/other__other_ch_007__13_0000000_0.jpg.bin",
+      "actual": "bending",
+      "predicted": "falling",
+      "confidence": 0.118375,
+      "raw_predicted": "standing",
+      "nonfall_probability": 0.881625
+    },
+    {
+      "image": "test/bending/other__other_ch_153__11_0000000_0.jpg.bin",
+      "actual": "bending",
+      "predicted": "standing",
+      "confidence": 0.541447,
+      "raw_predicted": "standing",
+      "nonfall_probability": 0.991617
+    },
+    {
+      "image": "test/bending/other__other_te_022__11_0000000_0.jpg.bin",
+      "actual": "bending",
+      "predicted": "standing",
+      "confidence": 0.677948,
+      "raw_predicted": "standing",
+      "nonfall_probability": 0.893721
+    },
+    {
+      "image": "test/bending/other__other_te_160__12_0001556_1.jpg.bin",
+      "actual": "bending",
+      "predicted": "standing",
+      "confidence": 0.502943,
+      "raw_predicted": "standing",
+      "nonfall_probability": 0.958873
+    },
+    {
+      "image": "test/bending/other__other_te_175__12_0004877_2.jpg.bin",
+      "actual": "bending",
+      "predicted": "standing",
+      "confidence": 0.999459,
+      "raw_predicted": "standing",
+      "nonfall_probability": 0.99994
+    },
+    {
+      "image": "test/bending/stand_up__stand_up_ch_046__11_0003071_0.jpg.bin",
+      "actual": "bending",
+      "predicted": "standing",
+      "confidence": 0.956127,
+      "raw_predicted": "standing",
+      "nonfall_probability": 0.983416
+    },
+    {
+      "image": "test/bending/stand_up__stand_up_mi_148__11_0001152_0.jpg.bin",
+      "actual": "bending",
+      "predicted": "standing",
+      "confidence": 0.737262,
+      "raw_predicted": "standing",
+      "nonfall_probability": 0.934797
+    },
+    {
+      "image": "test/bending/stand_up__stand_up_te_017__13_0000000_0.jpg.bin",
+      "actual": "bending",
+      "predicted": "falling",
+      "confidence": 0.305567,
+      "raw_predicted": "sitting",
+      "nonfall_probability": 0.694433
+    },
+    {
+      "image": "test/bending/stand_up__stand_up_to_025__11_0000000_1.jpg.bin",
+      "actual": "bending",
+      "predicted": "falling",
+      "confidence": 0.66697,
+      "raw_predicted": "falling",
+      "nonfall_probability": 0.33303
+    },
+    {
+      "image": "test/bending/stand_up__stand_up_to_041__11_0003076_0.jpg.bin",
+      "actual": "bending",
+      "predicted": "standing",
+      "confidence": 0.631179,
+      "raw_predicted": "standing",
+      "nonfall_probability": 0.974097
+    },
+    {
+      "image": "test/bending/stand_up__stand_up_to_093__11_0001446_0.jpg.bin",
+      "actual": "bending",
+      "predicted": "falling",
+      "confidence": 0.499582,
+      "raw_predicted": "falling",
+      "nonfall_probability": 0.500418
+    },
+    {
+      "image": "test/bending/stand_up__stand_up_to_125__13_0000000_0.jpg.bin",
+      "actual": "bending",
+      "predicted": "falling",
+      "confidence": 0.981515,
+      "raw_predicted": "falling",
+      "nonfall_probability": 0.018485
+    },
+    {
+      "image": "test/falling/fall__fall_el_052__1_0000000_0.jpg.bin",
+      "actual": "falling",
+      "predicted": "lying",
+      "confidence": 0.784556,
+      "raw_predicted": "lying",
+      "nonfall_probability": 0.891576
+    },
+    {
+      "image": "test/falling/fall__fall_te_035__1_0000778_1.jpg.bin",
+      "actual": "falling",
+      "predicted": "standing",
+      "confidence": 0.984845,
+      "raw_predicted": "standing",
+      "nonfall_probability": 0.99792
+    },
+    {
+      "image": "test/falling/fall__fall_to_120__1_0000000_0.jpg.bin",
+      "actual": "falling",
+      "predicted": "standing",
+      "confidence": 0.885304,
+      "raw_predicted": "standing",
+      "nonfall_probability": 0.948386
+    },
+    {
+      "image": "test/falling/fall__fall_yo_122__2_0001072_0.jpg.bin",
+      "actual": "falling",
+      "predicted": "standing",
+      "confidence": 0.436391,
+      "raw_predicted": "standing",
+      "nonfall_probability": 0.904326
+    },
+    {
+      "image": "test/falling/fallen__fallen_ch_014__1_0000000_0.jpg.bin",
+      "actual": "falling",
+      "predicted": "lying",
+      "confidence": 0.94653,
+      "raw_predicted": "lying",
+      "nonfall_probability": 0.950043
+    },
+    {
+      "image": "test/falling/fallen__fallen_el_043__2_0001010_0.jpg.bin",
+      "actual": "falling",
+      "predicted": "sitting",
+      "confidence": 0.996226,
+      "raw_predicted": "sitting",
+      "nonfall_probability": 0.999764
+    },
+    {
+      "image": "test/falling/fallen__fallen_el_113__2_0001542_0.jpg.bin",
+      "actual": "falling",
+      "predicted": "sitting",
+      "confidence": 0.580492,
+      "raw_predicted": "sitting",
+      "nonfall_probability": 0.909381
+    },
+    {
+      "image": "test/falling/fallen__fallen_mi_045__2_0001665_1.jpg.bin",
+      "actual": "falling",
+      "predicted": "lying",
+      "confidence": 0.784986,
+      "raw_predicted": "lying",
+      "nonfall_probability": 0.88474
+    },
+    {
+      "image": "test/falling/fallen__fallen_mi_080__2_0002672_0.jpg.bin",
+      "actual": "falling",
+      "predicted": "standing",
+      "confidence": 0.964789,
+      "raw_predicted": "standing",
+      "nonfall_probability": 0.973354
+    },
+    {
+      "image": "test/falling/fallen__fallen_mi_197__1_0000000_1.jpg.bin",
+      "actual": "falling",
+      "predicted": "sitting",
+      "confidence": 0.921852,
+      "raw_predicted": "sitting",
+      "nonfall_probability": 0.954161
+    },
+    {
+      "image": "test/falling/fallen__fallen_to_061__1_0000000_0.jpg.bin",
+      "actual": "falling",
+      "predicted": "sitting",
+      "confidence": 0.490276,
+      "raw_predicted": "sitting",
+      "nonfall_probability": 0.972212
+    },
+    {
+      "image": "test/falling/fallen__fallen_to_089__2_0000800_1.jpg.bin",
+      "actual": "falling",
+      "predicted": "lying",
+      "confidence": 0.977362,
+      "raw_predicted": "lying",
+      "nonfall_probability": 0.983367
+    },
+    {
+      "image": "test/falling/fallen__fallen_yo_001__2_0001436_0.jpg.bin",
+      "actual": "falling",
+      "predicted": "lying",
+      "confidence": 0.907388,
+      "raw_predicted": "lying",
+      "nonfall_probability": 0.951343
+    },
+    {
+      "image": "test/lying/fallen__fallen_mi_172__6_0001508_0.jpg.bin",
+      "actual": "lying",
+      "predicted": "falling",
+      "confidence": 0.94811,
+      "raw_predicted": "falling",
+      "nonfall_probability": 0.05189
+    },
+    {
+      "image": "test/lying/lie_down__lie_down_ch_027__5_0000000_1.jpg.bin",
+      "actual": "lying",
+      "predicted": "falling",
+      "confidence": 0.790907,
+      "raw_predicted": "falling",
+      "nonfall_probability": 0.209093
+    },
+    {
+      "image": "test/lying/lie_down__lie_down_ch_027__6_0001831_0.jpg.bin",
+      "actual": "lying",
+      "predicted": "falling",
+      "confidence": 0.694108,
+      "raw_predicted": "falling",
+      "nonfall_probability": 0.305892
+    },
+    {
+      "image": "test/lying/lie_down__lie_down_ch_072__5_0000000_0.jpg.bin",
+      "actual": "lying",
+      "predicted": "falling",
+      "confidence": 0.125699,
+      "raw_predicted": "lying",
+      "nonfall_probability": 0.874301
+    },
+    {
+      "image": "test/lying/lie_down__lie_down_ch_093__5_0000000_0.jpg.bin",
+      "actual": "lying",
+      "predicted": "falling",
+      "confidence": 0.174401,
+      "raw_predicted": "lying",
+      "nonfall_probability": 0.825599
+    },
+    {
+      "image": "test/lying/lie_down__lie_down_ch_105__5_0000000_1.jpg.bin",
+      "actual": "lying",
+      "predicted": "falling",
+      "confidence": 0.268605,
+      "raw_predicted": "lying",
+      "nonfall_probability": 0.731395
+    },
+    {
+      "image": "test/lying/lie_down__lie_down_ch_105__6_0001849_0.jpg.bin",
+      "actual": "lying",
+      "predicted": "falling",
+      "confidence": 0.330415,
+      "raw_predicted": "lying",
+      "nonfall_probability": 0.669585
+    },
+    {
+      "image": "test/lying/lie_down__lie_down_ch_123__5_0000000_0.jpg.bin",
+      "actual": "lying",
+      "predicted": "falling",
+      "confidence": 0.487535,
+      "raw_predicted": "falling",
+      "nonfall_probability": 0.512465
+    },
+    {
+      "image": "test/lying/lie_down__lie_down_ch_123__6_0001758_1.jpg.bin",
+      "actual": "lying",
+      "predicted": "falling",
+      "confidence": 0.183628,
+      "raw_predicted": "lying",
+      "nonfall_probability": 0.816372
+    },
+    {
+      "image": "test/lying/lie_down__lie_down_ch_133__5_0000000_0.jpg.bin",
+      "actual": "lying",
+      "predicted": "falling",
+      "confidence": 0.513215,
+      "raw_predicted": "falling",
+      "nonfall_probability": 0.486785
+    },
+    {
+      "image": "test/lying/lie_down__lie_down_ch_137__6_0004612_0.jpg.bin",
+      "actual": "lying",
+      "predicted": "falling",
+      "confidence": 0.967489,
+      "raw_predicted": "falling",
+      "nonfall_probability": 0.032511
+    },
+    {
+      "image": "test/lying/lie_down__lie_down_ch_165__5_0000000_0.jpg.bin",
+      "actual": "lying",
+      "predicted": "falling",
+      "confidence": 0.195532,
+      "raw_predicted": "lying",
+      "nonfall_probability": 0.804468
+    },
+    {
+      "image": "test/lying/lie_down__lie_down_el_016__5_0000000_1.jpg.bin",
+      "actual": "lying",
+      "predicted": "falling",
+      "confidence": 0.570793,
+      "raw_predicted": "falling",
+      "nonfall_probability": 0.429207
+    },
+    {
+      "image": "test/lying/lie_down__lie_down_el_022__5_0000000_0.jpg.bin",
+      "actual": "lying",
+      "predicted": "bending",
+      "confidence": 0.671491,
+      "raw_predicted": "bending",
+      "nonfall_probability": 0.898401
+    },
+    {
+      "image": "test/lying/lie_down__lie_down_el_035__6_0003501_0.jpg.bin",
+      "actual": "lying",
+      "predicted": "falling",
+      "confidence": 0.329958,
+      "raw_predicted": "lying",
+      "nonfall_probability": 0.670042
+    },
+    {
+      "image": "test/lying/lie_down__lie_down_el_048__6_0003162_0.jpg.bin",
+      "actual": "lying",
+      "predicted": "falling",
+      "confidence": 0.519288,
+      "raw_predicted": "falling",
+      "nonfall_probability": 0.480712
+    },
+    {
+      "image": "test/lying/lie_down__lie_down_el_078__6_0003471_0.jpg.bin",
+      "actual": "lying",
+      "predicted": "falling",
+      "confidence": 0.191965,
+      "raw_predicted": "lying",
+      "nonfall_probability": 0.808035
+    },
+    {
+      "image": "test/lying/lie_down__lie_down_el_106__6_0002841_0.jpg.bin",
+      "actual": "lying",
+      "predicted": "falling",
+      "confidence": 0.679299,
+      "raw_predicted": "falling",
+      "nonfall_probability": 0.320701
+    },
+    {
+      "image": "test/lying/lie_down__lie_down_el_125__5_0000000_0.jpg.bin",
+      "actual": "lying",
+      "predicted": "falling",
+      "confidence": 0.156954,
+      "raw_predicted": "lying",
+      "nonfall_probability": 0.843046
+    },
+    {
+      "image": "test/lying/lie_down__lie_down_el_126__5_0000000_1.jpg.bin",
+      "actual": "lying",
+      "predicted": "falling",
+      "confidence": 0.66971,
+      "raw_predicted": "falling",
+      "nonfall_probability": 0.33029
+    },
+    {
+      "image": "test/lying/lie_down__lie_down_el_126__6_0001727_0.jpg.bin",
+      "actual": "lying",
+      "predicted": "falling",
+      "confidence": 0.694891,
+      "raw_predicted": "falling",
+      "nonfall_probability": 0.305109
+    },
+    {
+      "image": "test/lying/lie_down__lie_down_el_181__5_0000000_0.jpg.bin",
+      "actual": "lying",
+      "predicted": "falling",
+      "confidence": 0.135696,
+      "raw_predicted": "lying",
+      "nonfall_probability": 0.864304
+    },
+    {
+      "image": "test/lying/lie_down__lie_down_te_045__6_0001376_0.jpg.bin",
+      "actual": "lying",
+      "predicted": "falling",
+      "confidence": 0.721584,
+      "raw_predicted": "falling",
+      "nonfall_probability": 0.278416
+    },
+    {
+      "image": "test/lying/lie_down__lie_down_te_074__5_0001432_0.jpg.bin",
+      "actual": "lying",
+      "predicted": "falling",
+      "confidence": 0.757793,
+      "raw_predicted": "falling",
+      "nonfall_probability": 0.242207
+    },
+    {
+      "image": "test/lying/lie_down__lie_down_te_117__5_0000000_0.jpg.bin",
+      "actual": "lying",
+      "predicted": "falling",
+      "confidence": 0.845401,
+      "raw_predicted": "falling",
+      "nonfall_probability": 0.154599
+    },
+    {
+      "image": "test/lying/lie_down__lie_down_te_123__5_0000000_1.jpg.bin",
+      "actual": "lying",
+      "predicted": "falling",
+      "confidence": 0.873139,
+      "raw_predicted": "falling",
+      "nonfall_probability": 0.126861
+    },
+    {
+      "image": "test/lying/lie_down__lie_down_te_123__6_0001691_0.jpg.bin",
+      "actual": "lying",
+      "predicted": "falling",
+      "confidence": 0.360856,
+      "raw_predicted": "lying",
+      "nonfall_probability": 0.639144
+    },
+    {
+      "image": "test/lying/lie_down__lie_down_te_131__5_0000000_0.jpg.bin",
+      "actual": "lying",
+      "predicted": "falling",
+      "confidence": 0.407637,
+      "raw_predicted": "lying",
+      "nonfall_probability": 0.592363
+    },
+    {
+      "image": "test/lying/lie_down__lie_down_te_139__5_0001024_0.jpg.bin",
+      "actual": "lying",
+      "predicted": "falling",
+      "confidence": 0.126402,
+      "raw_predicted": "lying",
+      "nonfall_probability": 0.873598
+    },
+    {
+      "image": "test/lying/lie_down__lie_down_te_140__5_0000838_1.jpg.bin",
+      "actual": "lying",
+      "predicted": "falling",
+      "confidence": 0.858894,
+      "raw_predicted": "falling",
+      "nonfall_probability": 0.141106
+    },
+    {
+      "image": "test/lying/lie_down__lie_down_te_165__5_0000000_0.jpg.bin",
+      "actual": "lying",
+      "predicted": "falling",
+      "confidence": 0.554423,
+      "raw_predicted": "falling",
+      "nonfall_probability": 0.445577
+    },
+    {
+      "image": "test/lying/lie_down__lie_down_te_165__6_0002797_1.jpg.bin",
+      "actual": "lying",
+      "predicted": "falling",
+      "confidence": 0.256862,
+      "raw_predicted": "lying",
+      "nonfall_probability": 0.743138
+    },
+    {
+      "image": "test/lying/lie_down__lie_down_te_181__5_0000873_1.jpg.bin",
+      "actual": "lying",
+      "predicted": "sitting",
+      "confidence": 0.953269,
+      "raw_predicted": "sitting",
+      "nonfall_probability": 0.999827
+    },
+    {
+      "image": "test/lying/lie_down__lie_down_to_050__5_0000000_0.jpg.bin",
+      "actual": "lying",
+      "predicted": "falling",
+      "confidence": 0.222303,
+      "raw_predicted": "lying",
+      "nonfall_probability": 0.777697
+    },
+    {
+      "image": "test/lying/lie_down__lie_down_to_063__5_0000000_0.jpg.bin",
+      "actual": "lying",
+      "predicted": "falling",
+      "confidence": 0.730354,
+      "raw_predicted": "falling",
+      "nonfall_probability": 0.269646
+    },
+    {
+      "image": "test/lying/lie_down__lie_down_to_070__5_0003861_1.jpg.bin",
+      "actual": "lying",
+      "predicted": "falling",
+      "confidence": 0.416005,
+      "raw_predicted": "lying",
+      "nonfall_probability": 0.583995
+    },
+    {
+      "image": "test/lying/lie_down__lie_down_to_070__6_0000000_0.jpg.bin",
+      "actual": "lying",
+      "predicted": "falling",
+      "confidence": 0.710686,
+      "raw_predicted": "falling",
+      "nonfall_probability": 0.289314
+    },
+    {
+      "image": "test/lying/lie_down__lie_down_yo_051__5_0000000_0.jpg.bin",
+      "actual": "lying",
+      "predicted": "falling",
+      "confidence": 0.263742,
+      "raw_predicted": "lying",
+      "nonfall_probability": 0.736258
+    },
+    {
+      "image": "test/lying/lie_down__lie_down_yo_057__6_0001682_0.jpg.bin",
+      "actual": "lying",
+      "predicted": "falling",
+      "confidence": 0.134406,
+      "raw_predicted": "standing",
+      "nonfall_probability": 0.865593
+    },
+    {
+      "image": "test/lying/lie_down__lie_down_yo_068__5_0000000_0.jpg.bin",
+      "actual": "lying",
+      "predicted": "falling",
+      "confidence": 0.317952,
+      "raw_predicted": "lying",
+      "nonfall_probability": 0.682048
+    },
+    {
+      "image": "test/lying/lie_down__lie_down_yo_076__6_0004642_0.jpg.bin",
+      "actual": "lying",
+      "predicted": "falling",
+      "confidence": 0.307017,
+      "raw_predicted": "lying",
+      "nonfall_probability": 0.692983
+    },
+    {
+      "image": "test/lying/lie_down__lie_down_yo_103__5_0000000_0.jpg.bin",
+      "actual": "lying",
+      "predicted": "falling",
+      "confidence": 0.516685,
+      "raw_predicted": "falling",
+      "nonfall_probability": 0.483315
+    },
+    {
+      "image": "test/lying/lie_down__lie_down_yo_103__6_0000945_1.jpg.bin",
+      "actual": "lying",
+      "predicted": "falling",
+      "confidence": 0.449911,
+      "raw_predicted": "lying",
+      "nonfall_probability": 0.550089
+    },
+    {
+      "image": "test/lying/lie_down__lie_down_yo_106__6_0002425_0.jpg.bin",
+      "actual": "lying",
+      "predicted": "sitting",
+      "confidence": 0.961992,
+      "raw_predicted": "sitting",
+      "nonfall_probability": 0.998627
+    },
+    {
+      "image": "test/lying/lie_down__lie_down_yo_172__6_0001378_0.jpg.bin",
+      "actual": "lying",
+      "predicted": "falling",
+      "confidence": 0.96602,
+      "raw_predicted": "falling",
+      "nonfall_probability": 0.03398
+    },
+    {
+      "image": "test/lying/lie_down__lie_down_yo_186__5_0000000_1.jpg.bin",
+      "actual": "lying",
+      "predicted": "sitting",
+      "confidence": 0.987717,
+      "raw_predicted": "sitting",
+      "nonfall_probability": 0.999864
+    },
+    {
+      "image": "test/lying/lie_down__lie_down_yo_186__6_0001132_0.jpg.bin",
+      "actual": "lying",
+      "predicted": "sitting",
+      "confidence": 0.950565,
+      "raw_predicted": "sitting",
+      "nonfall_probability": 0.99298
+    },
+    {
+      "image": "test/lying/lie_down__lie_down_yo_194__5_0000000_0.jpg.bin",
+      "actual": "lying",
+      "predicted": "falling",
+      "confidence": 0.159984,
+      "raw_predicted": "lying",
+      "nonfall_probability": 0.840016
+    },
+    {
+      "image": "test/lying/lie_down__lie_down_yo_196__5_0001185_1.jpg.bin",
+      "actual": "lying",
+      "predicted": "falling",
+      "confidence": 0.392949,
+      "raw_predicted": "lying",
+      "nonfall_probability": 0.607051
+    },
+    {
+      "image": "test/lying/lie_down__lie_down_yo_199__5_0000000_0.jpg.bin",
+      "actual": "lying",
+      "predicted": "falling",
+      "confidence": 0.980162,
+      "raw_predicted": "falling",
+      "nonfall_probability": 0.019838
+    },
+    {
+      "image": "test/lying/lying__lying_ch_193__6_0000000_0.jpg.bin",
+      "actual": "lying",
+      "predicted": "falling",
+      "confidence": 0.30813,
+      "raw_predicted": "lying",
+      "nonfall_probability": 0.69187
+    },
+    {
+      "image": "test/lying/lying__lying_el_049__6_0000000_0.jpg.bin",
+      "actual": "lying",
+      "predicted": "falling",
+      "confidence": 0.813892,
+      "raw_predicted": "falling",
+      "nonfall_probability": 0.186108
+    },
+    {
+      "image": "test/lying/lying__lying_el_121__6_0000000_0.jpg.bin",
+      "actual": "lying",
+      "predicted": "falling",
+      "confidence": 0.934938,
+      "raw_predicted": "falling",
+      "nonfall_probability": 0.065062
+    },
+    {
+      "image": "test/lying/lying__lying_mi_011__6_0000000_0.jpg.bin",
+      "actual": "lying",
+      "predicted": "falling",
+      "confidence": 0.582006,
+      "raw_predicted": "falling",
+      "nonfall_probability": 0.417994
+    },
+    {
+      "image": "test/lying/lying__lying_mi_013__6_0000000_0.jpg.bin",
+      "actual": "lying",
+      "predicted": "falling",
+      "confidence": 0.285835,
+      "raw_predicted": "lying",
+      "nonfall_probability": 0.714165
+    },
+    {
+      "image": "test/lying/lying__lying_mi_083__6_0000000_0.jpg.bin",
+      "actual": "lying",
+      "predicted": "falling",
+      "confidence": 0.20438,
+      "raw_predicted": "lying",
+      "nonfall_probability": 0.79562
+    },
+    {
+      "image": "test/lying/lying__lying_mi_199__6_0000000_0.jpg.bin",
+      "actual": "lying",
+      "predicted": "falling",
+      "confidence": 0.83818,
+      "raw_predicted": "falling",
+      "nonfall_probability": 0.16182
+    },
+    {
+      "image": "test/lying/lying__lying_te_063__6_0000000_0.jpg.bin",
+      "actual": "lying",
+      "predicted": "falling",
+      "confidence": 0.620731,
+      "raw_predicted": "falling",
+      "nonfall_probability": 0.379269
+    },
+    {
+      "image": "test/lying/lying__lying_te_176__6_0000000_0.jpg.bin",
+      "actual": "lying",
+      "predicted": "falling",
+      "confidence": 0.223359,
+      "raw_predicted": "sitting",
+      "nonfall_probability": 0.776641
+    },
+    {
+      "image": "test/lying/lying__lying_to_080__6_0000000_0.jpg.bin",
+      "actual": "lying",
+      "predicted": "falling",
+      "confidence": 0.118587,
+      "raw_predicted": "lying",
+      "nonfall_probability": 0.881413
+    },
+    {
+      "image": "test/lying/lying__lying_to_095__6_0000000_0.jpg.bin",
+      "actual": "lying",
+      "predicted": "falling",
+      "confidence": 0.14197,
+      "raw_predicted": "lying",
+      "nonfall_probability": 0.85803
+    },
+    {
+      "image": "test/lying/lying__lying_to_127__6_0000000_0.jpg.bin",
+      "actual": "lying",
+      "predicted": "falling",
+      "confidence": 0.963991,
+      "raw_predicted": "falling",
+      "nonfall_probability": 0.036009
+    },
+    {
+      "image": "test/lying/lying__lying_to_131__6_0000000_0.jpg.bin",
+      "actual": "lying",
+      "predicted": "falling",
+      "confidence": 0.957237,
+      "raw_predicted": "falling",
+      "nonfall_probability": 0.042763
+    },
+    {
+      "image": "test/lying/lying__lying_to_159__6_0000000_0.jpg.bin",
+      "actual": "lying",
+      "predicted": "falling",
+      "confidence": 0.625284,
+      "raw_predicted": "falling",
+      "nonfall_probability": 0.374716
+    },
+    {
+      "image": "test/lying/lying__lying_yo_050__6_0000000_0.jpg.bin",
+      "actual": "lying",
+      "predicted": "falling",
+      "confidence": 0.138013,
+      "raw_predicted": "lying",
+      "nonfall_probability": 0.861987
+    },
+    {
+      "image": "test/lying/stand_up__stand_up_mi_025__6_0000000_0.jpg.bin",
+      "actual": "lying",
+      "predicted": "falling",
+      "confidence": 0.499116,
+      "raw_predicted": "falling",
+      "nonfall_probability": 0.500884
+    },
+    {
+      "image": "test/lying/stand_up__stand_up_yo_033__6_0000000_0.jpg.bin",
+      "actual": "lying",
+      "predicted": "falling",
+      "confidence": 0.791728,
+      "raw_predicted": "falling",
+      "nonfall_probability": 0.208272
+    },
+    {
+      "image": "test/sitting/fall__fall_te_172__4_0003473_0.jpg.bin",
+      "actual": "sitting",
+      "predicted": "falling",
+      "confidence": 0.478533,
+      "raw_predicted": "falling",
+      "nonfall_probability": 0.521467
+    },
+    {
+      "image": "test/sitting/fall__fall_to_029__4_0002869_2.jpg.bin",
+      "actual": "sitting",
+      "predicted": "falling",
+      "confidence": 0.145894,
+      "raw_predicted": "sitting",
+      "nonfall_probability": 0.854106
+    },
+    {
+      "image": "test/sitting/fall__fall_yo_114__4_0001331_1.jpg.bin",
+      "actual": "sitting",
+      "predicted": "falling",
+      "confidence": 0.957402,
+      "raw_predicted": "falling",
+      "nonfall_probability": 0.042598
+    },
+    {
+      "image": "test/sitting/fall__fall_yo_140__4_0001446_1.jpg.bin",
+      "actual": "sitting",
+      "predicted": "falling",
+      "confidence": 0.35191,
+      "raw_predicted": "sitting",
+      "nonfall_probability": 0.64809
+    },
+    {
+      "image": "test/sitting/fallen__fallen_el_189__4_0002409_0.jpg.bin",
+      "actual": "sitting",
+      "predicted": "lying",
+      "confidence": 0.640271,
+      "raw_predicted": "lying",
+      "nonfall_probability": 0.906624
+    },
+    {
+      "image": "test/sitting/fallen__fallen_te_075__4_0003681_0.jpg.bin",
+      "actual": "sitting",
+      "predicted": "falling",
+      "confidence": 0.515558,
+      "raw_predicted": "falling",
+      "nonfall_probability": 0.484442
+    },
+    {
+      "image": "test/sitting/fallen__fallen_yo_097__4_0000666_0.jpg.bin",
+      "actual": "sitting",
+      "predicted": "falling",
+      "confidence": 0.693018,
+      "raw_predicted": "falling",
+      "nonfall_probability": 0.306982
+    },
+    {
+      "image": "test/sitting/lie_down__lie_down_ch_015__3_0000000_0.jpg.bin",
+      "actual": "sitting",
+      "predicted": "standing",
+      "confidence": 0.800176,
+      "raw_predicted": "standing",
+      "nonfall_probability": 0.998355
+    },
+    {
+      "image": "test/sitting/lie_down__lie_down_te_074__3_0000000_1.jpg.bin",
+      "actual": "sitting",
+      "predicted": "bending",
+      "confidence": 0.642397,
+      "raw_predicted": "bending",
+      "nonfall_probability": 0.978875
+    },
+    {
+      "image": "test/sitting/lie_down__lie_down_yo_196__3_0000000_0.jpg.bin",
+      "actual": "sitting",
+      "predicted": "falling",
+      "confidence": 0.84626,
+      "raw_predicted": "falling",
+      "nonfall_probability": 0.15374
+    },
+    {
+      "image": "test/sitting/sit_down__sit_down_ch_055__4_0003106_1.jpg.bin",
+      "actual": "sitting",
+      "predicted": "falling",
+      "confidence": 0.167757,
+      "raw_predicted": "sitting",
+      "nonfall_probability": 0.832243
+    },
+    {
+      "image": "test/sitting/sit_down__sit_down_el_002__3_0000000_1.jpg.bin",
+      "actual": "sitting",
+      "predicted": "standing",
+      "confidence": 0.857688,
+      "raw_predicted": "standing",
+      "nonfall_probability": 0.987132
+    },
+    {
+      "image": "test/sitting/sit_down__sit_down_el_092__4_0002542_1.jpg.bin",
+      "actual": "sitting",
+      "predicted": "falling",
+      "confidence": 0.142135,
+      "raw_predicted": "lying",
+      "nonfall_probability": 0.857865
+    },
+    {
+      "image": "test/sitting/sit_down__sit_down_mi_083__3_0000000_0.jpg.bin",
+      "actual": "sitting",
+      "predicted": "falling",
+      "confidence": 0.137256,
+      "raw_predicted": "standing",
+      "nonfall_probability": 0.862744
+    },
+    {
+      "image": "test/sitting/sit_down__sit_down_mi_148__3_0000000_0.jpg.bin",
+      "actual": "sitting",
+      "predicted": "standing",
+      "confidence": 0.651496,
+      "raw_predicted": "standing",
+      "nonfall_probability": 0.996925
+    },
+    {
+      "image": "test/sitting/sit_down__sit_down_mi_193__3_0000000_1.jpg.bin",
+      "actual": "sitting",
+      "predicted": "standing",
+      "confidence": 0.835838,
+      "raw_predicted": "standing",
+      "nonfall_probability": 0.95482
+    },
+    {
+      "image": "test/sitting/sit_down__sit_down_te_016__4_0002378_0.jpg.bin",
+      "actual": "sitting",
+      "predicted": "falling",
+      "confidence": 0.333472,
+      "raw_predicted": "sitting",
+      "nonfall_probability": 0.666528
+    },
+    {
+      "image": "test/sitting/sit_down__sit_down_te_023__3_0000000_0.jpg.bin",
+      "actual": "sitting",
+      "predicted": "standing",
+      "confidence": 0.743309,
+      "raw_predicted": "standing",
+      "nonfall_probability": 0.989316
+    },
+    {
+      "image": "test/sitting/sit_down__sit_down_te_092__3_0000000_0.jpg.bin",
+      "actual": "sitting",
+      "predicted": "standing",
+      "confidence": 0.600733,
+      "raw_predicted": "standing",
+      "nonfall_probability": 0.995022
+    },
+    {
+      "image": "test/sitting/sit_down__sit_down_te_118__3_0000000_0.jpg.bin",
+      "actual": "sitting",
+      "predicted": "standing",
+      "confidence": 0.729988,
+      "raw_predicted": "standing",
+      "nonfall_probability": 0.997116
+    },
+    {
+      "image": "test/sitting/sit_down__sit_down_te_146__3_0000000_1.jpg.bin",
+      "actual": "sitting",
+      "predicted": "standing",
+      "confidence": 0.812773,
+      "raw_predicted": "standing",
+      "nonfall_probability": 0.937284
+    },
+    {
+      "image": "test/sitting/sit_down__sit_down_te_171__3_0000000_0.jpg.bin",
+      "actual": "sitting",
+      "predicted": "standing",
+      "confidence": 0.82017,
+      "raw_predicted": "standing",
+      "nonfall_probability": 0.994832
+    },
+    {
+      "image": "test/sitting/sit_down__sit_down_te_191__3_0000000_1.jpg.bin",
+      "actual": "sitting",
+      "predicted": "standing",
+      "confidence": 0.763535,
+      "raw_predicted": "standing",
+      "nonfall_probability": 0.998784
+    },
+    {
+      "image": "test/sitting/sit_down__sit_down_te_191__4_0003340_0.jpg.bin",
+      "actual": "sitting",
+      "predicted": "standing",
+      "confidence": 0.872916,
+      "raw_predicted": "standing",
+      "nonfall_probability": 0.999165
+    },
+    {
+      "image": "test/sitting/sit_down__sit_down_to_140__4_0002450_0.jpg.bin",
+      "actual": "sitting",
+      "predicted": "falling",
+      "confidence": 0.25675,
+      "raw_predicted": "sitting",
+      "nonfall_probability": 0.74325
+    },
+    {
+      "image": "test/sitting/sit_down__sit_down_to_172__3_0000799_1.jpg.bin",
+      "actual": "sitting",
+      "predicted": "standing",
+      "confidence": 0.795011,
+      "raw_predicted": "standing",
+      "nonfall_probability": 0.994942
+    },
+    {
+      "image": "test/sitting/sit_down__sit_down_yo_019__3_0000000_0.jpg.bin",
+      "actual": "sitting",
+      "predicted": "falling",
+      "confidence": 0.125201,
+      "raw_predicted": "sitting",
+      "nonfall_probability": 0.874799
+    },
+    {
+      "image": "test/sitting/sit_down__sit_down_yo_019__4_0001531_1.jpg.bin",
+      "actual": "sitting",
+      "predicted": "falling",
+      "confidence": 0.212799,
+      "raw_predicted": "lying",
+      "nonfall_probability": 0.787201
+    },
+    {
+      "image": "test/sitting/sit_down__sit_down_yo_026__3_0000000_0.jpg.bin",
+      "actual": "sitting",
+      "predicted": "falling",
+      "confidence": 0.137597,
+      "raw_predicted": "sitting",
+      "nonfall_probability": 0.862403
+    },
+    {
+      "image": "test/sitting/sit_down__sit_down_yo_063__3_0000000_0.jpg.bin",
+      "actual": "sitting",
+      "predicted": "standing",
+      "confidence": 0.566464,
+      "raw_predicted": "standing",
+      "nonfall_probability": 0.996067
+    },
+    {
+      "image": "test/sitting/sit_down__sit_down_yo_145__3_0000000_0.jpg.bin",
+      "actual": "sitting",
+      "predicted": "standing",
+      "confidence": 0.566551,
+      "raw_predicted": "standing",
+      "nonfall_probability": 0.977432
+    },
+    {
+      "image": "test/sitting/sit_down__sit_down_yo_145__4_0002079_1.jpg.bin",
+      "actual": "sitting",
+      "predicted": "standing",
+      "confidence": 0.771704,
+      "raw_predicted": "standing",
+      "nonfall_probability": 0.984222
+    },
+    {
+      "image": "test/sitting/sit_down__sit_down_yo_178__4_0002351_1.jpg.bin",
+      "actual": "sitting",
+      "predicted": "standing",
+      "confidence": 0.708045,
+      "raw_predicted": "standing",
+      "nonfall_probability": 0.992488
+    },
+    {
+      "image": "test/sitting/sit_down__sit_down_yo_180__4_0002682_0.jpg.bin",
+      "actual": "sitting",
+      "predicted": "lying",
+      "confidence": 0.976738,
+      "raw_predicted": "lying",
+      "nonfall_probability": 0.996464
+    },
+    {
+      "image": "test/sitting/sitting__sitting_ch_043__4_0000000_0.jpg.bin",
+      "actual": "sitting",
+      "predicted": "falling",
+      "confidence": 0.454055,
+      "raw_predicted": "falling",
+      "nonfall_probability": 0.545945
+    },
+    {
+      "image": "test/sitting/sitting__sitting_ch_061__4_0000000_0.jpg.bin",
+      "actual": "sitting",
+      "predicted": "standing",
+      "confidence": 0.45863,
+      "raw_predicted": "standing",
+      "nonfall_probability": 0.979601
+    },
+    {
+      "image": "test/sitting/sitting__sitting_ch_198__4_0000000_0.jpg.bin",
+      "actual": "sitting",
+      "predicted": "lying",
+      "confidence": 0.717816,
+      "raw_predicted": "lying",
+      "nonfall_probability": 0.887671
+    },
+    {
+      "image": "test/sitting/sitting__sitting_mi_020__4_0000000_0.jpg.bin",
+      "actual": "sitting",
+      "predicted": "standing",
+      "confidence": 0.772558,
+      "raw_predicted": "standing",
+      "nonfall_probability": 0.998361
+    },
+    {
+      "image": "test/sitting/sitting__sitting_mi_150__4_0000966_1.jpg.bin",
+      "actual": "sitting",
+      "predicted": "standing",
+      "confidence": 0.491745,
+      "raw_predicted": "standing",
+      "nonfall_probability": 0.992377
+    },
+    {
+      "image": "test/sitting/sitting__sitting_mi_178__4_0000000_0.jpg.bin",
+      "actual": "sitting",
+      "predicted": "standing",
+      "confidence": 0.800233,
+      "raw_predicted": "standing",
+      "nonfall_probability": 0.984177
+    },
+    {
+      "image": "test/sitting/sitting__sitting_to_099__4_0000000_0.jpg.bin",
+      "actual": "sitting",
+      "predicted": "lying",
+      "confidence": 0.679836,
+      "raw_predicted": "lying",
+      "nonfall_probability": 0.995941
+    },
+    {
+      "image": "test/sitting/sitting__sitting_to_100__4_0000000_0.jpg.bin",
+      "actual": "sitting",
+      "predicted": "falling",
+      "confidence": 0.246236,
+      "raw_predicted": "sitting",
+      "nonfall_probability": 0.753764
+    },
+    {
+      "image": "test/sitting/sitting__sitting_to_116__4_0000000_0.jpg.bin",
+      "actual": "sitting",
+      "predicted": "lying",
+      "confidence": 0.744808,
+      "raw_predicted": "lying",
+      "nonfall_probability": 0.998024
+    },
+    {
+      "image": "test/sitting/sitting__sitting_to_180__4_0000000_0.jpg.bin",
+      "actual": "sitting",
+      "predicted": "standing",
+      "confidence": 0.615964,
+      "raw_predicted": "standing",
+      "nonfall_probability": 0.986437
+    },
+    {
+      "image": "test/sitting/sitting__sitting_yo_089__4_0000000_0.jpg.bin",
+      "actual": "sitting",
+      "predicted": "standing",
+      "confidence": 0.726609,
+      "raw_predicted": "standing",
+      "nonfall_probability": 0.923518
+    },
+    {
+      "image": "test/standing/fall__fall_ch_036__7_0000969_2.jpg.bin",
+      "actual": "standing",
+      "predicted": "sitting",
+      "confidence": 0.660752,
+      "raw_predicted": "sitting",
+      "nonfall_probability": 0.955283
+    },
+    {
+      "image": "test/standing/fall__fall_ch_044__7_0004133_0.jpg.bin",
+      "actual": "standing",
+      "predicted": "falling",
+      "confidence": 0.134754,
+      "raw_predicted": "standing",
+      "nonfall_probability": 0.865246
+    },
+    {
+      "image": "test/standing/fall__fall_el_118__9_0000000_0.jpg.bin",
+      "actual": "standing",
+      "predicted": "falling",
+      "confidence": 0.130299,
+      "raw_predicted": "standing",
+      "nonfall_probability": 0.869702
+    },
+    {
+      "image": "test/standing/fall__fall_to_029__7_0001311_1.jpg.bin",
+      "actual": "standing",
+      "predicted": "falling",
+      "confidence": 0.718209,
+      "raw_predicted": "falling",
+      "nonfall_probability": 0.281791
+    },
+    {
+      "image": "test/standing/fall__fall_yo_189__7_0001833_1.jpg.bin",
+      "actual": "standing",
+      "predicted": "falling",
+      "confidence": 0.933189,
+      "raw_predicted": "falling",
+      "nonfall_probability": 0.066811
+    },
+    {
+      "image": "test/standing/fallen__fallen_el_131__7_0000713_0.jpg.bin",
+      "actual": "standing",
+      "predicted": "falling",
+      "confidence": 0.194374,
+      "raw_predicted": "lying",
+      "nonfall_probability": 0.805626
+    },
+    {
+      "image": "test/standing/fallen__fallen_mi_047__7_0003904_0.jpg.bin",
+      "actual": "standing",
+      "predicted": "falling",
+      "confidence": 0.390083,
+      "raw_predicted": "lying",
+      "nonfall_probability": 0.609917
+    },
+    {
+      "image": "test/standing/fallen__fallen_mi_048__7_0000920_0.jpg.bin",
+      "actual": "standing",
+      "predicted": "falling",
+      "confidence": 0.987536,
+      "raw_predicted": "falling",
+      "nonfall_probability": 0.012464
+    },
+    {
+      "image": "test/standing/other__other_mi_164__9_0000000_0.jpg.bin",
+      "actual": "standing",
+      "predicted": "bending",
+      "confidence": 0.887992,
+      "raw_predicted": "bending",
+      "nonfall_probability": 0.995864
+    },
+    {
+      "image": "test/standing/other__other_te_147__9_0000000_0.jpg.bin",
+      "actual": "standing",
+      "predicted": "bending",
+      "confidence": 0.672314,
+      "raw_predicted": "bending",
+      "nonfall_probability": 0.990457
+    },
+    {
+      "image": "test/standing/stand_up__stand_up_ch_032__9_0000000_0.jpg.bin",
+      "actual": "standing",
+      "predicted": "falling",
+      "confidence": 0.147639,
+      "raw_predicted": "sitting",
+      "nonfall_probability": 0.852361
+    },
+    {
+      "image": "test/standing/stand_up__stand_up_ch_162__0_0002332_1.jpg.bin",
+      "actual": "standing",
+      "predicted": "sitting",
+      "confidence": 0.633836,
+      "raw_predicted": "sitting",
+      "nonfall_probability": 0.999258
+    },
+    {
+      "image": "test/standing/stand_up__stand_up_el_128__7_0000000_0.jpg.bin",
+      "actual": "standing",
+      "predicted": "sitting",
+      "confidence": 0.956583,
+      "raw_predicted": "sitting",
+      "nonfall_probability": 0.997408
+    },
+    {
+      "image": "test/standing/stand_up__stand_up_el_198__7_0000000_0.jpg.bin",
+      "actual": "standing",
+      "predicted": "bending",
+      "confidence": 0.653882,
+      "raw_predicted": "bending",
+      "nonfall_probability": 0.991229
+    },
+    {
+      "image": "test/standing/stand_up__stand_up_mi_057__7_0000000_0.jpg.bin",
+      "actual": "standing",
+      "predicted": "sitting",
+      "confidence": 0.545867,
+      "raw_predicted": "sitting",
+      "nonfall_probability": 0.91608
+    },
+    {
+      "image": "test/standing/stand_up__stand_up_mi_065__0_0003283_0.jpg.bin",
+      "actual": "standing",
+      "predicted": "sitting",
+      "confidence": 0.478167,
+      "raw_predicted": "sitting",
+      "nonfall_probability": 0.917748
+    },
+    {
+      "image": "test/standing/stand_up__stand_up_mi_101__7_0000000_0.jpg.bin",
+      "actual": "standing",
+      "predicted": "falling",
+      "confidence": 0.198007,
+      "raw_predicted": "standing",
+      "nonfall_probability": 0.801993
+    },
+    {
+      "image": "test/standing/stand_up__stand_up_mi_104__7_0000000_1.jpg.bin",
+      "actual": "standing",
+      "predicted": "sitting",
+      "confidence": 0.480167,
+      "raw_predicted": "sitting",
+      "nonfall_probability": 0.927894
+    },
+    {
+      "image": "test/standing/stand_up__stand_up_mi_104__8_0002646_0.jpg.bin",
+      "actual": "standing",
+      "predicted": "sitting",
+      "confidence": 0.54787,
+      "raw_predicted": "sitting",
+      "nonfall_probability": 0.987327
+    },
+    {
+      "image": "test/standing/stand_up__stand_up_te_018__7_0000000_0.jpg.bin",
+      "actual": "standing",
+      "predicted": "falling",
+      "confidence": 0.229011,
+      "raw_predicted": "standing",
+      "nonfall_probability": 0.770989
+    },
+    {
+      "image": "test/standing/stand_up__stand_up_to_073__7_0000000_0.jpg.bin",
+      "actual": "standing",
+      "predicted": "bending",
+      "confidence": 0.642867,
+      "raw_predicted": "bending",
+      "nonfall_probability": 0.963605
+    },
+    {
+      "image": "test/standing/stand_up__stand_up_to_093__14_0000000_1.jpg.bin",
+      "actual": "standing",
+      "predicted": "bending",
+      "confidence": 0.727238,
+      "raw_predicted": "bending",
+      "nonfall_probability": 0.943512
+    },
+    {
+      "image": "test/standing/stand_up__stand_up_to_096__7_0000000_0.jpg.bin",
+      "actual": "standing",
+      "predicted": "sitting",
+      "confidence": 0.748213,
+      "raw_predicted": "sitting",
+      "nonfall_probability": 0.995176
+    },
+    {
+      "image": "test/standing/stand_up__stand_up_to_125__7_0000670_1.jpg.bin",
+      "actual": "standing",
+      "predicted": "falling",
+      "confidence": 0.825491,
+      "raw_predicted": "falling",
+      "nonfall_probability": 0.174509
+    },
+    {
+      "image": "test/standing/stand_up__stand_up_yo_041__8_0003719_0.jpg.bin",
+      "actual": "standing",
+      "predicted": "sitting",
+      "confidence": 0.827131,
+      "raw_predicted": "sitting",
+      "nonfall_probability": 0.99579
+    },
+    {
+      "image": "test/standing/stand_up__stand_up_yo_144__8_0003622_1.jpg.bin",
+      "actual": "standing",
+      "predicted": "sitting",
+      "confidence": 0.890162,
+      "raw_predicted": "sitting",
+      "nonfall_probability": 0.999619
+    },
+    {
+      "image": "test/standing/stand_up__stand_up_yo_172__7_0000000_0.jpg.bin",
+      "actual": "standing",
+      "predicted": "sitting",
+      "confidence": 0.82921,
+      "raw_predicted": "sitting",
+      "nonfall_probability": 0.951879
+    },
+    {
+      "image": "test/standing/standing__standing_yo_052__8_0000000_0.jpg.bin",
+      "actual": "standing",
+      "predicted": "sitting",
+      "confidence": 0.824813,
+      "raw_predicted": "sitting",
+      "nonfall_probability": 0.998214
+    },
+    {
+      "image": "test/standing/standing__standing_yo_115__8_0000000_0.jpg.bin",
+      "actual": "standing",
+      "predicted": "sitting",
+      "confidence": 0.885293,
+      "raw_predicted": "sitting",
+      "nonfall_probability": 0.931002
+    },
+    {
+      "image": "test/standing/walking__walking_ch_021__0_0000000_0.jpg.bin",
+      "actual": "standing",
+      "predicted": "sitting",
+      "confidence": 0.624993,
+      "raw_predicted": "sitting",
+      "nonfall_probability": 0.983433
+    },
+    {
+      "image": "test/standing/walking__walking_te_139__0_0000000_0.jpg.bin",
+      "actual": "standing",
+      "predicted": "sitting",
+      "confidence": 0.677095,
+      "raw_predicted": "sitting",
+      "nonfall_probability": 0.989983
+    }
+  ],
+  "decision_policy": {
+    "path": "evidence/accuracy/nonfall_rejection_policy_20260730.json",
+    "sha256": "0f0a817f57aea2a8183752b203d1e12fe06907fdca635355e6870011ebbd0215",
+    "schema_version": "fallguard-nonfall-rejection-policy-v1",
+    "selection_split": "validation",
+    "nonfall_threshold": 0.882013611495495,
+    "minimum_validation_falling_recall": 0.9
+  },
+  "raw_model_metrics": {
+    "accuracy": 0.770615,
+    "accuracy_ci95": {
+      "method": "Wilson score",
+      "confidence_level": 0.95,
+      "lower": 0.737212,
+      "upper": 0.800918
+    },
+    "macro_f1": 0.686333,
+    "classes": [
+      {
+        "class": "standing",
+        "precision": 0.764368,
+        "recall": 0.83125,
+        "f1": 0.796407,
+        "support": 160,
+        "precision_ci95": {
+          "method": "Wilson score",
+          "confidence_level": 0.95,
+          "lower": 0.696023,
+          "upper": 0.821292
+        },
+        "recall_ci95": {
+          "method": "Wilson score",
+          "confidence_level": 0.95,
+          "lower": 0.765611,
+          "upper": 0.881356
+        }
+      },
+      {
+        "class": "bending",
+        "precision": 0.4,
+        "recall": 0.222222,
+        "f1": 0.285714,
+        "support": 27,
+        "precision_ci95": {
+          "method": "Wilson score",
+          "confidence_level": 0.95,
+          "lower": 0.198245,
+          "upper": 0.642532
+        },
+        "recall_ci95": {
+          "method": "Wilson score",
+          "confidence_level": 0.95,
+          "lower": 0.106072,
+          "upper": 0.407569
+        }
+      },
+      {
+        "class": "sitting",
+        "precision": 0.793548,
+        "recall": 0.76875,
+        "f1": 0.780952,
+        "support": 160,
+        "precision_ci95": {
+          "method": "Wilson score",
+          "confidence_level": 0.95,
+          "lower": 0.723105,
+          "upper": 0.849793
+        },
+        "recall_ci95": {
+          "method": "Wilson score",
+          "confidence_level": 0.95,
+          "lower": 0.697581,
+          "upper": 0.827317
+        }
+      },
+      {
+        "class": "lying",
+        "precision": 0.834483,
+        "recall": 0.75625,
+        "f1": 0.793443,
+        "support": 160,
+        "precision_ci95": {
+          "method": "Wilson score",
+          "confidence_level": 0.95,
+          "lower": 0.765523,
+          "upper": 0.886177
+        },
+        "recall_ci95": {
+          "method": "Wilson score",
+          "confidence_level": 0.95,
+          "lower": 0.684226,
+          "upper": 0.816258
+        }
+      },
+      {
+        "class": "falling",
+        "precision": 0.735955,
+        "recall": 0.81875,
+        "f1": 0.775148,
+        "support": 160,
+        "precision_ci95": {
+          "method": "Wilson score",
+          "confidence_level": 0.95,
+          "lower": 0.666705,
+          "upper": 0.795236
+        },
+        "recall_ci95": {
+          "method": "Wilson score",
+          "confidence_level": 0.95,
+          "lower": 0.751819,
+          "upper": 0.870734
+        }
+      }
+    ],
+    "confusion_matrix": [
+      [
+        133,
+        5,
+        16,
+        2,
+        4
+      ],
+      [
+        11,
+        6,
+        4,
+        1,
+        5
+      ],
+      [
+        23,
+        1,
+        123,
+        7,
+        6
+      ],
+      [
+        1,
+        1,
+        5,
+        121,
+        32
+      ],
+      [
+        6,
+        2,
+        7,
+        14,
+        131
+      ]
+    ]
+  },
+  "dataset_preparation": {
+    "path": "runtime/experiments/formal_edge_candidate_20260730/omnifall/preparation_report.json",
+    "sha256": "fe158af534abeda78a73af6bd35bfedfaac7f1ddd0038648ab24f29f4b7cbc47",
+    "schema_version": "phasefall-omnifall-preparation-v1",
+    "split": "test",
+    "manifest_verified": true,
+    "coverage_verified": true,
+    "formal_eligible": true,
+    "class_coverage": {
+      "standing": {
+        "available_segments": 745,
+        "selected_segments": 160,
+        "target_max": 160,
+        "coverage_status": "PASS",
+        "low_support_expected_available": null,
+        "written_samples": 160,
+        "unique_videos": 152
+      },
+      "bending": {
+        "available_segments": 27,
+        "selected_segments": 27,
+        "target_max": 160,
+        "coverage_status": "LOW_SUPPORT",
+        "low_support_expected_available": 27,
+        "written_samples": 27,
+        "unique_videos": 25
+      },
+      "sitting": {
+        "available_segments": 414,
+        "selected_segments": 160,
+        "target_max": 160,
+        "coverage_status": "PASS",
+        "low_support_expected_available": null,
+        "written_samples": 160,
+        "unique_videos": 136
+      },
+      "lying": {
+        "available_segments": 379,
+        "selected_segments": 160,
+        "target_max": 160,
+        "coverage_status": "PASS",
+        "low_support_expected_available": null,
+        "written_samples": 160,
+        "unique_videos": 134
+      },
+      "falling": {
+        "available_segments": 361,
+        "selected_segments": 160,
+        "target_max": 160,
+        "coverage_status": "PASS",
+        "low_support_expected_available": null,
+        "written_samples": 160,
+        "unique_videos": 137
+      }
+    },
+    "low_support_exceptions": {
+      "bending": {
+        "train": 239,
+        "val": 26,
+        "test": 27
+      }
+    },
+    "archive": {
+      "path": "omnifall-synthetic_av1.tar",
+      "size_bytes": 9716480000,
+      "sha256": "c1f7b3beeedf2ffbdb3a3c131da512ceef0d788a93aac93c656b3978a945f13a",
+      "official_size_verified": true,
+      "official_sha256_verified": true,
+      "formal_eligible": true,
+      "member_count": 12011,
+      "file_count": 12000,
+      "video_count": 12000,
+      "payload_bytes": 9707260636,
+      "first_member": ".",
+      "last_member": "./standing/standing_te_024.mp4",
+      "tar_stream_count": 1,
+      "tar_stream_start_offsets": [
+        0
+      ],
+      "logical_video_paths_sha256": "fab2d7f93a523b70255bcde1032514bdfa64c660c91eda94f642271cec3a8bfe",
+      "action_video_counts": {
+        "fall": 1200,
+        "fallen": 1200,
+        "lie_down": 1200,
+        "lying": 1200,
+        "other": 1200,
+        "sit_down": 1200,
+        "sitting": 1200,
+        "stand_up": 1200,
+        "standing": 1200,
+        "walking": 1200
+      },
+      "safe_member_paths": true,
+      "duplicate_member_paths": 0,
+      "duplicate_logical_video_paths": 0,
+      "metadata_coverage": {
+        "expected_video_count": 12000,
+        "matched_video_count": 12000,
+        "missing_video_count": 0,
+        "unexpected_video_count": 0,
+        "expected_video_paths_sha256": "fab2d7f93a523b70255bcde1032514bdfa64c660c91eda94f642271cec3a8bfe",
+        "archive_video_paths_sha256": "fab2d7f93a523b70255bcde1032514bdfa64c660c91eda94f642271cec3a8bfe",
+        "path_set_sha256_match": true,
+        "missing_examples": [],
+        "unexpected_examples": [],
+        "complete": true
+      },
+      "metadata_contract": {
+        "dataset_revision": "68e5cee56a4bad38cca4aea791cac248f96e79a0",
+        "split_video_counts": {
+          "train": 9600,
+          "val": 1200,
+          "test": 1200
+        },
+        "total_video_count": 12000,
+        "action_video_counts": {
+          "fall": 1200,
+          "fallen": 1200,
+          "lie_down": 1200,
+          "lying": 1200,
+          "other": 1200,
+          "sit_down": 1200,
+          "sitting": 1200,
+          "stand_up": 1200,
+          "standing": 1200,
+          "walking": 1200
+        },
+        "verified": true
+      }
+    },
+    "metadata": [
+      {
+        "path": "labels/of-syn.csv",
+        "size_bytes": 2722580,
+        "sha256": "c2b92c08a388fcd54e19fbe6236c38fc976c5c25701c44f178d9f30ca985ed7a",
+        "expected_sha256": "c2b92c08a388fcd54e19fbe6236c38fc976c5c25701c44f178d9f30ca985ed7a",
+        "official_sha256_verified": true
+      },
+      {
+        "path": "splits/syn/random/train.csv",
+        "size_bytes": 222750,
+        "sha256": "d7c53856c81c6c86524b280fd6cdf1f6f4c6b8a58e37ca0f8ea1abce36e3567b",
+        "expected_sha256": "d7c53856c81c6c86524b280fd6cdf1f6f4c6b8a58e37ca0f8ea1abce36e3567b",
+        "official_sha256_verified": true
+      },
+      {
+        "path": "splits/syn/random/val.csv",
+        "size_bytes": 27890,
+        "sha256": "ed194f857f6dd2481657ee516ae6bb8a09531f9dee0a5b9272144285897dbe5f",
+        "expected_sha256": "ed194f857f6dd2481657ee516ae6bb8a09531f9dee0a5b9272144285897dbe5f",
+        "official_sha256_verified": true
+      },
+      {
+        "path": "splits/syn/random/test.csv",
+        "size_bytes": 27778,
+        "sha256": "3b7a96450d613ffdb1ea7e3a7ab4c98e72ad7372a09d5af9709ec2f571638703",
+        "expected_sha256": "3b7a96450d613ffdb1ea7e3a7ab4c98e72ad7372a09d5af9709ec2f571638703",
+        "official_sha256_verified": true
+      }
+    ],
+    "roi_derivation": null
+  }
+}

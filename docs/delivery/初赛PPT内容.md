@@ -78,7 +78,11 @@
 - `falling` Recall：56.88%；
 - 通用 INT8 Accuracy：27.00%，较 FP32 下降 37.75 个百分点，已拒绝。
 
-**结论：** 模型规模合规，但单帧效果不足，ROI 对齐和时序建模是下一步。
+**正式数据候选：** Large + 多尺度 Sobel + 验证集双视图在固定正式 test 达到 Accuracy 77.0615%、Macro-F1 68.6333%、`falling` Recall/F1 81.8750%/77.5148%；参数 4,214,773，FP32 ONNX 16,852,268 字节。
+
+**确定的报警决策：** validation 选定 `P(non-fall) >= 0.882014` 才允许排除报警；固定 test 的 `falling` Recall 提高到 91.8750%，漏检 29→13，但 Accuracy/Macro-F1 降到 73.1634%/63.9589%，属于“多误报换少漏报”。策略后指标用于实际报警，原始指标用于模型门禁。
+
+**结论：** 候选 Accuracy 与跌倒类指标已过线，但 Macro-F1、bending、INT8 和严格 NPU 门禁未通过，状态为 `DO_NOT_PROMOTE`；ROI 对齐和时序建模仍是下一步。
 
 **外部真实压力测试：** Le2i 130 个视频、390 张摘要帧；“任一帧 argmax 为 `falling`”的视频级规则得到 Accuracy 68.46%、F1 76.30%、Recall 66.67%。该数据没有逐帧标签，不报告 frame Accuracy，也不替代完整事件测试。
 
@@ -97,7 +101,7 @@
 - 会话首选 Provider 必须是目标 NPU；
 - 参数、FP32、部署产物分别验收；
 - 1080P 全链路 p95 和厂商 profiler 内存必须实测；
-- 当前本机只有 Azure/CPU Provider，状态为 `BLOCKED`。
+- 本机 AMD VitisAI EP 已枚举到 NPU，混合会话可运行；但 profiling 显示 191 个唯一节点全部在 CPU、NPU 节点为 0，严格模式失败，状态仍为 `BLOCKED`。
 
 ## 第 13 页：用三步补齐竞赛证据闭环
 

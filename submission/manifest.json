@@ -19,13 +19,18 @@
   "files": [
     {
       "path": "README.md",
-      "size_bytes": 12585,
-      "sha256": "2b7eef9f5c2823f880fbe52c622eeed3e6843eb317b26fdef1bebe854c6ffeb0"
+      "size_bytes": 15583,
+      "sha256": "55b5e1150561d5d3d45795f53ae8f548727c3e8c6dc57d227297ca2ba017e6e5"
     },
     {
       "path": "PROJECT_GOAL.md",
-      "size_bytes": 2891,
-      "sha256": "1f6192701e2bec70392b2523fbdf04d7aaf27a79534021327e2422677aebd490"
+      "size_bytes": 3784,
+      "sha256": "02013b8af6fcf48d062b7b54fecfca984024acfb0b551973b850537027f7af40"
+    },
+    {
+      "path": "app.py",
+      "size_bytes": 7355,
+      "sha256": "cff87ba9a725c0bdfded4b8f83c42652676d9e7aa30604e0f8dcc15a5386bb42"
     },
     {
       "path": "requirements.txt",
@@ -49,8 +54,8 @@
     },
     {
       "path": "docs/文件结构.md",
-      "size_bytes": 5325,
-      "sha256": "473e20356c0661430d6423c96d57b9c09f5d061c0657541aca6996775b05b105"
+      "size_bytes": 5710,
+      "sha256": "a135a492839b4a5a30a5722e49277f6cf340979b85f30d13467339af1047e484"
     },
     {
       "path": "docs/原始材料/README.md",
@@ -83,14 +88,29 @@
       "sha256": "67c5e289aba654e7077acabac37d0cda0679ff74b1f2cdc397790afa641e9351"
     },
     {
+      "path": "docs/guides/NPU多平台测试.md",
+      "size_bytes": 5271,
+      "sha256": "cc98d78f23a40e4dc3edf922f2ad22707444f852fbece9a22b1d8339029f7cbe"
+    },
+    {
+      "path": "docs/guides/使用手册.md",
+      "size_bytes": 6331,
+      "sha256": "e785055c502e37b830719320761088890bb7ad4ebb71e969bf19326dc407ba13"
+    },
+    {
+      "path": "docs/guides/项目构建.md",
+      "size_bytes": 6079,
+      "sha256": "9d890a35913b53d72cc35eaf653f5f874dbac307ee8462e1dac280ab9d6b7891"
+    },
+    {
       "path": "docs/delivery/初赛解题文档.md",
-      "size_bytes": 18550,
-      "sha256": "3753e6007aa86b75be40e01216b398bd8d80abd809edc0db594d7227829e18a9"
+      "size_bytes": 20884,
+      "sha256": "af6ef8d928ad7c47ea627fd24922d13e62ed8852e4d0f49e361f7f4c9f98e120"
     },
     {
       "path": "docs/delivery/初赛PPT内容.md",
-      "size_bytes": 4933,
-      "sha256": "c3df43d6befcf85280b50074547ce1852172e559806908f8cd58e5dad145f682"
+      "size_bytes": 5699,
+      "sha256": "a53ae03d4862afbd3890c133943629fe92395669640785cb22c149c4740a78be"
     },
     {
       "path": "docs/evaluation/外部真实数据压力测试.md",
@@ -99,8 +119,8 @@
     },
     {
       "path": "docs/evaluation/边缘先验消融实验.md",
-      "size_bytes": 4230,
-      "sha256": "cb116e398adbd87f46c6e0fd87c0498d449e3de4173fa2754afea728210d6f13"
+      "size_bytes": 8181,
+      "sha256": "def3a453aee5012c12c80f44eb45a1ab24637feed4fca006de995ab717823580"
     },
     {
       "path": "docs/architecture/短时序特征契约.md",
@@ -109,8 +129,8 @@
     },
     {
       "path": "docs/architecture/边缘先验分类器.md",
-      "size_bytes": 2842,
-      "sha256": "a8c962f94b73ba0afee908be5e1ba3dc5d0bc5c9f652289299b2be84fc02a69b"
+      "size_bytes": 4088,
+      "sha256": "28eb61fca9a79e2c5bf4dcea27e62f630c273bc453cbea3ef2727345d6d0fe33"
     },
     {
       "path": "docs/evaluation/OF-Syn可复现准备规范.md",
@@ -134,8 +154,8 @@
     },
     {
       "path": "docs/delivery/代码验收指标与发布门禁.md",
-      "size_bytes": 14512,
-      "sha256": "0d30a71d99386386d716d8254ed0cf610fedd27354331679dd7d58ad63b0ee89"
+      "size_bytes": 15530,
+      "sha256": "f4cf66d61ff15e4d43cb6198ec3949842d771a6e208ba310e3b80493cd8dc2f8"
     },
     {
       "path": "docs/delivery/人体检测与ROI阶段记录.md",
@@ -154,8 +174,8 @@
     },
     {
       "path": "evaluation/classifier_accuracy.py",
-      "size_bytes": 47981,
-      "sha256": "2838e1f62b80151e96e7f6da9b3450285049aba260df69dff3f90427ab7571a7"
+      "size_bytes": 49696,
+      "sha256": "26bf1339dfbbeae042f818b7df72df68a8586b59630ad969dbdfeb255b224312"
     },
     {
       "path": "evaluation/event_metrics.py",
@@ -216,6 +236,36 @@
       "path": "evidence/accuracy/multiscale_edge_prior_exploratory.json",
       "size_bytes": 4527,
       "sha256": "f2f861bf6e366360f44f8917fc57c5edcaa82d1cfb722b024f0a739b8633eb2c"
+    },
+    {
+      "path": "evidence/accuracy/formal_edge_prior_candidate_20260730.json",
+      "size_bytes": 3947,
+      "sha256": "2dc830ba6f8fc0cb628d0d5e9d726a60f5f4b70521ea958e7f9ea9ffcfbbca33"
+    },
+    {
+      "path": "evidence/accuracy/nonfall_rejection_policy_20260730.json",
+      "size_bytes": 3523,
+      "sha256": "0f0a817f57aea2a8183752b203d1e12fe06907fdca635355e6870011ebbd0215"
+    },
+    {
+      "path": "evidence/accuracy/nonfall_rejection_formal_test_20260730.json",
+      "size_bytes": 59373,
+      "sha256": "4c40f21b166c7ab22635b0473e03da9c3348022df868ba512a4370793806c1c0"
+    },
+    {
+      "path": "evidence/npu/amd_vitisai_local_attempt_20260729.json",
+      "size_bytes": 2587,
+      "sha256": "233ffec692170a95b895e1dc575a7c9e3cbb24b8a312d946c9d0d7a5c5b360c8"
+    },
+    {
+      "path": "evidence/npu/amd_vitisai_baseline_strict_20260730.json",
+      "size_bytes": 1266,
+      "sha256": "6c04211a618a13352b904dcb42bb1af8c2a4edc4f35ea7a029cb84160aa3dec5"
+    },
+    {
+      "path": "evidence/npu/amd_vitisai_operator_assignment_20260730.json",
+      "size_bytes": 2127,
+      "sha256": "e4cb7cd3fda5b7ddf806dbbd317f766ad24ed7f81d1ffe0dd3e44206839db6a6"
     },
     {
       "path": "evidence/bbox/omnifall_bbox_readiness.json",
@@ -279,8 +329,13 @@
     },
     {
       "path": "fall_detection_mvp.py",
-      "size_bytes": 61538,
-      "sha256": "ab775a72cfdee28d7ec526a7757c7894a4b85a99a5d90c58b88964ece089e1d7"
+      "size_bytes": 67072,
+      "sha256": "5b0358f998d492d7d976cf569d1f6f556aeb10774ae339bd977978664ead888f"
+    },
+    {
+      "path": "fallguard/processor.py",
+      "size_bytes": 7857,
+      "sha256": "dd7e38c9d2c6802a92d27d20183a4f7fb3d4033f2b05c7b430cf6e56c91057e1"
     },
     {
       "path": "fallguard/person_frontend.py",
@@ -299,18 +354,18 @@
     },
     {
       "path": "submission/PhaseFall_初赛解题文档.docx",
-      "size_bytes": 50335,
-      "sha256": "23b953c5b900bb15a4ae14a868a70fa08ef402530a4a5d6ce9c018faa538e55e"
+      "size_bytes": 51479,
+      "sha256": "dadac942ae836ba224b30b9baa147074775743d2902b3719fd8e99c478784e48"
     },
     {
       "path": "submission/PhaseFall_初赛答辩.pptx",
-      "size_bytes": 68510,
-      "sha256": "1b0ff0115c64a56f2891ed480ab1f353b2c305f58cf746dc3e1ed054b54cc30f"
+      "size_bytes": 68616,
+      "sha256": "d8d81f1ad29d19b22bab0a40a0d4c87e1a7cc4296d7bc42dd391b46b9f094252"
     },
     {
       "path": "submission/README.md",
-      "size_bytes": 3096,
-      "sha256": "942950db8ab7942e5b7174845f353a369755eaa88bb2bdb5b8c03e3791d5727e"
+      "size_bytes": 3839,
+      "sha256": "5a603d24c1109f7a3bbf278ae497e1aaea832f4795b4e8b714afff468c3cbd70"
     },
     {
       "path": "submission/build_docx.py",
@@ -319,8 +374,8 @@
     },
     {
       "path": "submission/build_pptx.mjs",
-      "size_bytes": 30387,
-      "sha256": "8e13940a719bf0cc3c9c14bd9cb17a5b50fea6cf0c87590e4a8d1dce84ccda86"
+      "size_bytes": 31761,
+      "sha256": "ae98ea13e7a62c2edfa1c6278b9455b944a4e38c54f685d02e7e7a84bf4d0104"
     },
     {
       "path": "submission/check_consistency.py",
@@ -344,13 +399,28 @@
     },
     {
       "path": "tests/test_classifier_accuracy.py",
-      "size_bytes": 21704,
-      "sha256": "befe9f4541db9895f003104091bbcf4cbea7f4f0ba7c8ada94f9be37822cf5c1"
+      "size_bytes": 24180,
+      "sha256": "81fd1e09d38e3e37571847e6150299fb60da636195b056b17e0529973fd75490"
     },
     {
       "path": "tests/test_classifier_model.py",
-      "size_bytes": 13411,
-      "sha256": "60d27cacf280d25e39b93b2e43baac200f6de6d17331e98e926175eeb8482ef8"
+      "size_bytes": 16607,
+      "sha256": "c40673d36e88647c88641e0c3c9844abe64964fc7c76dcda2fd6723bcdbd531b"
+    },
+    {
+      "path": "tests/test_nonfall_policy.py",
+      "size_bytes": 4462,
+      "sha256": "1290fead60547de9a0f500bc2839af20b9b4db56430f40e8854a91cc2af3b651"
+    },
+    {
+      "path": "tests/test_review_configuration.py",
+      "size_bytes": 1837,
+      "sha256": "0d30dc3e48d39a891faf0bda0f8d18bde2f1367c13cb14f54cb1c7284fb0bd84"
+    },
+    {
+      "path": "tests/test_benchmark_npu.py",
+      "size_bytes": 1022,
+      "sha256": "8f2fa7af7a7b791b667188ffe94ef5a66508ac1d424972cdf7626c65d5795df2"
     },
     {
       "path": "tests/test_event_metrics.py",
@@ -439,8 +509,8 @@
     },
     {
       "path": "training/README.md",
-      "size_bytes": 15628,
-      "sha256": "b7766d12f5ee2248da6f76715589798416705094ffaa1a8ac6a9d2ff183c728c"
+      "size_bytes": 18260,
+      "sha256": "d18035f1accb8c2cedd0bb8db3f54c000e95538ffc1bdd1a77c8ee19657117d0"
     },
     {
       "path": "training/classifier_model.py",
@@ -448,9 +518,24 @@
       "sha256": "1d2c3b550e93849a023d5ad222576857c0c9696ffc9db9e86a2514bb78e16bf4"
     },
     {
+      "path": "training/calibrate_logit_bias.py",
+      "size_bytes": 8915,
+      "sha256": "ff8001bfbffc9a7dd6672198ccbb8755ea70ce19ef224dff05dcd8c0ec7e6e11"
+    },
+    {
+      "path": "training/calibrate_nonfall_policy.py",
+      "size_bytes": 6884,
+      "sha256": "0e8007532f1e4e10234c3ef4bbb4eff498c0d008c9a19f1cfce366de7f460300"
+    },
+    {
+      "path": "training/benchmark_npu.py",
+      "size_bytes": 12816,
+      "sha256": "4745ee9038a7a4787f88c93f9708ca6670fee5f0cb3b5fdded3c335f1083b7a9"
+    },
+    {
       "path": "training/export_quantize.py",
-      "size_bytes": 8786,
-      "sha256": "6540a84a0faae1d0bbaf0c9b7e2335bd9c1a91b9a7f595621edc3c84990961c5"
+      "size_bytes": 9685,
+      "sha256": "79f856365ea354c1019e38b8b260a2810e226e14e220545dc7ad48ec59f834d2"
     },
     {
       "path": "training/audit_person_detection_resampling.py",
@@ -504,8 +589,8 @@
     },
     {
       "path": "training/train_classifier.py",
-      "size_bytes": 16899,
-      "sha256": "d73a687767522c8fdbcb59f51006c9fb2d608280e960168fd23afbd40b226e03"
+      "size_bytes": 26194,
+      "sha256": "810444adf8be9413990b6d01dff7f2a4a15fb08a06a8f3c5c0b9cfb355e379ef"
     },
     {
       "path": "training/yolov8_pose_onnx.py",

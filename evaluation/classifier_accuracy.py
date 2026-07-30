@@ -18,6 +18,8 @@ from fall_detection_mvp import (
     REVIEW_INFERENCE_PROFILES,
     OpenCvOnnxReviewBackend,
     SkeletonFeatures,
+    load_nonfall_rejection_policy,
+    nonfall_rejection_prediction,
 )
 from fallguard.roi import BBox, ROI_POLICY_VERSION, crop_person_roi
 from training.image_artifacts import encode_jpeg_bytes
@@ -1014,6 +1016,7 @@ def evaluate_classifier(
     source_report: Path | None = None,
     preparation_report: Path | None = None,
     inference_profile: str = "single",
+    decision_policy: Path | None = None,
 ) -> dict[str, Any]:
     data_root = data_root.resolve()
     manifest_path = manifest_path.resolve()
@@ -1102,8 +1105,19 @@ def evaluate_classifier(
         model_path,
         inference_profile=inference_profile,
     )
+    policy_payload = None
+    policy_threshold = None
+    if decision_policy is not None:
+        decision_policy = decision_policy.resolve()
+        policy_payload = load_nonfall_rejection_policy(
+            decision_policy,
+            model_path,
+            inference_profile,
+        )
+        policy_threshold = float(policy_payload["nonfall_threshold"])
     backend.warmup(224, 10)
     confusion = np.zeros((len(REVIEW_CLASSES), len(REVIEW_CLASSES)), dtype=np.int64)
+    raw_confusion = np.zeros_like(confusion)
     latencies_ms: list[float] = []
     misclassified: list[dict[str, Any]] = []
     features = SkeletonFeatures()
@@ -1116,7 +1130,13 @@ def evaluate_classifier(
         inference_started = time.perf_counter()
         probabilities = backend.infer(frame, features)
         latencies_ms.append((time.perf_counter() - inference_started) * 1000.0)
-        predicted = int(np.argmax(probabilities))
+        raw_predicted = int(np.argmax(probabilities))
+        raw_confusion[actual, raw_predicted] += 1
+        predicted = (
+            nonfall_rejection_prediction(probabilities, policy_threshold)
+            if policy_threshold is not None
+            else raw_predicted
+        )
         confusion[actual, predicted] += 1
         if predicted != actual and len(misclassified) < 200:
             misclassified.append(
@@ -1125,6 +1145,8 @@ def evaluate_classifier(
                     "actual": REVIEW_CLASSES[actual],
                     "predicted": REVIEW_CLASSES[predicted],
                     "confidence": round(float(probabilities[predicted]), 6),
+                    "raw_predicted": REVIEW_CLASSES[raw_predicted],
+                    "nonfall_probability": round(float(np.sum(probabilities[:-1])), 6),
                 }
             )
 
@@ -1170,6 +1192,18 @@ def evaluate_classifier(
         "elapsed_seconds": round(time.perf_counter() - started, 3),
         "misclassified_preview": misclassified,
     }
+    if policy_payload is not None and decision_policy is not None:
+        report["decision_policy"] = {
+            "path": portable_path(decision_policy),
+            "sha256": sha256_file(decision_policy),
+            "schema_version": policy_payload["schema_version"],
+            "selection_split": policy_payload["selection_split"],
+            "nonfall_threshold": policy_threshold,
+            "minimum_validation_falling_recall": policy_payload.get(
+                "minimum_validation_falling_recall"
+            ),
+        }
+        report["raw_model_metrics"] = confusion_metrics(raw_confusion)
     if preparation_evidence is not None:
         report["dataset_preparation"] = preparation_evidence
     comparison = _source_report_comparison(
@@ -1206,6 +1240,11 @@ def build_parser() -> argparse.ArgumentParser:
         type=Path,
         help="正式 OmniFall 复测必须提供，用于核对 manifest 和 archive 哈希",
     )
+    parser.add_argument(
+        "--decision-policy",
+        type=Path,
+        help="可选：仅由 validation 选定并绑定模型哈希的非跌倒排除策略",
+    )
     parser.add_argument("--output", type=Path, required=True)
     return parser
 
@@ -1221,6 +1260,7 @@ def main() -> None:
         source_report=args.source_report,
         preparation_report=args.preparation_report,
         inference_profile=args.inference_profile,
+        decision_policy=args.decision_policy,
     )
     output_path = args.output.resolve()
     output_path.parent.mkdir(parents=True, exist_ok=True)

@@ -1,0 +1,34 @@
+{
+  "schema_version": "fallguard-npu-benchmark-v1",
+  "status": "blocked",
+  "recorded_at": "2026-07-30",
+  "device_name": "AMD Ryzen AI 7 H 350 NPU",
+  "sdk_version": "Windows ML AMD VitisAI EP 1.8.53.0 / ORT 1.27.0",
+  "requested_provider": "amd",
+  "cpu_fallback_allowed": false,
+  "provider_library": {
+    "provider_name": "VitisAIExecutionProvider",
+    "package_version": "1.8.53.0",
+    "size_bytes": 183161504,
+    "sha256": "3699b22d64e08be7fe7309f04ba9b8b895c9a0245b63ec96026b6876303a2529",
+    "device": {
+      "type": "NPU",
+      "vendor": "AMD",
+      "vendor_id": 4130
+    }
+  },
+  "model": {
+    "role": "repository-formal-mobilenetv3-small-baseline",
+    "path": "models/fall_mobilenetv3_small_v1/fall_classifier_fp32.onnx",
+    "size_bytes": 6101539,
+    "sha256": "73ad72b48d73a464c0edd97cab45dc4a1ddda4a2fb735d7a49cc179a98eb5f8a"
+  },
+  "error_type": "Fail",
+  "error": "This session contains graph nodes that are assigned to the default CPU EP, but fallback to CPU EP has been explicitly disabled by the user.",
+  "source_runtime_report_sha256": "39fcc6844d7db9064401ad0d76a43f29d55f27f6cb97b0084759544c3649d9f2",
+  "acceptance": {
+    "successful_strict_npu_inferences": 0,
+    "latency_claim_allowed": false,
+    "npu_pass": "BLOCKED"
+  }
+}

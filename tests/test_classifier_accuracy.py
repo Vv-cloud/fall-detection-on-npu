@@ -484,6 +484,61 @@ class ClassifierAccuracyTests(unittest.TestCase):
                 "edge-dual-view",
             )
 
+    def test_非跌倒策略与原始模型指标同时保留(self) -> None:
+        with tempfile.TemporaryDirectory(
+            prefix="fallguard-nonfall-policy-report-"
+        ) as temporary:
+            root = Path(temporary)
+            rows = []
+            for index, class_index in enumerate((0, 4)):
+                image_path = root / f"frames/test/sample-{index}.jpg.bin"
+                image_hash = write_jpeg_verified(
+                    image_path,
+                    np.full((32, 32, 3), 64 + index, dtype=np.uint8),
+                    90,
+                )
+                rows.append((f"test/sample-{index}.jpg.bin", image_hash, class_index))
+            manifest = root / "test_manifest.csv"
+            manifest.write_text(
+                "image,image_sha256,class_index\n"
+                + "".join(f"{image},{digest},{label}\n" for image, digest, label in rows),
+                encoding="utf-8",
+            )
+            policy = root / "policy.json"
+            policy.write_text(
+                json.dumps(
+                    {
+                        "schema_version": "fallguard-nonfall-rejection-policy-v1",
+                        "selection_split": "validation",
+                        "inference_profile": "edge-dual-view",
+                        "source_model": {"sha256": sha256_file(MODEL_PATH)},
+                        "nonfall_threshold": 0.85,
+                        "minimum_validation_falling_recall": 0.9,
+                    }
+                ),
+                encoding="utf-8",
+            )
+            probabilities = (
+                np.asarray((0.90, 0.02, 0.02, 0.01, 0.05), dtype=np.float32),
+                np.asarray((0.40, 0.20, 0.10, 0.10, 0.20), dtype=np.float32),
+            )
+            with patch(
+                "evaluation.classifier_accuracy.OpenCvOnnxReviewBackend"
+            ) as backend_type:
+                backend_type.return_value.infer.side_effect = probabilities
+                report = evaluate_classifier(
+                    root,
+                    manifest,
+                    MODEL_PATH,
+                    dataset_kind="other",
+                    inference_profile="edge-dual-view",
+                    decision_policy=policy,
+                )
+
+            self.assertEqual(report["raw_model_metrics"]["accuracy"], 0.5)
+            self.assertEqual(report["metrics"]["accuracy"], 1.0)
+            self.assertEqual(report["decision_policy"]["selection_split"], "validation")
+
     def test_图片路径别名与反斜杠在计数前被拒绝(self) -> None:
         invalid_manifests = (
             "image,class_index\ntest/a.jpg.bin,0\ntest/./a.jpg.bin,0\n",

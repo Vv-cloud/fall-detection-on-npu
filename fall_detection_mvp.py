@@ -17,6 +17,7 @@ platforms without an ORT provider can add a native ReviewBackend adapter.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import logging
 import math
@@ -181,6 +182,70 @@ def softmax(values: Sequence[float]) -> np.ndarray:
     array = array - float(np.max(array))
     exp = np.exp(array)
     return exp / max(float(np.sum(exp)), 1e-9)
+
+
+def sha256_file(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as handle:
+        for chunk in iter(lambda: handle.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def nonfall_rejection_prediction(
+    probabilities: Sequence[float],
+    nonfall_threshold: float,
+) -> int:
+    """Reject a fall only when aggregate non-fall evidence is strong enough."""
+
+    values = np.asarray(probabilities, dtype=np.float32).reshape(-1)
+    if values.size != len(REVIEW_CLASSES) or not np.all(np.isfinite(values)):
+        raise ValueError("Review probabilities must contain five finite values")
+    if not 0.0 < nonfall_threshold < 1.0:
+        raise ValueError("nonfall_threshold must be between zero and one")
+    total = float(np.sum(values))
+    if total <= 0.0:
+        raise ValueError("Review probabilities must have a positive sum")
+    values = values / total
+    if float(np.sum(values[:-1])) < nonfall_threshold:
+        return len(REVIEW_CLASSES) - 1
+    return int(np.argmax(values[:-1]))
+
+
+def apply_nonfall_rejection_policy(
+    probabilities: Sequence[float],
+    nonfall_threshold: float,
+) -> np.ndarray:
+    """Map the conservative rejection boundary to a 0.5 fall-risk boundary."""
+
+    values = np.asarray(probabilities, dtype=np.float32).reshape(-1)
+    if values.size != len(REVIEW_CLASSES) or not np.all(np.isfinite(values)):
+        raise ValueError("Review probabilities must contain five finite values")
+    if not 0.0 < nonfall_threshold < 1.0:
+        raise ValueError("nonfall_threshold must be between zero and one")
+    total = float(np.sum(values))
+    if total <= 0.0:
+        raise ValueError("Review probabilities must have a positive sum")
+    values = values / total
+    nonfall_probability = float(np.sum(values[:-1]))
+    if nonfall_probability < nonfall_threshold:
+        fall_risk = 0.5 + 0.5 * (
+            nonfall_threshold - nonfall_probability
+        ) / nonfall_threshold
+    else:
+        fall_risk = 0.5 * (1.0 - nonfall_probability) / (
+            1.0 - nonfall_threshold
+        )
+        fall_risk = min(
+            fall_risk,
+            float(np.nextafter(np.float32(0.5), np.float32(0.0))),
+        )
+    fall_risk = clamp01(fall_risk)
+    adjusted = np.zeros_like(values)
+    if nonfall_probability > 0.0:
+        adjusted[:-1] = values[:-1] * ((1.0 - fall_risk) / nonfall_probability)
+    adjusted[-1] = fall_risk
+    return adjusted
 
 
 class PoseBackend(ABC):
@@ -548,6 +613,59 @@ class ReviewBackend(ABC):
     @abstractmethod
     def infer(self, roi: np.ndarray, features: SkeletonFeatures) -> np.ndarray:
         raise NotImplementedError
+
+
+def load_nonfall_rejection_policy(
+    policy_path: Path,
+    model_path: Path,
+    inference_profile: str,
+) -> dict[str, object]:
+    payload = json.loads(policy_path.read_text(encoding="utf-8"))
+    if not isinstance(payload, dict):
+        raise ValueError("Review policy must be a JSON object")
+    if payload.get("schema_version") != "fallguard-nonfall-rejection-policy-v1":
+        raise ValueError("Unsupported review-policy schema")
+    if payload.get("selection_split") != "validation":
+        raise ValueError("Review policy must be selected on validation data")
+    if payload.get("inference_profile") != inference_profile:
+        raise ValueError("Review policy inference profile does not match runtime")
+    source_model = payload.get("source_model")
+    if not isinstance(source_model, dict):
+        raise ValueError("Review policy is missing source_model")
+    expected_hash = source_model.get("sha256")
+    if not isinstance(expected_hash, str) or sha256_file(model_path) != expected_hash:
+        raise ValueError("Review policy model SHA-256 does not match runtime model")
+    threshold = payload.get("nonfall_threshold")
+    if (
+        not isinstance(threshold, (int, float))
+        or isinstance(threshold, bool)
+        or not 0.0 < float(threshold) < 1.0
+    ):
+        raise ValueError("Review policy has an invalid nonfall_threshold")
+    return payload
+
+
+class NonfallRejectionReviewBackend(ReviewBackend):
+    """Conservative wrapper that requires strong evidence to dismiss a fall."""
+
+    def __init__(self, backend: ReviewBackend, threshold: float) -> None:
+        if not 0.0 < threshold < 1.0:
+            raise ValueError("Non-fall rejection threshold must be between zero and one")
+        self.backend = backend
+        self.nonfall_threshold = threshold
+        self.runtime_name = (
+            f"{getattr(backend, 'runtime_name', type(backend).__name__)}"
+            "+nonfall-rejection"
+        )
+
+    def warmup(self, roi_size: int, iterations: int = 10) -> None:
+        self.backend.warmup(roi_size, iterations)
+
+    def infer(self, roi: np.ndarray, features: SkeletonFeatures) -> np.ndarray:
+        return apply_nonfall_rejection_policy(
+            self.backend.infer(roi, features),
+            self.nonfall_threshold,
+        )
 
 
 class HeuristicReviewBackend(ReviewBackend):
@@ -1280,36 +1398,57 @@ def create_pose_backend(name: str) -> PoseBackend:
 def create_review_backend(
     model: Optional[str],
     inference_profile: str = "single",
+    policy: Optional[str] = None,
 ) -> ReviewBackend:
-    if model:
-        path = Path(model).expanduser().resolve()
-        device = os.getenv("FALL_REVIEW_DEVICE", "auto").strip().lower()
-        configured_provider = os.getenv("FALL_NPU_PROVIDER", "auto").strip()
-        provider_hint = (
-            device if device not in {"auto", "npu", "cpu", "opencv"} else configured_provider
-        )
-        use_npu = device not in {"cpu", "opencv"}
-        strict_request = device != "auto" or configured_provider.lower() not in {"", "auto"}
-        if use_npu:
-            try:
-                backend = OnnxRuntimeNpuReviewBackend(
-                    path,
-                    provider_hint,
-                    inference_profile,
-                )
-                LOG.info("Using NPU provider %s: %s", backend.provider_name, path)
-                return backend
-            except RuntimeError:
-                if strict_request:
-                    raise
-                LOG.info("NPU provider unavailable; using OpenCV reference backend")
+    if not model:
+        if policy:
+            raise ValueError("--review-policy requires --model")
+        LOG.warning("No ONNX/NPU model supplied; using heuristic review backend")
+        return HeuristicReviewBackend()
+
+    path = Path(model).expanduser().resolve()
+    device = os.getenv("FALL_REVIEW_DEVICE", "auto").strip().lower()
+    configured_provider = os.getenv("FALL_NPU_PROVIDER", "auto").strip()
+    provider_hint = (
+        device if device not in {"auto", "npu", "cpu", "opencv"} else configured_provider
+    )
+    use_npu = device not in {"cpu", "opencv"}
+    strict_request = device != "auto" or configured_provider.lower() not in {"", "auto"}
+    backend: ReviewBackend | None = None
+    if use_npu:
+        try:
+            npu_backend = OnnxRuntimeNpuReviewBackend(
+                path,
+                provider_hint,
+                inference_profile,
+            )
+            LOG.info("Using NPU provider %s: %s", npu_backend.provider_name, path)
+            backend = npu_backend
+        except RuntimeError:
+            if strict_request:
+                raise
+            LOG.info("NPU provider unavailable; using OpenCV reference backend")
+    if backend is None:
         LOG.info("Using OpenCV ONNX reference review backend: %s", path)
-        return OpenCvOnnxReviewBackend(
+        backend = OpenCvOnnxReviewBackend(
             path,
             inference_profile=inference_profile,
         )
-    LOG.warning("No ONNX/NPU model supplied; using heuristic review backend")
-    return HeuristicReviewBackend()
+    if policy:
+        policy_path = Path(policy).expanduser().resolve()
+        payload = load_nonfall_rejection_policy(
+            policy_path,
+            path,
+            inference_profile,
+        )
+        threshold = float(payload["nonfall_threshold"])
+        backend = NonfallRejectionReviewBackend(backend, threshold)
+        LOG.info(
+            "Using validation-selected non-fall rejection threshold %.6f: %s",
+            threshold,
+            policy_path,
+        )
+    return backend
 
 
 def parse_source(value: str) -> Union[int, str]:
@@ -1337,7 +1476,11 @@ def run_video(args: argparse.Namespace) -> int:
         return 2
 
     pose_backend = create_pose_backend(args.pose_backend)
-    review_backend = create_review_backend(args.model, args.review_inference_profile)
+    review_backend = create_review_backend(
+        args.model,
+        args.review_inference_profile,
+        args.review_policy,
+    )
     started_warmup = time.perf_counter()
     review_backend.warmup(config.roi_size, 10)
     LOG.info("Review backend warmed up in %.1fms", (time.perf_counter() - started_warmup) * 1000.0)
@@ -1490,6 +1633,10 @@ def build_parser() -> argparse.ArgumentParser:
         choices=REVIEW_INFERENCE_PROFILES,
         default="single",
         help="Review-model preprocessing and view-ensemble profile",
+    )
+    parser.add_argument(
+        "--review-policy",
+        help="Validation-selected non-fall rejection policy JSON",
     )
     parser.add_argument("--ir", action="store_true", help="Convert input to three-channel grayscale")
     parser.add_argument("--no-display", action="store_true", help="Disable the OpenCV preview window")

@@ -140,6 +140,11 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--calibration-samples", type=int, default=320)
     parser.add_argument("--evaluation-samples", type=int, default=400)
     parser.add_argument("--max-accuracy-drop", type=float, default=0.03)
+    parser.add_argument(
+        "--export-only",
+        action="store_true",
+        help="Export and validate FP32 ONNX without reading calibration or test data",
+    )
     return parser
 
 
@@ -174,6 +179,25 @@ def main() -> None:
         dynamo=False,
     )
     onnx.checker.check_model(onnx.load(fp32_path))
+
+    if args.export_only:
+        report = {
+            "classes": CLASS_NAMES,
+            "model_config": describe_model(model),
+            "input_shape": [1, 3, image_size, image_size],
+            "normalization": {"mean": IMAGENET_MEAN, "std": IMAGENET_STD},
+            "export_only": True,
+            "fp32": {
+                "path": str(fp32_path),
+                "size_mb": round(fp32_path.stat().st_size / 1024**2, 3),
+                "onnx_checker_passed": True,
+            },
+        }
+        (output_root / "export_only_report.json").write_text(
+            json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8"
+        )
+        print(json.dumps(report, ensure_ascii=False, indent=2))
+        return
 
     preprocessed_path = output_root / "fall_classifier_fp32_preprocessed.onnx"
     quant_pre_process(fp32_path, preprocessed_path)

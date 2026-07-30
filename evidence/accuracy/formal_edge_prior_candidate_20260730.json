@@ -1,0 +1,97 @@
+{
+  "schema_version": "fallguard-formal-edge-candidate-v1",
+  "status": "DO_NOT_PROMOTE",
+  "recorded_at": "2026-07-30",
+  "selection": {
+    "training_split": "train",
+    "checkpoint_split": "validation",
+    "inference_profile_split": "validation",
+    "checkpoint_score": "macro_f1 + 0.2 * falling_recall",
+    "selected_architecture": "mobilenet_v3_large_sobel_multiscale",
+    "selected_inference_profile": "edge-dual-view",
+    "views": [
+      "stretch",
+      "center-crop-flip"
+    ]
+  },
+  "model": {
+    "path": "runtime/experiments/formal_edge_candidate_20260730/multiscale_regularized_v2/export_full/fall_classifier_fp32.onnx",
+    "sha256": "c184d99d2f453b053eec3e6f31bcb6de9ffb0a851d85f63f5504f3770b78a250",
+    "size_bytes": 16852268,
+    "parameters": 4214773,
+    "formal_model_replaced": false
+  },
+  "dataset": {
+    "kind": "full-frame",
+    "samples": 667,
+    "manifest_sha256": "8ebe5f635f82a426f8e1bfd26a189ccb9be09a33b86bef158c919984aa03d489",
+    "all_image_hashes_verified": true,
+    "preparation_report_sha256": "fe158af534abeda78a73af6bd35bfedfaac7f1ddd0038648ab24f29f4b7cbc47",
+    "formal_report_sha256": "c8046faa1f7d81af7f2225e0a5694c320a39682de29da60e976a08904ce6ab24"
+  },
+  "metrics": {
+    "accuracy": 0.770615,
+    "macro_f1": 0.686333,
+    "classes": [
+      {"class": "standing", "precision": 0.764368, "recall": 0.83125, "f1": 0.796407, "support": 160},
+      {"class": "bending", "precision": 0.4, "recall": 0.222222, "f1": 0.285714, "support": 27},
+      {"class": "sitting", "precision": 0.793548, "recall": 0.76875, "f1": 0.780952, "support": 160},
+      {"class": "lying", "precision": 0.834483, "recall": 0.75625, "f1": 0.793443, "support": 160},
+      {"class": "falling", "precision": 0.735955, "recall": 0.81875, "f1": 0.775148, "support": 160}
+    ]
+  },
+  "gates": {
+    "accuracy_at_least_0_75": "PASS",
+    "macro_f1_at_least_0_70": "FAIL",
+    "falling_recall_at_least_0_80": "PASS",
+    "falling_f1_at_least_0_75": "PASS",
+    "all_class_recall_at_least_0_60": "FAIL",
+    "all_class_f1_at_least_0_50": "FAIL",
+    "model_pass": "FAIL"
+  },
+  "quantization": {
+    "fp32_single_view_accuracy": 0.71514,
+    "int8_accuracy": 0.47526,
+    "accuracy_drop": 0.23988,
+    "accepted": false,
+    "export_report_sha256": "23a5168b1ce9071cb59504cb2ce9bd51d5a573e124f0aec354a64f5d6641c91a"
+  },
+  "nonfall_rejection_policy": {
+    "status": "SELECTED_ALARM_POLICY",
+    "selection_split": "validation",
+    "minimum_validation_falling_recall": 0.9,
+    "nonfall_threshold": 0.882013611495495,
+    "policy_report_sha256": "0f0a817f57aea2a8183752b203d1e12fe06907fdca635355e6870011ebbd0215",
+    "formal_report_sha256": "4c40f21b166c7ab22635b0473e03da9c3348022df868ba512a4370793806c1c0",
+    "formal_test": {
+      "samples": 667,
+      "all_image_hashes_verified": true,
+      "accuracy": 0.731634,
+      "macro_f1": 0.639589,
+      "falling_precision": 0.595142,
+      "falling_recall": 0.91875,
+      "falling_f1": 0.722359,
+      "falling_false_negatives": 13
+    },
+    "raw_falling_false_negatives": 29,
+    "decision": "Selected as the project alarm decision; raw five-class metrics remain the MODEL_PASS audit basis"
+  },
+  "post_test_calibration": {
+    "status": "REJECTED_ITERATIVE_DIAGNOSTIC",
+    "reason": "Validation bias calibration did not generalize and was evaluated after the first formal test",
+    "iterative_accuracy": 0.751124,
+    "iterative_macro_f1": 0.6534
+  },
+  "npu": {
+    "status": "BLOCKED",
+    "operator_assignment_report": "evidence/npu/amd_vitisai_operator_assignment_20260730.json",
+    "profiled_npu_node_events": 0,
+    "profiled_cpu_node_events": 10505,
+    "latency_claim_allowed": false
+  },
+  "decision": {
+    "promote_to_formal_model": false,
+    "reason": "Macro-F1, bending recall/F1, generic INT8, and strict NPU gates are not satisfied",
+    "repository_formal_model_sha256": "73ad72b48d73a464c0edd97cab45dc4a1ddda4a2fb735d7a49cc179a98eb5f8a"
+  }
+}

@@ -13,6 +13,7 @@ import torch
 from PIL import Image
 
 from fall_detection_mvp import preprocess_review_roi, review_inference_views
+from training.calibrate_logit_bias import calibration_score, optimize_bias
 
 from training.classifier_model import (
     EDGE_PRIOR_CHANNELS,
@@ -27,10 +28,14 @@ from training.classifier_model import (
     describe_model,
 )
 from training.train_classifier import (
+    ClassificationLoss,
     IMAGENET_MEAN,
     IMAGENET_STD,
     build_model,
+    checkpoint_selection_score,
+    compute_class_weights,
     make_transforms,
+    mixup_batch,
 )
 
 
@@ -93,6 +98,74 @@ class SobelEdgePriorTests(unittest.TestCase):
         self.assertTrue(
             all(tuple(tensor.shape) == (1, 3, 32, 32) for tensor in multiview_tensors)
         )
+
+
+class ClassifierTrainingStrategyTests(unittest.TestCase):
+    def test_inverse_sqrt_weights_are_normalized_and_favor_minority(self) -> None:
+        weights = compute_class_weights(
+            [0, 0, 0, 0, 1, 2, 2, 3, 3, 4, 4], "inverse-sqrt"
+        )
+        assert weights is not None
+        self.assertAlmostEqual(float(weights.mean()), 1.0, places=6)
+        self.assertGreater(float(weights[1]), float(weights[0]))
+        self.assertIsNone(compute_class_weights([0, 1, 2, 3, 4], "none"))
+
+    def test_mixup_preserves_shape_and_uses_two_label_sets(self) -> None:
+        np.random.seed(7)
+        torch.manual_seed(7)
+        images = torch.arange(48, dtype=torch.float32).reshape(4, 3, 2, 2)
+        labels = torch.tensor([0, 1, 2, 3])
+        mixed, first, second, mixture = mixup_batch(images, labels, 0.2)
+        self.assertEqual(tuple(mixed.shape), tuple(images.shape))
+        torch.testing.assert_close(first, labels)
+        self.assertEqual(tuple(second.shape), tuple(labels.shape))
+        self.assertGreaterEqual(mixture, 0.0)
+        self.assertLessEqual(mixture, 1.0)
+
+    def test_focal_loss_downweights_easy_examples(self) -> None:
+        logits = torch.tensor([[8.0, -2.0], [0.1, 0.0]])
+        targets = torch.tensor([0, 0])
+        plain = ClassificationLoss()(logits, targets)
+        focal = ClassificationLoss(focal_gamma=2.0)(logits, targets)
+        self.assertLess(float(focal), float(plain))
+
+    def test_checkpoint_score_can_prioritize_falling_recall(self) -> None:
+        metrics = {
+            "macro_f1": 0.6,
+            "classes": [
+                {"class": name, "recall": 0.8 if name == "falling" else 0.5}
+                for name in ("standing", "bending", "sitting", "lying", "falling")
+            ],
+        }
+        self.assertAlmostEqual(checkpoint_selection_score(metrics, 0.25), 0.8)
+
+    def test_bias_calibration_improves_minority_recall_objective(self) -> None:
+        logits = np.array(
+            [
+                [3.0, 0.0, 0.0, 0.0, 0.0],
+                [2.0, 1.8, 0.0, 0.0, 0.0],
+                [2.0, 1.7, 0.0, 0.0, 0.0],
+                [0.0, 0.0, 3.0, 0.0, 0.0],
+                [0.0, 0.0, 0.0, 3.0, 0.0],
+                [0.0, 0.0, 0.0, 0.0, 3.0],
+            ],
+            dtype=np.float32,
+        )
+        labels = np.array([0, 1, 1, 2, 3, 4], dtype=np.int64)
+        _, calibrated, score = optimize_bias(
+            logits, labels, max_abs_bias=0.75, steps=(0.2, 0.1, 0.05)
+        )
+        uncalibrated = {
+            "accuracy": 4 / 6,
+            "macro_f1": (0.5 + 0.0 + 1.0 + 1.0 + 1.0) / 5,
+            "classes": [
+                {"class": name, "recall": 0.0 if name == "bending" else 1.0, "f1": 0.0}
+                for name in ("standing", "bending", "sitting", "lying", "falling")
+            ],
+        }
+        self.assertGreater(score, calibration_score(uncalibrated))
+        bending = next(item for item in calibrated["classes"] if item["class"] == "bending")
+        self.assertGreater(float(bending["recall"]), 0.0)
 
 
 class EdgePriorMobileNetV3Tests(unittest.TestCase):

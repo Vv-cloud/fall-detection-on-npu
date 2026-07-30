@@ -43,6 +43,34 @@ def write_report(path: Path, report: dict[str, Any]) -> None:
     )
 
 
+def summarize_profile_events(events: list[dict[str, Any]]) -> dict[str, Any]:
+    provider_counts: dict[str, int] = {}
+    node_names: dict[str, set[str]] = {}
+    for event in events:
+        if event.get("cat") != "Node":
+            continue
+        args = event.get("args")
+        if not isinstance(args, dict):
+            continue
+        provider = args.get("provider")
+        if not isinstance(provider, str) or not provider:
+            continue
+        provider_counts[provider] = provider_counts.get(provider, 0) + 1
+        node_names.setdefault(provider, set()).add(str(event.get("name", "")))
+    return {
+        "event_counts_by_provider": provider_counts,
+        "unique_node_counts_by_provider": {
+            provider: len(names) for provider, names in node_names.items()
+        },
+        "cpu_node_events": provider_counts.get("CPUExecutionProvider", 0),
+        "npu_node_events": sum(
+            count
+            for provider, count in provider_counts.items()
+            if provider != "CPUExecutionProvider"
+        ),
+    }
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="在 ONNX Runtime NPU Provider 上执行严格基准")
     parser.add_argument(
@@ -86,6 +114,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--sdk-version", default=os.getenv("FALL_NPU_SDK_VERSION", ""))
     parser.add_argument("--warmup", type=int, default=20)
     parser.add_argument("--runs", type=int, default=200)
+    parser.add_argument("--profile", action="store_true")
     parser.add_argument("--output", type=Path, default=Path("models/npu_benchmark.json"))
     return parser
 
@@ -175,6 +204,11 @@ def main() -> None:
 
         session_options = ort.SessionOptions()
         session_options.log_severity_level = 1
+        if args.profile:
+            profile_prefix = args.output.resolve().with_suffix("")
+            profile_prefix.parent.mkdir(parents=True, exist_ok=True)
+            session_options.enable_profiling = True
+            session_options.profile_file_prefix = str(profile_prefix)
         if not args.allow_cpu_fallback:
             session_options.add_session_config_entry(
                 "session.disable_cpu_ep_fallback",
@@ -190,7 +224,7 @@ def main() -> None:
             ]
             if not selected_devices:
                 raise RuntimeError(f"没有找到 {selected_provider} 对应的外部 EP 设备")
-            plugin_options = {}
+            plugin_options = dict(options)
             if args.provider_options:
                 plugin_options = {
                     str(key): str(value) for key, value in overrides.items()
@@ -232,6 +266,18 @@ def main() -> None:
             session.run(None, {input_meta.name: tensor})
             latencies.append((time.perf_counter() - started) * 1000.0)
 
+        profile_report = None
+        if args.profile:
+            profile_path = Path(session.end_profiling()).resolve()
+            profile_events = json.loads(profile_path.read_text(encoding="utf-8"))
+            if not isinstance(profile_events, list):
+                raise RuntimeError("ONNX Runtime profile must contain a JSON event list")
+            profile_report = {
+                "path": str(profile_path),
+                "sha256": sha256_file(profile_path),
+                **summarize_profile_events(profile_events),
+            }
+
         report = {
             **base_report,
             "status": "completed",
@@ -250,6 +296,7 @@ def main() -> None:
                 "p95": round(float(np.percentile(latencies, 95)), 3),
                 "p99": round(float(np.percentile(latencies, 99)), 3),
             },
+            "operator_assignment": profile_report,
         }
         write_report(args.output, report)
         print(json.dumps(report, ensure_ascii=False, indent=2))

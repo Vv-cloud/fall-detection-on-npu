@@ -6,7 +6,7 @@ FallGuard Edge 是本仓库面向华为专项赛道构建的本地视频分析�
 
 - 已实现：视频处理、事件缓存、状态机、Web 任务队列、结果视频和事件证据。
 - 初步验证：MobileNetV3-Small 五分类模型、FP32 ONNX 导出、CPU 参考推理。
-- 候选实现：模型内固定 Sobel 边缘先验已接入训练、checkpoint 和 ONNX 导出；探索性消融未提高总体 Accuracy，未替换正式模型。
+- 候选实现：模型内固定 Sobel 边缘先验已接入训练、checkpoint 和 ONNX 导出；Large 多尺度候选配合验证集选出的三视图，在本地探索清单达到 75.5622% Accuracy，但证据不满足正式门禁，因此未替换正式模型。
 - 待验证：真实红外效果、视频事件级指标、目标 NPU 峰值存储和端到端时延。
 
 最终目标、量化门禁和当前边界见[项目目标与当前边界](PROJECT_GOAL.md)，
@@ -45,7 +45,7 @@ python -m uvicorn app:app --host 127.0.0.1 --port 8000
 
 - 默认模式：使用 CPU 运动框和启发式复核，不依赖模型文件。该模式用于验证完整工程流程，不代表竞赛精度。
 - MediaPipe 模式：安装 MediaPipe，并设置 `FALL_POSE_BACKEND=mediapipe`。
-- ONNX 复核模式：设置 `FALL_ONNX_MODEL` 指向五分类 ONNX 模型。输出顺序必须为 `standing, bending, sitting, lying, falling`。
+- ONNX 正式报警模式：必须成套设置 `FALL_ONNX_MODEL`、`FALL_REVIEW_INFERENCE_PROFILE` 和 `FALL_REVIEW_POLICY`。输出顺序必须为 `standing, bending, sitting, lying, falling`；模型、双视图 profile 或策略 SHA 不匹配时拒绝运行。
 - NPU 模式：安装目标平台的 ONNX Runtime Execution Provider，设置 `FALL_REVIEW_DEVICE=npu`，再选择对应 Provider。
 
 环境变量：
@@ -57,6 +57,8 @@ python -m uvicorn app:app --host 127.0.0.1 --port 8000
 | `FALL_WORKERS` | `2` | 并发分析任务数 |
 | `FALL_POSE_BACKEND` | `auto` | `auto`、`mediapipe` 或 `motion` |
 | `FALL_ONNX_MODEL` | 未设置 | 五分类 ONNX 模型路径 |
+| `FALL_REVIEW_INFERENCE_PROFILE` | 未设置 | 正式候选固定为 `edge-dual-view`；与模型、策略成套配置 |
+| `FALL_REVIEW_POLICY` | 未设置 | validation 选定的非跌倒排除策略 JSON；与模型、profile 成套配置 |
 | `FALL_REVIEW_DEVICE` | `auto` | `auto`、`npu`、`cpu` 或 `opencv` |
 | `FALL_NPU_PROVIDER` | `auto` | NPU 别名或完整 Provider 名称 |
 | `FALL_NPU_PROVIDER_OPTIONS` | 未设置 | Provider 参数 JSON |
@@ -74,13 +76,24 @@ python -m uvicorn app:app --host 127.0.0.1 --port 8000
 models/fall_mobilenetv3_small_v1/fall_classifier_fp32.onnx
 ```
 
-PowerShell 启动示例：
+不配置模型时可启动启发式工程演示；它不代表竞赛精度：
 
 ```powershell
-$env:FALL_ONNX_MODEL=(Resolve-Path "models/fall_mobilenetv3_small_v1/fall_classifier_fp32.onnx")
-$env:FALL_REVIEW_DEVICE="auto"
 python app.py
 ```
+
+确定采用的候选报警链必须同时配置候选 ONNX、双视图和策略：
+
+```powershell
+$env:FALL_ONNX_MODEL=(Resolve-Path "path\to\candidate\fall_classifier_fp32.onnx")
+$env:FALL_REVIEW_INFERENCE_PROFILE="edge-dual-view"
+$env:FALL_REVIEW_POLICY=(Resolve-Path "evidence\accuracy\nonfall_rejection_policy_20260730.json")
+$env:FALL_REVIEW_DEVICE="cpu"
+python app.py
+```
+
+策略 JSON 绑定候选模型 SHA-256 `c184d99d...b78a250`。仓库正式基线模型的 SHA
+不同，不能与该策略混用；缺少三项中的任一项时 Web 任务会明确失败。
 
 当前模型使用 OmniFall 合成数据子集进行五分类训练。仓库既有历史测试报告为：
 
@@ -112,6 +125,23 @@ Accuracy ≥75%、Macro-F1 ≥70%、`falling` Recall ≥80% 和
 不是已达标候选模型。正式证据位于
 `evidence/accuracy/ofsyn_full_frame_fp32.json`。
 
+2026-07-30 继续在同一正式数据链上训练边缘先验候选。只用 train/val 选择
+checkpoint 和双视图口径后，未校准候选在固定 test 上达到 Accuracy
+77.0615%、Macro-F1 68.6333%、`falling` Recall/F1
+81.8750%/77.5148%。其中三项过线，但 Macro-F1 和 bending Recall/F1
+仍未通过，因此候选状态为 `DO_NOT_PROMOTE`，正式模型 SHA-256 不变。结构化
+结果见 `evidence/accuracy/formal_edge_prior_candidate_20260730.json`。
+
+项目已确定采用同一候选的“先排除非跌倒”报警决策。阈值只在 666 张 validation
+上选择：只有聚合 `P(non-fall) >= 0.882014` 才允许排除跌倒，否则保留报警。
+固定 667 张 test 的逐图 SHA 全部通过后，`falling` Recall 从 81.8750%
+提高到 **91.8750%**，漏检从 29 降到 13；代价是 Accuracy 降到 73.1634%、
+Macro-F1 降到 63.9589%、`falling` Precision 降到 59.5142%。因此原五分类
+指标继续用于模型门禁，策略后结果作为实际报警决策，不能冒充模型精度
+提升。策略与正式复测证据分别位于
+`evidence/accuracy/nonfall_rejection_policy_20260730.json` 和
+`evidence/accuracy/nonfall_rejection_formal_test_20260730.json`。
+
 固定 YOLOv8n Pose ONNX 随后完成 4,772/4,772 张人体检测推理，0 个运行
 失败、输出 6,893 个框；4,760 张有框，12 张零检出，故 ROI 正式转换门禁
 仍为 `FAIL`。12 张全部位于 train/val，固定 test 为 667/667 全覆盖。
@@ -134,6 +164,11 @@ bbox 正式准确率集已经预注册：固定 seed=20260729，从 667 张 test
 
 通用 ONNX INT8 实验造成 37.75 个百分点的准确率下降，因此已拒绝该量化结果。正式部署应保留 FP32 ONNX 作为源模型，再使用目标 NPU 厂商工具重新量化、编译和验证。
 
+新候选的通用 INT8 全量复测同样被拒绝：Accuracy 从 FP32 单视图 71.514%
+降至 47.526%。本机 AMD 外部 VitisAI EP 的适配参数已修复，混合会话可以
+运行；但 50 次 profiling 中 191 个唯一节点全部在 CPU、NPU 节点为 0，
+严格禁回退也失败，所以这些延迟不属于 NPU 成绩，`NPU_PASS` 仍为 `BLOCKED`。
+
 ## 4. NPU 验证
 
 NPU 测试必须使用严格模式，避免将 CPU 回退误认为 NPU 推理：
@@ -151,6 +186,8 @@ python training/benchmark_npu.py --provider <目标平台>
 - `qualcomm`：QNN Execution Provider
 
 详细命令见[NPU 多平台测试](docs/guides/NPU多平台测试.md)。仓库当前没有可证明满足赛题要求的目标板卡日志，因此 NPU 峰值存储和端到端时延仍标记为待验证。
+
+2026-07-29 已在本机 AMD Ryzen AI 7 H 350 上注册 Windows Workload VitisAI EP，设备枚举结果为 AMD `NPU`。候选 ONNX 在 ORT 1.27.0 和 1.23.2 中均进入 VAIML 编译，但最终因 `Invalid NodeIndex`、`Failed to convert ONNX to MLIR` 和图无法拓扑排序而失败，没有产生有效 NPU 推理或时延数据。该结果证明硬件可枚举，不构成 `NPU_PASS`；结构化诊断见 `evidence/npu/amd_vitisai_local_attempt_20260729.json`。
 
 基准脚本即使因无 NPU Provider 而失败，也会写出 `status=blocked` 的 JSON。
 最终发布门禁需要 `requirements-training.txt` 中的 ONNX 依赖，并使用

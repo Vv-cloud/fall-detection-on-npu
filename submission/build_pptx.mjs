@@ -538,10 +538,10 @@ function addEngineering(presentation) {
 
 function addMetrics(presentation) {
   const slide = addSlide(presentation, [
-    ...pageChrome("当前基线：能运行，但离竞赛闭环仍有距离", 10),
+    ...pageChrome("模型能力与正式报警必须分开", 10),
     t(
       "metric-lead",
-      "以下为仓库既有测试报告，属于 full-frame 历史基线；正式复测将固定模型与清单哈希。",
+      "Large 多尺度 Sobel + validation 双视图负责模型审计；非跌倒排除策略负责实际报警。",
       42,
       151,
       1150,
@@ -566,12 +566,12 @@ function addMetrics(presentation) {
     box("metric-real-banner", 42, 576, 1196, 62, COLORS.amberLight, true, COLORS.amber),
     t(
       "metric-real-text",
-      "真实外部 Le2i 压力集（130 视频，任一帧 argmax=falling）：Accuracy 68.46% · F1 76.30% · Recall 66.67%（仅三帧摘要）",
+      "模型审计：Accuracy 77.06% · Macro-F1 68.63% · falling Recall 81.88%\n正式报警：Recall 91.88% · 漏检 29→13 · Accuracy 73.16%（多误报换少漏报）",
       65,
-      594,
+      584,
       1150,
-      30,
-      17,
+      46,
+      14,
       { color: COLORS.amber, bold: true },
     ),
   ], "historic-metrics");
@@ -584,7 +584,7 @@ function addMetrics(presentation) {
       fill: COLORS.blue,
     }],
     hasLegend: false,
-    dataLabels: { showValue: true, position: "outEnd" },
+    dataLabels: { showValue: false, position: "outEnd" },
     chartFill: COLORS.white,
     chartLine: { style: "solid", width: 0, fill: COLORS.white },
     plotAreaFill: { type: "none" },
@@ -596,6 +596,7 @@ function addMetrics(presentation) {
     },
     yAxis: {
       visible: true,
+      numberFormatCode: "0%",
       min: 0,
       max: 1,
       majorUnit: 0.2,
@@ -638,7 +639,7 @@ function addEvidence(presentation) {
     ["分类层", "单张 ROI / full-frame 是否分对", "Accuracy、Macro-F1、混淆矩阵", "工具已就绪", COLORS.green],
     ["事件层", "一次跌倒是否被完整识别", "TP / FP / FN、事件延迟", "流水线已就绪", COLORS.green],
     ["场景层", "弯腰、躺床、遮挡是否误报", "每小时误报、逐场景召回", "需真实视频", COLORS.amber],
-    ["板端层", "是否真在目标 NPU 稳定运行", "Provider、p95、内存、稳定性", "缺目标硬件", COLORS.red],
+    ["板端层", "是否真在目标 NPU 稳定运行", "Provider、p95、内存、稳定性", "全节点回退 CPU", COLORS.red],
   ];
   rows.forEach((row, r) => {
     const y = 284 + r * 78;
@@ -675,7 +676,7 @@ function addNpu(presentation) {
     ...pageChrome("NPU 验收采用“证据齐全才通过”", 12),
     t(
       "npu-lead",
-      "当前环境只检测到 AzureExecutionProvider 与 CPUExecutionProvider，因此状态是 BLOCKED，而不是“已适配”。",
+      "本机已枚举 AMD NPU；混合会话可运行，但 profiling 显示全部节点在 CPU，状态仍为 BLOCKED。",
       42,
       151,
       1160,
@@ -688,7 +689,7 @@ function addNpu(presentation) {
     t("npu-status-value", "BLOCKED", 70, 312, 260, 70, 46, { color: COLORS.red, bold: true }),
     t(
       "npu-status-body",
-      "未指定最终芯片 / SDK\n未接入目标板卡\n无 NPU Provider 日志\n无 1080P 稳定性数据",
+      "AMD NPU / VitisAI EP 已枚举\n混合会话可运行\n191 个唯一节点全部在 CPU\n严格模式失败，无 NPU 时延",
       70,
       408,
       270,
@@ -787,9 +788,10 @@ async function main() {
     "[Sources]\n- docs/delivery/初赛解题文档.md，第 4.3、4.4 节（目标时序）\n[/Sources]",
     "[Sources]\n- docs/delivery/初赛解题文档.md，第 5 节\n[/Sources]",
     "[Sources]\n- README.md\n- docs/delivery/初赛解题文档.md，第 6.1 节\n[/Sources]",
-    "[Sources]\n- models/fall_mobilenetv3_small_v1/test_report.json\n- models/fall_mobilenetv3_small_v1/export_report.json\n- evidence/accuracy/le2i_video_level.json\n- https://huggingface.co/datasets/seanphan/le2i-sentinel-frames\n[/Sources]",
+    "[Sources]\n- models/fall_mobilenetv3_small_v1/test_report.json\n- models/fall_mobilenetv3_small_v1/export_report.json\n- evidence/accuracy/multiscale_edge_prior_exploratory.json\n- evidence/accuracy/le2i_video_level.json\n- https://huggingface.co/datasets/seanphan/le2i-sentinel-frames\n[/Sources]",
+    "[Sources]\n- models/fall_mobilenetv3_small_v1/test_report.json\n- models/fall_mobilenetv3_small_v1/export_report.json\n- evidence/accuracy/formal_edge_prior_candidate_20260730.json\n- evidence/accuracy/le2i_video_level.json\n- https://huggingface.co/datasets/seanphan/le2i-sentinel-frames\n[/Sources]",
     "[Sources]\n- docs/evaluation/事件级评测规范.md\n- docs/evaluation/分类准确率复测规范.md\n- docs/evaluation/NPU严格验收规范.md\n[/Sources]",
-    "[Sources]\n- docs/evaluation/NPU严格验收规范.md\n- evaluation/npu_evidence_template.json\n[/Sources]",
+    "[Sources]\n- docs/evaluation/NPU严格验收规范.md\n- evidence/npu/amd_vitisai_local_attempt_20260729.json\n- evidence/npu/amd_vitisai_operator_assignment_20260730.json\n[/Sources]",
     "[Sources]\n- docs/delivery/初赛解题文档.md，第 9 节\n[/Sources]",
   ];
   presentation.slides.items.forEach((slide, index) => {
@@ -799,6 +801,24 @@ async function main() {
 
   const pptx = await PresentationFile.exportPptx(presentation);
   await pptx.save(outputPath);
+  const inspectSidecar = `${outputPath}.inspect.ndjson`;
+  try {
+    await fs.copyFile(inspectSidecar, path.join(workDir, "presentation.inspect.ndjson"));
+    await fs.rm(inspectSidecar);
+  } catch (error) {
+    if (error?.code !== "ENOENT") throw error;
+  }
+
+  for (const [index, slide] of presentation.slides.items.entries()) {
+    const stem = `slide-${String(index + 1).padStart(2, "0")}`;
+    const png = await presentation.export({ slide, format: "png", scale: 1 });
+    await fs.writeFile(
+      path.join(workDir, `${stem}.png`),
+      new Uint8Array(await png.arrayBuffer()),
+    );
+    const layout = await slide.export({ format: "layout" });
+    await fs.writeFile(path.join(workDir, `${stem}.layout.json`), await layout.text(), "utf8");
+  }
 
   const montage = await presentation.export({ format: "webp", montage: true, scale: 0.7 });
   await fs.writeFile(
@@ -809,6 +829,7 @@ async function main() {
     path.join(workDir, "sources.txt"),
     [
       "内部工程来源：README.md、docs/delivery/初赛解题文档.md、models/fall_mobilenetv3_small_v1/test_report.json、export_report.json",
+      "候选与 NPU 诊断：evidence/accuracy/formal_edge_prior_candidate_20260730.json、evidence/npu/amd_vitisai_operator_assignment_20260730.json",
       "外部数据来源：https://huggingface.co/datasets/simplexsigil2/omnifall",
       "版式来源：Codex Grid Layout Library；页面对象使用 @oai/artifact-tool 生成，保持可编辑。",
     ].join("\n"),

@@ -15,6 +15,13 @@
   图片哈希 667/667 通过，Accuracy 66.2669%、Macro-F1 59.0577%、
   `falling` Recall 49.3750%、F1 60.0760%；证据完整但低于团队内部
   `MODEL_PASS` 门槛；
+- 2026-07-30 边缘先验候选在相同正式 test 达到 Accuracy 77.0615%、
+  Macro-F1 68.6333%、`falling` Recall/F1 81.8750%/77.5148%；三项过线，
+  但 Macro-F1 与 bending 门槛失败，候选不覆盖正式模型；
+- validation 选定的非跌倒排除阈值 0.882014 在相同 test 将 `falling` Recall
+  提高到 91.8750%（漏检 29→13），但 Accuracy/Macro-F1 降到
+  73.1634%/63.9589%；项目已将其确定为正式报警决策，但不把它写成模型精度
+  提升，原始五分类指标仍负责 `MODEL_PASS` 审计；
 - 固定 YOLOv8n Pose ONNX 已完成 4,772/4,772 张人体检测推理，运行失败
   为 0，共输出 6,893 个框；其中 4,760 张有框、12 张零检出，因此
   bbox/ROI 正式转换门禁保持 `FAIL`。固定 test 为 667/667 有框，但图片
@@ -25,7 +32,7 @@
   Precision 或 bbox 准确率；
 - 通用 INT8 比对应 FP32 低 37.75 个百分点，当前不作为部署方案；
 - 当前没有真实 IR 独立报告；
-- 当前没有目标 NPU 板卡、Provider、端到端 p95 或峰值内存证据，NPU 状态保持 `BLOCKED`；
+- 本机 AMD Ryzen AI 7 H 350 已由 Windows Workload VitisAI EP 枚举为 NPU；修复外部 EP 参数传递后混合会话可运行，但 50 次 profiling 中 191 个唯一节点全部在 CPU、NPU 节点为 0，严格模式失败，没有有效 NPU p95 或峰值内存证据，状态保持 `BLOCKED`；
 - 合成视频测试只验证工程链路，不作为模型准确率；
 - Le2i 外部真实数据压力测试使用 130 个视频的三帧摘要和视频级标签。任一帧 argmax 为 falling 时，Accuracy 为 68.46%、Recall 为 66.67%、F1 为 76.30%；该结果不等价于逐帧五分类准确率；
 - 正式 OF-Syn 文件为 9,716,480,000 字节，SHA-256 为

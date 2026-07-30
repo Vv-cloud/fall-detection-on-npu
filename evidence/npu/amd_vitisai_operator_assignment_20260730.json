@@ -1,0 +1,59 @@
+{
+  "schema_version": "fallguard-npu-operator-assignment-diagnostic-v1",
+  "status": "BLOCKED",
+  "recorded_at": "2026-07-30",
+  "scope": "local-development-machine-provider-assignment-diagnostic",
+  "device": {
+    "name": "AMD Ryzen AI 7 H 350 NPU",
+    "provider": "VitisAIExecutionProvider",
+    "provider_package_version": "1.8.53.0",
+    "onnxruntime_version": "1.27.0"
+  },
+  "model": {
+    "role": "formal-data-multiscale-edge-prior-candidate",
+    "path": "runtime/experiments/formal_edge_candidate_20260730/multiscale_regularized_v2/export_full/fall_classifier_fp32.onnx",
+    "size_bytes": 16852268,
+    "sha256": "c184d99d2f453b053eec3e6f31bcb6de9ffb0a851d85f63f5504f3770b78a250"
+  },
+  "execution": {
+    "cpu_fallback_allowed_for_diagnostic": true,
+    "warmup_runs": 5,
+    "measured_runs": 50,
+    "session_providers": [
+      "VitisAIExecutionProvider",
+      "CPUExecutionProvider"
+    ],
+    "compile_cache_hit_seconds": 0.55,
+    "profiled_latency_ms": {
+      "mean": 12.009,
+      "p50": 12.038,
+      "p95": 13.259,
+      "claimable_as_npu_latency": false
+    }
+  },
+  "operator_assignment": {
+    "event_counts_by_provider": {
+      "CPUExecutionProvider": 10505
+    },
+    "unique_node_counts_by_provider": {
+      "CPUExecutionProvider": 191
+    },
+    "cpu_node_events": 10505,
+    "npu_node_events": 0,
+    "source_profile_size_bytes": 9722006,
+    "source_profile_sha256": "459ba9ead43a6e722e59db4f5558fe32e52568996e1662658f31d1c686097fba",
+    "source_benchmark_report_sha256": "8bc9d148f969ee9a6865074ee76cbdbae9085403d34fc3e0d2e10b996d577b25"
+  },
+  "vendor_partition_diagnostic": {
+    "aie_unsupported_original_ops": [],
+    "report_sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+    "note": "The vendor list is empty, but ORT profiling shows every executed node on CPU; strict mode remains authoritative for release acceptance."
+  },
+  "acceptance": {
+    "successful_npu_node_events": 0,
+    "cpu_fallback_present": true,
+    "latency_claim_allowed": false,
+    "npu_pass": "BLOCKED",
+    "reason": "No profiled node executed on VitisAIExecutionProvider"
+  }
+}

@@ -24,6 +24,9 @@ models/**/*.pt
 models/**/training_log.jsonl
 models/npu_cache/
 
+# Local NPU SDK/runtime experiments and generated caches
+NPU_test/
+
 # Ignore generated ONNX files, but keep the small deployment model in Git
 *.onnx
 !models/fall_mobilenetv3_small_v1/fall_classifier_fp32.onnx

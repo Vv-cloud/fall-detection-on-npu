@@ -75,9 +75,20 @@ class VideoProcessor:
         self,
         pose_backend: str = "auto",
         model_path: Optional[str] = None,
+        review_inference_profile: str = "single",
+        review_policy: Optional[str] = None,
     ) -> None:
         self.pose_backend_name = pose_backend
         self.model_path = model_path
+        self.review_inference_profile = review_inference_profile
+        self.review_policy = review_policy
+
+    def _create_review_backend(self):
+        return create_review_backend(
+            self.model_path,
+            self.review_inference_profile,
+            self.review_policy,
+        )
 
     def analyze(
         self,
@@ -107,7 +118,7 @@ class VideoProcessor:
 
         config = Config()
         pose = create_pose_backend(self.pose_backend_name)
-        review = create_review_backend(self.model_path)
+        review = self._create_review_backend()
         warmup_started = time.perf_counter()
         review.warmup(config.roi_size, 10)
         warmup_ms = (time.perf_counter() - warmup_started) * 1000.0

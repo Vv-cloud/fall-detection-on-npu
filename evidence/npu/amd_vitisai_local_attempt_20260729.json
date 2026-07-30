@@ -1,0 +1,65 @@
+{
+  "schema_version": "fallguard-local-npu-diagnostic-v2",
+  "status": "BLOCKED",
+  "recorded_at": "2026-07-30",
+  "scope": "local-development-machine-compatibility-diagnostic",
+  "device": {
+    "cpu": "AMD Ryzen AI 7 H 350",
+    "windows_device_name": "NPU Compute Accelerator Device",
+    "driver_version": "32.0.203.314",
+    "driver_date": "2025-10-10"
+  },
+  "execution_provider": {
+    "name": "VitisAIExecutionProvider",
+    "package": "WindowsWorkload.EP.AMD.VitisAI.1.8",
+    "package_version": "1.8.53.0",
+    "library_size_bytes": 183161504,
+    "library_sha256": "3699b22d64e08be7fe7309f04ba9b8b895c9a0245b63ec96026b6876303a2529",
+    "enumerated_device": {
+      "type": "NPU",
+      "vendor": "AMD",
+      "vendor_id": 4130
+    }
+  },
+  "adapter_fix": {
+    "file": "training/benchmark_npu.py",
+    "issue": "External EP registration discarded default VitisAI cache options",
+    "resolution": "Pass merged default and user provider options to add_provider_for_devices",
+    "effect": "Both baseline and candidate can create a cached mixed-provider session"
+  },
+  "models": {
+    "formal_baseline": {
+      "path": "models/fall_mobilenetv3_small_v1/fall_classifier_fp32.onnx",
+      "sha256": "73ad72b48d73a464c0edd97cab45dc4a1ddda4a2fb735d7a49cc179a98eb5f8a",
+      "strict_result": "blocked_cpu_assignment"
+    },
+    "candidate": {
+      "path": "runtime/experiments/formal_edge_candidate_20260730/multiscale_regularized_v2/export_full/fall_classifier_fp32.onnx",
+      "sha256": "c184d99d2f453b053eec3e6f31bcb6de9ffb0a851d85f63f5504f3770b78a250",
+      "profile_result": "all_executed_nodes_on_cpu",
+      "formal_model_replaced": false
+    }
+  },
+  "measurements": {
+    "successful_strict_npu_inferences": 0,
+    "successful_npu_node_events": 0,
+    "profiled_cpu_node_events": 10505,
+    "profiled_unique_cpu_nodes": 191,
+    "latency_ms": null,
+    "peak_npu_memory_bytes": null,
+    "operator_assignment_report": "evidence/npu/amd_vitisai_operator_assignment_20260730.json"
+  },
+  "diagnosis": {
+    "baseline_isolation_completed": true,
+    "edge_branch_is_root_cause": false,
+    "reason": "The repository MobileNetV3-Small baseline also fails strict no-CPU execution",
+    "remaining_blocker": "The installed external workload creates mixed sessions but assigns all profiled candidate nodes to CPU"
+  },
+  "acceptance": {
+    "npu_hardware_detected": true,
+    "cpu_fallback_counted_as_npu": false,
+    "npu_performance_claim_allowed": false,
+    "npu_pass": "BLOCKED",
+    "reason": "Strict mode is blocked and profiling recorded zero NPU node events"
+  }
+}

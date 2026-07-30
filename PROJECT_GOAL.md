@@ -23,12 +23,20 @@
 | NPU 真实性 | 目标 Provider 无 CPU fallback，并保存厂商 profiler 与算子分配证据 |
 | 工程质量 | 全量测试、self-test、smoke、真实 ONNX 集成、清单与一致性审计全部通过 |
 
-## 3. 2026-07-29 已验证状态
+## 3. 2026-07-30 已验证状态
 
 - 工程基线、数据准备、训练/评测接口、事件链路和证据门禁已经建立。
-- MobileNetV3-Small 的固定 Sobel 边缘先验候选已接入训练、checkpoint、ONNX
-  导出和双参考后端测试；探索性同清单消融未提高总体 Accuracy，且本地清单
-  不满足正式证据门禁，因此不替换正式模型、不改变当前模型门禁结论。
+- 固定 Sobel 边缘先验已接入训练、checkpoint、ONNX 导出和双参考后端测试；
+  新 Large 多尺度候选只用 train/val 选择 checkpoint 与双视图，在正式固定
+  test 达到 77.0615% Accuracy、68.6333% Macro-F1、81.8750%
+  `falling` Recall 和 77.5148% `falling` F1。Macro-F1 与 bending 门槛
+  未通过，INT8 也被拒绝，因此不替换正式模型。
+- 项目已确定采用同一候选的非跌倒排除报警决策，validation 选定阈值为
+  0.882014。该策略在固定 test 将 `falling` Recall 从 81.8750% 提高到
+  91.8750%、漏检从 29 降到
+  13，但 Accuracy/Macro-F1 降到 73.1634%/63.9589%。它只改变报警取舍，
+  不覆盖原模型指标，也不改变 `MODEL_PASS=FAIL`。运行链必须成套加载候选模型、
+  `edge-dual-view` 和策略 JSON；原始 argmax 仅用于模型能力审计。
 - 官方 OF-Syn 固定 667 张 test 的 full-frame 复测结果为 Accuracy
   `0.662669`、Macro-F1 `0.590577`、`falling` Recall `0.493750`，
   因而 `MODEL_PASS=FAIL`，不得写成达到竞赛准确率目标。
@@ -39,6 +47,10 @@
   `metrics=null`，当前不能宣称人体框 Recall、Precision 或 IoU 达标。
 - 真实红外事件集、目标华为 NPU Runtime、无 CPU fallback 的板端 profiler
   仍缺少实机证据，因此 `NPU_PASS` 和最终 `RELEASE_PASS` 均为 `BLOCKED`。
+- 本机 AMD Ryzen AI 7 H 350 已能通过 Windows Workload VitisAI EP 枚举为
+  `NPU`。修复外部 EP 参数传递后混合会话可运行，但节点级 profiling 显示
+  191 个唯一节点全部在 CPU、NPU 节点为 0，严格模式仍失败；该开发机诊断
+  不能替代目标华为 NPU 验收。
 
 ## 4. 当前交付定位
 

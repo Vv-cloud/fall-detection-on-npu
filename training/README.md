@@ -167,7 +167,29 @@ Provider 别名：
 - NPU 峰值存储；
 - 至少 1,000 帧连续运行结果。
 
+诊断时可加 `--profile` 保存 ORT 节点级 Provider 分配；正式验收要求 NPU 节点
+数大于 0 且 CPU 节点数为 0。
+
 详细步骤见 `../docs/guides/NPU多平台测试.md`。
+
+### 6.1 本机 AMD NPU 诊断结果
+
+2026-07-29 在 AMD Ryzen AI 7 H 350（NPU 驱动 `32.0.203.314`）上，通过
+Windows Workload AMD VitisAI EP `1.8.53.0` 的外部插件接口成功枚举到
+`type=NPU`、`vendor=AMD` 的设备。可用以下参数复现外部 EP 注册：
+
+```powershell
+python training/benchmark_npu.py `
+  --provider amd `
+  --provider-library "<Windows Workload目录>\ExecutionProvider\onnxruntime_vitisai_ep.dll" `
+  --provider-library-name VitisAIExecutionProvider
+```
+
+外部插件模式原先丢失默认 VitisAI cache 参数，现已修复。修复后 Small 基线
+和多尺度候选均能建立带 CPU fallback 的缓存会话，但严格模式仍失败；候选
+50 次 profiling 中 CPU 节点事件 10,505、唯一 CPU 节点 191，NPU 节点事件
+为 0。因此混合会话延迟不能作为 NPU 成绩，状态保持 `BLOCKED`。后续应使用
+对应 Windows ML Runtime API 或 AMD 官方 Ryzen AI SDK。
 
 ## 7. 已知限制
 
@@ -177,7 +199,7 @@ Provider 别名：
 - 模型是单帧分类器，不能直接理解动作阶段；
 - Sobel 先验强调轮廓方向，但不能替代跨帧时序建模；
 - 尚无真实红外独立测试结果；
-- 尚无目标 NPU 板端性能和内存证据。
+- 本机 AMD NPU 可枚举且混合会话可运行，但 profiling 显示全部节点在 CPU，尚无有效 NPU 性能和内存证据；
 
 这些限制应作为下一阶段的数据、时序模型和端侧验证任务，不得在竞赛文档中写成已解决问题。
 
@@ -342,24 +364,57 @@ python -m training.prepare_roi_dataset `
 
 ## 10. 多尺度边缘候选
 
-探索候选使用 MobileNetV3-Large 和三尺度边缘金字塔：
+当前受控候选使用 MobileNetV3-Large、三尺度边缘金字塔和正则化训练：
 
 ```powershell
 python -m training.train_classifier `
-  --data NPU_test/data/omnifall `
-  --output runtime/experiments/edge_prior_ablation_20260729/large_multiscale_v1 `
-  --epochs 12 --batch-size 64 --workers 8 --seed 42 `
+  --data data/omnifall `
+  --output runtime/experiments/multiscale_regularized `
+  --epochs 16 --batch-size 64 --workers 4 --seed 42 `
   --backbone large --edge-prior --edge-fusion multiscale `
-  --edge-learning-rate-multiplier 5 --deterministic
+  --augmentation-profile strong --sampler balanced `
+  --focal-gamma 1 --mixup-alpha 0.2 --mixup-probability 0.35 `
+  --early-stopping-patience 5 --selection-falling-recall-weight 0.2 `
+  --no-evaluate-test --edge-learning-rate-multiplier 5 --deterministic
 ```
 
-部署或复测时显式启用验证集选出的三视图；默认单视图不会被改变：
+部署或复测时显式启用验证集选出的双视图；默认单视图不会被改变：
 
 ```powershell
 python fall_detection_mvp.py `
   --model path/to/fall_classifier_fp32.onnx `
-  --review-inference-profile edge-multiview
+  --review-inference-profile edge-dual-view
 ```
 
-三视图执行三次推理，不增加参数或 ONNX 体积，但目标 NPU 必须重新完成 p95、
+双视图执行两次推理，不增加参数或 ONNX 体积，但目标 NPU 必须重新完成 p95、
 峰值存储和无 CPU fallback 验收。
+
+## 11. 确定采用的非跌倒排除报警策略
+
+正式报警决策不修改 ONNX，而是在 validation 上选择“允许排除跌倒”的最低
+`P(non-fall)`。候选选择阶段不得读取 test：
+
+```powershell
+python -m training.calibrate_nonfall_policy `
+  --model path/to/fall_classifier_fp32.onnx `
+  --data-root data/omnifall `
+  --manifest data/omnifall/val_manifest.csv `
+  --inference-profile edge-dual-view `
+  --minimum-falling-recall 0.90 `
+  --output evidence/accuracy/nonfall_rejection_policy.json
+```
+
+正式复测通过 `evaluation.classifier_accuracy --decision-policy <策略 JSON>`
+加载策略；候选运行时必须使用相同文件和 inference profile：
+
+```powershell
+python fall_detection_mvp.py `
+  --model path/to/fall_classifier_fp32.onnx `
+  --review-inference-profile edge-dual-view `
+  --review-policy evidence/accuracy/nonfall_rejection_policy.json
+```
+
+加载器会核对策略的模型 SHA、validation 选择口径和 inference profile。
+策略报告必须与原始五分类指标分开呈现：它以 Precision、Accuracy 和 Macro-F1
+下降为代价提高 `falling` Recall，不能表述成模型精度提升。策略后指标用于
+正式报警决策，原始 argmax 指标继续用于模型能力和 `MODEL_PASS` 审计。

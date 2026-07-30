@@ -4,7 +4,7 @@ import logging
 import os
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-from typing import Any
+from typing import Any, Mapping
 
 from fastapi import FastAPI, File, HTTPException, UploadFile
 from fastapi.responses import FileResponse, JSONResponse, Response
@@ -30,6 +30,24 @@ store = JobStore(RUNTIME_DIR / "jobs")
 executor = ThreadPoolExecutor(max_workers=int(os.getenv("FALL_WORKERS", "2")))
 
 
+def review_settings(environment: Mapping[str, str] = os.environ) -> tuple[str | None, str, str | None]:
+    model = environment.get("FALL_ONNX_MODEL", "").strip() or None
+    profile = environment.get("FALL_REVIEW_INFERENCE_PROFILE", "").strip() or None
+    policy = environment.get("FALL_REVIEW_POLICY", "").strip() or None
+    configured = {
+        "FALL_ONNX_MODEL": model,
+        "FALL_REVIEW_INFERENCE_PROFILE": profile,
+        "FALL_REVIEW_POLICY": policy,
+    }
+    if any(configured.values()) and not all(configured.values()):
+        missing = ", ".join(name for name, value in configured.items() if value is None)
+        raise ValueError(
+            "The selected alarm decision requires model, inference profile, and policy; "
+            f"missing: {missing}"
+        )
+    return model, profile or "single", policy
+
+
 def public_job(job_id: str) -> dict[str, Any]:
     payload = store.snapshot(job_id)
     if payload is None:
@@ -43,11 +61,6 @@ def run_job(job_id: str) -> None:
         return
     job_dir = store.job_dir(job_id)
     input_path = job_dir / record.input_filename
-    processor = VideoProcessor(
-        pose_backend=os.getenv("FALL_POSE_BACKEND", "auto"),
-        model_path=os.getenv("FALL_ONNX_MODEL") or None,
-    )
-
     def update(progress: float, stage: str, message: str, detector_state: str) -> bool:
         if store.is_cancel_requested(job_id):
             return False
@@ -62,6 +75,13 @@ def run_job(job_id: str) -> None:
         return True
 
     try:
+        model_path, inference_profile, review_policy = review_settings()
+        processor = VideoProcessor(
+            pose_backend=os.getenv("FALL_POSE_BACKEND", "auto"),
+            model_path=model_path,
+            review_inference_profile=inference_profile,
+            review_policy=review_policy,
+        )
         result = processor.analyze(input_path, job_dir, update)
         store.update(
             job_id,
