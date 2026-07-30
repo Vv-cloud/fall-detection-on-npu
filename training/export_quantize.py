@@ -33,6 +33,7 @@ from training.classifier_model import (
     checkpoint_backbone,
     checkpoint_edge_fusion,
     checkpoint_uses_edge_prior,
+    checkpoint_uses_targeted_auxiliary,
     describe_model,
 )
 
@@ -162,6 +163,7 @@ def main() -> None:
         edge_prior=checkpoint_uses_edge_prior(checkpoint),
         edge_fusion=checkpoint_edge_fusion(checkpoint),
         backbone_name=checkpoint_backbone(checkpoint),
+        targeted_auxiliary_head=checkpoint_uses_targeted_auxiliary(checkpoint),
     )
     model.load_state_dict(checkpoint["model_state"])
     model.eval()

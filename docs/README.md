@@ -38,3 +38,9 @@
 
 新增文档时不要再放到 docs/ 根目录。先确定职责目录，再更新本页；正式交付
 范围内的文件还需同步 submission/build_manifest.py。
+
+最新的 bending 类别改进实验见
+[bending 时序扩充与边界训练实验](evaluation/bending时序扩充实验.md)。该实验只使用
+validation 选择候选，所有候选均在读取 test 前淘汰。
+最新的人体检测级联、ROI v2 重训、偏置/策略可行性搜索和拒绝结论见
+[ROI v2 级联与门禁实验](evaluation/ROI级联与门禁实验_20260730.md)。

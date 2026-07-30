@@ -606,6 +606,7 @@ def convert_detector_manifest(
     splits: Sequence[str] = ("train", "val", "test"),
     min_confidence: float = 0.25,
     max_missing_rate: float = 0.0,
+    analysis_only: bool = False,
 ) -> dict[str, Any]:
     """把像素级人体检测结果转换为统一归一化 bbox 清单。
 
@@ -619,6 +620,10 @@ def convert_detector_manifest(
         raise ValueError("min_confidence 必须位于 [0, 1]")
     if not 0.0 <= max_missing_rate <= 1.0:
         raise ValueError("max_missing_rate 必须位于 [0, 1]")
+    if analysis_only and detector_report is not None:
+        raise ValueError(
+            "analysis_only conversion must not provide detector_report"
+        )
 
     data_root = data_root.resolve()
     detector_manifest = detector_manifest.resolve()
@@ -659,13 +664,14 @@ def convert_detector_manifest(
         raise ValueError("一个输入清单只能对应一组检测器版本与模型 SHA-256")
 
     formal_preparation = _load_formal_preparation(data_root)
+    formal_verification = None if analysis_only else formal_preparation
     detector_report_evidence: dict[str, Any] | None = None
-    if formal_preparation is not None:
+    if formal_verification is not None:
         if detector_report is None:
             raise ValueError(
                 "正式 OmniFall 数据转换必须显式提供 --detector-report"
             )
-        preparation_path, preparation = formal_preparation
+        preparation_path, preparation = formal_verification
         detector_report_evidence = _verify_detector_report(
             detector_report=detector_report,
             detector_manifest=detector_manifest,
@@ -690,7 +696,7 @@ def convert_detector_manifest(
     covered_images = {detection.image for detection in detections}
     missing_images = sorted(expected_images - covered_images)
     missing_rate = len(missing_images) / len(expected_images)
-    if formal_preparation is not None and missing_images:
+    if formal_verification is not None and missing_images:
         raise RuntimeError(
             "正式人体检测框不允许缺失；"
             f"共 {len(missing_images)} 张，示例：{missing_images[:5]}"
@@ -743,6 +749,7 @@ def convert_detector_manifest(
     report = {
         "schema_version": BBOX_REPORT_SCHEMA,
         "formal_eligible": detector_report_evidence is not None,
+        "analysis_only": analysis_only,
         "boundary": "detector_derived_not_ground_truth",
         "source_manifest": detector_manifest.name,
         "source_manifest_sha256": sha256_file(detector_manifest),
@@ -796,6 +803,14 @@ def build_parser() -> argparse.ArgumentParser:
     )
     convert_parser.add_argument("--min-confidence", type=float, default=0.25)
     convert_parser.add_argument("--max-missing-rate", type=float, default=0.0)
+    convert_parser.add_argument(
+        "--analysis-only",
+        action="store_true",
+        help=(
+            "Allow an explicitly non-formal train/validation conversion on a "
+            "formal source root; detector-report remains forbidden"
+        ),
+    )
     return parser
 
 
@@ -818,6 +833,7 @@ def main() -> None:
             splits=args.splits,
             min_confidence=args.min_confidence,
             max_missing_rate=args.max_missing_rate,
+            analysis_only=args.analysis_only,
         )
     print(json.dumps(report, ensure_ascii=False, indent=2))
 

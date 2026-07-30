@@ -549,6 +549,7 @@ class YoloV8PoseOnnxDetector:
         self,
         model_path: str | Path | None = None,
         confidence_threshold: float = DEFAULT_SCORE_THRESHOLD,
+        fallback_confidence_threshold: float | None = None,
         nms_iou_threshold: float = DEFAULT_IOU_THRESHOLD,
         provider: str = "CPUExecutionProvider",
         input_size: int = INPUT_SIZE,
@@ -571,6 +572,21 @@ class YoloV8PoseOnnxDetector:
             confidence_threshold,
             "confidence_threshold",
         )
+        self.fallback_confidence_threshold = (
+            None
+            if fallback_confidence_threshold is None
+            else _probability(
+                fallback_confidence_threshold,
+                "fallback_confidence_threshold",
+            )
+        )
+        if (
+            self.fallback_confidence_threshold is not None
+            and self.fallback_confidence_threshold >= self.confidence_threshold
+        ):
+            raise ValueError(
+                "fallback_confidence_threshold must be lower than confidence_threshold"
+            )
         self.nms_iou_threshold = _probability(
             nms_iou_threshold,
             "nms_iou_threshold",
@@ -666,8 +682,13 @@ class YoloV8PoseOnnxDetector:
             and "opset" in exported_arguments
         ):
             opset_hint = exported_arguments["opset"]
+        model_stem = (
+            self.model_path.stem.casefold()
+            if self.model_path is not None
+            else "yolov8-pose"
+        )
         return {
-            "detector_name": "ultralytics-yolov8n-pose-onnx",
+            "detector_name": f"ultralytics-{model_stem}-onnx",
             "architecture": "YOLOv8 Pose",
             "version": custom.get("version"),
             "task": custom.get("task"),
@@ -709,10 +730,20 @@ class YoloV8PoseOnnxDetector:
         )
         if not isinstance(outputs, (list, tuple)) or len(outputs) != 1:
             raise RuntimeError("ONNX Runtime 未返回预期的单个 Pose 输出")
-        return decode_yolov8_pose(
+        detections = decode_yolov8_pose(
             outputs[0],
             info,
             score_threshold=self.score_threshold,
+            iou_threshold=self.iou_threshold,
+            max_detections=self.max_detections,
+            include_keypoints=self.include_keypoints,
+        )
+        if detections or self.fallback_confidence_threshold is None:
+            return detections
+        return decode_yolov8_pose(
+            outputs[0],
+            info,
+            score_threshold=self.fallback_confidence_threshold,
             iou_threshold=self.iou_threshold,
             max_detections=self.max_detections,
             include_keypoints=self.include_keypoints,

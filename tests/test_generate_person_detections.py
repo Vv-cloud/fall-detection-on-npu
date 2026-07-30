@@ -20,6 +20,7 @@ if str(PROJECT_ROOT) not in sys.path:
 from fall_detection_mvp import REVIEW_CLASSES
 from training.generate_person_detections import (
     DETECTION_FIELDS,
+    _write_json_atomic,
     _validated_detections,
     generate_person_detections,
     sha256_file,
@@ -42,6 +43,7 @@ class FakeDetector:
         model_path: Path,
         *,
         zero_images: set[int] | None = None,
+        confidence: float = 0.9,
     ) -> None:
         self.model_sha256 = sha256_file(model_path)
         self.model_metadata = {
@@ -55,6 +57,7 @@ class FakeDetector:
             "providers": ["FakeExecutionProvider"],
         }
         self.zero_images = zero_images or set()
+        self.confidence = confidence
         self.calls = 0
 
     def detect(self, frame_bgr: np.ndarray) -> tuple[FakeDetection, ...]:
@@ -69,7 +72,7 @@ class FakeDetector:
                 y1=2.0,
                 x2=float(width - 1),
                 y2=float(height - 2),
-                confidence=0.9,
+                confidence=self.confidence,
             ),
         )
 
@@ -168,15 +171,48 @@ class DetectionValidationTest(unittest.TestCase):
 
 
 class GeneratePersonDetectionsTest(unittest.TestCase):
+    def test_atomic_json_write_retries_temporary_windows_file_lock(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="person-detection-") as temporary:
+            path = Path(temporary) / "state.json"
+            real_replace = __import__("os").replace
+            calls = 0
+
+            def flaky_replace(source: Path, destination: Path) -> None:
+                nonlocal calls
+                calls += 1
+                if calls == 1:
+                    raise PermissionError("temporary sharing violation")
+                real_replace(source, destination)
+
+            with patch(
+                "training.generate_person_detections.os.replace",
+                side_effect=flaky_replace,
+            ), patch("training.generate_person_detections.time.sleep"):
+                _write_json_atomic(path, {"status": "running"})
+
+            self.assertEqual(calls, 2)
+            self.assertEqual(
+                json.loads(path.read_text(encoding="utf-8"))["status"],
+                "running",
+            )
+
     def run_generation(
         self,
         temporary: str,
         *,
         detector: FakeDetector,
         resume: bool = False,
+        fallback_confidence_threshold: float | None = None,
+        analysis_only: bool = False,
+        preparation_schema: str = "phasefall-omnifall-preparation-v1",
     ) -> tuple[dict[str, object], Path, Path, Path]:
         root = Path(temporary) / "data"
         preparation, _ = build_dataset(root)
+        if preparation_schema != "phasefall-omnifall-preparation-v1":
+            preparation.write_text(
+                json.dumps({"schema_version": preparation_schema}),
+                encoding="utf-8",
+            )
         model = Path(temporary) / "person.onnx"
         if not model.exists():
             model.write_bytes(b"fake-onnx-model")
@@ -194,6 +230,8 @@ class GeneratePersonDetectionsTest(unittest.TestCase):
                 detector=detector,
                 job_state_path=state,
                 resume=resume,
+                fallback_confidence_threshold=fallback_confidence_threshold,
+                analysis_only=analysis_only,
             )
         return report, output, state, preparation
 
@@ -213,6 +251,7 @@ class GeneratePersonDetectionsTest(unittest.TestCase):
             self.assertEqual(report["coverage"]["images_with_detections"], 3)
             self.assertEqual(report["coverage"]["failed_images"], 0)
             self.assertEqual(report["coverage"]["zero_person_images"], 0)
+            self.assertEqual(report["coverage"]["fallback_rescued_images"], 0)
             self.assertEqual(report["output_manifest"]["row_count"], 3)
             self.assertEqual(
                 report["quality_proxy"]["selected_box_confidence"]["minimum"],
@@ -261,6 +300,43 @@ class GeneratePersonDetectionsTest(unittest.TestCase):
             self.assertEqual(
                 json.loads(state.read_text(encoding="utf-8"))["status"],
                 "gate_failed",
+            )
+
+    def test_fallback_rescue_is_recorded_in_report(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="person-detection-") as temporary:
+            model = Path(temporary) / "person.onnx"
+            model.write_bytes(b"fake-onnx-model")
+            detector = FakeDetector(model, confidence=0.08)
+
+            report, _, _, _ = self.run_generation(
+                temporary,
+                detector=detector,
+                fallback_confidence_threshold=0.05,
+            )
+
+            self.assertEqual(report["coverage"]["fallback_rescued_images"], 3)
+            self.assertEqual(
+                report["configuration"]["detection_policy"],
+                "primary-then-zero-detection-fallback-v1",
+            )
+
+    def test_analysis_only_accepts_derived_report_and_stays_nonformal(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="person-detection-") as temporary:
+            model = Path(temporary) / "person.onnx"
+            model.write_bytes(b"fake-onnx-model")
+            detector = FakeDetector(model)
+            report, _, _, _ = self.run_generation(
+                temporary,
+                detector=detector,
+                analysis_only=True,
+                preparation_schema="fallguard-training-derivation-v1",
+            )
+
+            self.assertFalse(report["formal_eligible"])
+            self.assertTrue(report["configuration"]["analysis_only"])
+            self.assertEqual(
+                report["source_preparation_report"]["schema_version"],
+                "fallguard-training-derivation-v1",
             )
 
     def test_resume_reuses_verified_checkpoint_without_reinference(self) -> None:

@@ -11,7 +11,7 @@ import cv2
 import numpy as np
 import onnx
 import onnxruntime as ort
-from onnx import numpy_helper
+from onnx import helper, numpy_helper
 
 from fall_detection_mvp import preprocess_review_roi, review_inference_views
 from training.train_classifier import CLASS_NAMES, confusion_metrics
@@ -131,28 +131,86 @@ def patch_classifier_bias(
         for initializer in model.graph.initializer
         if initializer.name.endswith("classifier.3.bias")
     ]
-    if len(candidates) != 1:
+    if len(candidates) > 1:
         raise ValueError(
             "Expected one final classifier bias initializer, "
             f"found {[item.name for item in candidates]}"
         )
-    initializer = candidates[0]
-    original = numpy_helper.to_array(initializer).astype(np.float32)
-    if original.shape != bias_delta.shape:
-        raise ValueError(
-            f"Final bias shape {original.shape} does not match delta {bias_delta.shape}"
+    if candidates:
+        initializer = candidates[0]
+        original = numpy_helper.to_array(initializer).astype(np.float32)
+        if original.shape != bias_delta.shape:
+            raise ValueError(
+                f"Final bias shape {original.shape} does not match delta {bias_delta.shape}"
+            )
+        replacement = numpy_helper.from_array(
+            original + bias_delta.astype(np.float32), initializer.name
         )
-    replacement = numpy_helper.from_array(
-        original + bias_delta.astype(np.float32), initializer.name
-    )
-    initializer.CopyFrom(replacement)
+        initializer.CopyFrom(replacement)
+        patched_name = initializer.name
+    else:
+        if len(model.graph.output) != 1:
+            raise ValueError(
+                "Output-bias fallback requires exactly one model output, "
+                f"found {[item.name for item in model.graph.output]}"
+            )
+        output = model.graph.output[0]
+        output_shape = output.type.tensor_type.shape.dim
+        output_width = output_shape[-1].dim_value if output_shape else 0
+        if output_width and output_width != bias_delta.shape[0]:
+            raise ValueError(
+                f"Model output width {output_width} does not match delta {bias_delta.shape}"
+            )
+        output_name = output.name
+        producers = [
+            node
+            for node in model.graph.node
+            if output_name in node.output
+        ]
+        if len(producers) != 1:
+            raise ValueError(
+                f"Expected one producer for model output {output_name!r}, "
+                f"found {len(producers)}"
+            )
+        used_names = {
+            name
+            for node in model.graph.node
+            for name in (*node.input, *node.output)
+        } | {item.name for item in model.graph.initializer}
+        base_internal_name = f"{output_name}_before_validation_bias"
+        internal_name = base_internal_name
+        suffix = 1
+        while internal_name in used_names:
+            internal_name = f"{base_internal_name}_{suffix}"
+            suffix += 1
+        base_bias_name = "fallguard.validation_logit_bias"
+        bias_name = base_bias_name
+        suffix = 1
+        while bias_name in used_names:
+            bias_name = f"{base_bias_name}_{suffix}"
+            suffix += 1
+        for index, name in enumerate(producers[0].output):
+            if name == output_name:
+                producers[0].output[index] = internal_name
+        model.graph.initializer.append(
+            numpy_helper.from_array(bias_delta.astype(np.float32), bias_name)
+        )
+        model.graph.node.append(
+            helper.make_node(
+                "Add",
+                inputs=[internal_name, bias_name],
+                outputs=[output_name],
+                name="FallGuardValidationLogitBias",
+            )
+        )
+        patched_name = bias_name
     metadata = model.metadata_props.add()
     metadata.key = "fallguard.validation_logit_bias"
     metadata.value = json.dumps([round(float(value), 6) for value in bias_delta])
     output_model.parent.mkdir(parents=True, exist_ok=True)
     onnx.save(model, output_model)
     onnx.checker.check_model(onnx.load(output_model))
-    return initializer.name
+    return patched_name
 
 
 def build_parser() -> argparse.ArgumentParser:

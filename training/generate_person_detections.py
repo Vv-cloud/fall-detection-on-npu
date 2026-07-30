@@ -101,7 +101,14 @@ def _write_json_atomic(path: Path, payload: dict[str, Any]) -> None:
         json.dumps(payload, ensure_ascii=False, indent=2) + "\n",
         encoding="utf-8",
     )
-    os.replace(temporary, path)
+    for attempt in range(10):
+        try:
+            os.replace(temporary, path)
+            return
+        except PermissionError:
+            if attempt == 9:
+                raise
+            time.sleep(0.05 * (attempt + 1))
 
 
 def _write_job_state(
@@ -154,6 +161,8 @@ def _read_source_manifest(
     data_root: Path,
     split: str,
     preparation_report: Path,
+    *,
+    require_formal_report: bool = True,
 ) -> tuple[list[dict[str, str]], dict[str, Any]]:
     manifest_path = data_root / f"{split}_manifest.csv"
     if not manifest_path.is_file():
@@ -197,19 +206,20 @@ def _read_source_manifest(
 
     manifest_hash = sha256_file(manifest_path)
     counts = _class_counts(rows, split=split)
-    preparation_evidence = verify_preparation_report(
-        preparation_report,
-        manifest_path,
-        manifest_hash,
-        len(rows),
-        counts,
-        require_formal=True,
-    )
-    if preparation_evidence.get("split") != split:
-        raise ValueError(
-            f"数据准备报告划分不一致：请求 {split}，"
-            f"报告 {preparation_evidence.get('split')}"
+    if require_formal_report:
+        preparation_evidence = verify_preparation_report(
+            preparation_report,
+            manifest_path,
+            manifest_hash,
+            len(rows),
+            counts,
+            require_formal=True,
         )
+        if preparation_evidence.get("split") != split:
+            raise ValueError(
+                f"数据准备报告划分不一致：请求 {split}，"
+                f"报告 {preparation_evidence.get('split')}"
+            )
     return rows, {
         "path": str(manifest_path.resolve()),
         "sha256": manifest_hash,
@@ -271,6 +281,7 @@ def _checkpoint_identity(
     source_manifests: dict[str, dict[str, Any]],
     splits: Sequence[str],
     confidence_threshold: float,
+    fallback_confidence_threshold: float | None,
     nms_iou_threshold: float,
     input_size: int,
     provider: str,
@@ -290,6 +301,7 @@ def _checkpoint_identity(
         },
         "splits": list(splits),
         "confidence_threshold": confidence_threshold,
+        "fallback_confidence_threshold": fallback_confidence_threshold,
         "nms_iou_threshold": nms_iou_threshold,
         "input_size": input_size,
         "provider": provider,
@@ -555,6 +567,7 @@ def generate_person_detections(
     preparation_report: Path,
     splits: Sequence[str] = ("train", "val", "test"),
     confidence_threshold: float = 0.25,
+    fallback_confidence_threshold: float | None = None,
     nms_iou_threshold: float = 0.45,
     input_size: int = 640,
     provider: str = "CPUExecutionProvider",
@@ -566,11 +579,18 @@ def generate_person_detections(
     resume: bool = False,
     detector: DetectorLike | None = None,
     checkpoint_interval: int = 25,
+    analysis_only: bool = False,
 ) -> dict[str, Any]:
     """在正式 OmniFall 抽帧集上生成可追溯的人体检测清单。"""
 
     if not 0.0 <= confidence_threshold <= 1.0:
         raise ValueError("confidence_threshold 必须位于 [0, 1]")
+    if fallback_confidence_threshold is not None and not (
+        0.0 <= fallback_confidence_threshold < confidence_threshold
+    ):
+        raise ValueError(
+            "fallback_confidence_threshold must be in [0, confidence_threshold)"
+        )
     if not 0.0 <= nms_iou_threshold <= 1.0:
         raise ValueError("nms_iou_threshold 必须位于 [0, 1]")
     if input_size <= 0 or input_size % 32 != 0:
@@ -610,6 +630,17 @@ def generate_person_detections(
         raise FileNotFoundError(
             f"找不到正式数据准备报告：{preparation_report}"
         )
+    try:
+        preparation_payload = json.loads(
+            preparation_report.read_text(encoding="utf-8")
+        )
+    except (OSError, UnicodeError, json.JSONDecodeError) as exc:
+        raise ValueError("preparation_report must be valid UTF-8 JSON") from exc
+    if not isinstance(preparation_payload, dict):
+        raise ValueError("preparation_report root must be a JSON object")
+    preparation_schema = preparation_payload.get("schema_version")
+    if not isinstance(preparation_schema, str) or not preparation_schema:
+        raise ValueError("preparation_report must contain schema_version")
 
     source_rows: list[dict[str, str]] = []
     source_manifests: dict[str, dict[str, Any]] = {}
@@ -618,6 +649,7 @@ def generate_person_detections(
             data_root,
             split,
             preparation_report,
+            require_formal_report=not analysis_only,
         )
         source_rows.extend(rows)
         source_manifests[split] = evidence
@@ -636,6 +668,7 @@ def generate_person_detections(
         detector = YoloV8PoseOnnxDetector(
             model_path=model_path,
             confidence_threshold=confidence_threshold,
+            fallback_confidence_threshold=fallback_confidence_threshold,
             nms_iou_threshold=nms_iou_threshold,
             provider=provider,
             input_size=input_size,
@@ -663,6 +696,7 @@ def generate_person_detections(
         source_manifests=source_manifests,
         splits=normalized_splits,
         confidence_threshold=confidence_threshold,
+        fallback_confidence_threshold=fallback_confidence_threshold,
         nms_iou_threshold=nms_iou_threshold,
         input_size=input_size,
         provider=provider,
@@ -721,6 +755,13 @@ def generate_person_detections(
                     "image_width": int(frame.shape[1]),
                     "image_height": int(frame.shape[0]),
                     "detections": detections,
+                    "fallback_used": bool(
+                        detections
+                        and fallback_confidence_threshold is not None
+                        and max(
+                            float(item["confidence"]) for item in detections
+                        ) < confidence_threshold
+                    ),
                     "error": None,
                     "inference_seconds": round(
                         time.perf_counter() - inference_started,
@@ -733,6 +774,7 @@ def generate_person_detections(
                     "image": row["image"],
                     "source_image_sha256": row["image_sha256"],
                     "detections": [],
+                    "fallback_used": False,
                     "error": f"{type(exc).__name__}: {exc}",
                     "inference_seconds": round(
                         time.perf_counter() - inference_started,
@@ -750,22 +792,19 @@ def generate_person_detections(
             )
             checkpoint_handle.flush()
             new_attempts += 1
+            results[row["image"]] = result
             if new_attempts % checkpoint_interval == 0:
                 os.fsync(checkpoint_handle.fileno())
-                successful = sum(
-                    item.get("error") is None for item in results.values()
-                )
                 _write_job_state(
                     job_state_path,
                     status="running",
                     started_at=started_at,
                     details={
                         **base_state,
-                        "processed_images": successful + new_attempts,
+                        "processed_images": len(results),
                         "last_image": row["image"],
                     },
                 )
-            results[row["image"]] = result
         checkpoint_handle.flush()
         os.fsync(checkpoint_handle.fileno())
     finally:
@@ -794,6 +833,11 @@ def generate_person_detections(
         for image, result in successful_results.items()
         if not result.get("detections")
     ]
+    fallback_rescued_images = [
+        image
+        for image, result in successful_results.items()
+        if result.get("fallback_used") is True
+    ]
     for split, evidence in source_manifests.items():
         selected_split_rows = [
             row for row in selected_rows if row["_split"] == split
@@ -811,7 +855,8 @@ def generate_person_detections(
         model_sha256=model_sha256,
     )
     formal_scope = (
-        normalized_splits == ("train", "val", "test")
+        not analysis_only
+        and normalized_splits == ("train", "val", "test")
         and sample_per_class is None
         and limit is None
         and len(selected_rows) == len(source_rows)
@@ -846,6 +891,12 @@ def generate_person_detections(
             "provider": provider,
             "input_size": input_size,
             "confidence_threshold": confidence_threshold,
+            "fallback_confidence_threshold": fallback_confidence_threshold,
+            "detection_policy": (
+                "primary-then-zero-detection-fallback-v1"
+                if fallback_confidence_threshold is not None
+                else "single-threshold-v1"
+            ),
             "nms_iou_threshold": nms_iou_threshold,
             "coordinate_space": "pixel_xyxy",
             "preprocessing": "yolov8-letterbox-centered-v1",
@@ -855,11 +906,12 @@ def generate_person_detections(
                 "limit": limit,
             },
             "resume": resume,
+            "analysis_only": analysis_only,
         },
         "source_preparation_report": {
             "path": _reference_path(preparation_report, report_path.parent),
             "sha256": preparation_sha256,
-            "schema_version": "phasefall-omnifall-preparation-v1",
+            "schema_version": preparation_schema,
         },
         "source_manifests": {
             split: {
@@ -880,6 +932,8 @@ def generate_person_detections(
             "missing_checkpoint_images": len(missing_checkpoint_results),
             "zero_person_images": len(zero_person_images),
             "zero_person_examples": zero_person_images[:20],
+            "fallback_rescued_images": len(fallback_rescued_images),
+            "fallback_rescued_examples": fallback_rescued_images[:20],
             "images_with_detections": images_with_detections,
             "rows": row_count,
             "missing_rate": round(
@@ -962,12 +1016,28 @@ def build_parser() -> argparse.ArgumentParser:
         default=("train", "val", "test"),
     )
     parser.add_argument("--confidence-threshold", type=float, default=0.25)
+    parser.add_argument(
+        "--fallback-confidence-threshold",
+        type=float,
+        help=(
+            "Only after a primary zero detection, decode the same prediction "
+            "once more at this lower threshold"
+        ),
+    )
     parser.add_argument("--nms-iou-threshold", type=float, default=0.45)
     parser.add_argument("--input-size", type=int, default=640)
     parser.add_argument("--provider", default="CPUExecutionProvider")
     parser.add_argument("--sample-per-class", type=int)
     parser.add_argument("--limit", type=int)
     parser.add_argument("--checkpoint-interval", type=int, default=25)
+    parser.add_argument(
+        "--analysis-only",
+        action="store_true",
+        help=(
+            "Accept a non-formal derived training report while retaining per-image "
+            "hash verification; output can never be formal_eligible"
+        ),
+    )
     parser.add_argument("--resume", action="store_true")
     parser.add_argument(
         "--require-full-coverage",
@@ -988,6 +1058,7 @@ def main() -> None:
             preparation_report=args.preparation_report,
             splits=args.splits,
             confidence_threshold=args.confidence_threshold,
+            fallback_confidence_threshold=args.fallback_confidence_threshold,
             nms_iou_threshold=args.nms_iou_threshold,
             input_size=args.input_size,
             provider=args.provider,
@@ -998,6 +1069,7 @@ def main() -> None:
             job_state_path=args.job_state,
             resume=args.resume,
             checkpoint_interval=args.checkpoint_interval,
+            analysis_only=args.analysis_only,
         )
     except Exception as exc:
         state_path = args.job_state.resolve() if args.job_state else None

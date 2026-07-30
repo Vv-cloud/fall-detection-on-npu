@@ -49,7 +49,31 @@ class ManifestDataset(Dataset):
 
 
 def make_transforms(image_size: int, augmentation_profile: str = "standard"):
-    if augmentation_profile == "standard":
+    if augmentation_profile == "pose-preserving":
+        train_steps = [
+            transforms.Resize((image_size, image_size)),
+            transforms.RandomHorizontalFlip(),
+            transforms.RandomApply(
+                [
+                    transforms.RandomAffine(
+                        degrees=3,
+                        translate=(0.03, 0.03),
+                        scale=(0.95, 1.05),
+                        interpolation=InterpolationMode.BILINEAR,
+                    )
+                ],
+                p=0.45,
+            ),
+            transforms.ColorJitter(
+                brightness=0.18,
+                contrast=0.18,
+                saturation=0.10,
+                hue=0.02,
+            ),
+            transforms.ToTensor(),
+            transforms.Normalize(IMAGENET_MEAN, IMAGENET_STD),
+        ]
+    elif augmentation_profile == "standard":
         train_steps = [
             transforms.RandomResizedCrop(
                 image_size,
@@ -130,6 +154,7 @@ def build_model(
     edge_prior: bool = False,
     edge_fusion: str = "dual_stem",
     backbone_name: str = "small",
+    targeted_auxiliary_head: bool = False,
 ) -> nn.Module:
     return _build_model(
         num_classes,
@@ -137,6 +162,7 @@ def build_model(
         edge_prior=edge_prior,
         edge_fusion=edge_fusion,
         backbone_name=backbone_name,
+        targeted_auxiliary_head=targeted_auxiliary_head,
         mean=IMAGENET_MEAN,
         std=IMAGENET_STD,
     )
@@ -179,6 +205,10 @@ class ClassificationLoss(nn.Module):
         class_weights: torch.Tensor | None = None,
         label_smoothing: float = 0.0,
         focal_gamma: float = 0.0,
+        bending_hard_negative_weight: float = 1.0,
+        bending_ovr_weight: float = 0.0,
+        falling_ovr_weight: float = 0.0,
+        ovr_positive_weight: float = 1.0,
     ) -> None:
         super().__init__()
         if class_weights is None:
@@ -187,6 +217,28 @@ class ClassificationLoss(nn.Module):
             self.register_buffer("class_weights", class_weights.detach().clone())
         self.label_smoothing = label_smoothing
         self.focal_gamma = focal_gamma
+        self.bending_hard_negative_weight = bending_hard_negative_weight
+        self.bending_ovr_weight = bending_ovr_weight
+        self.falling_ovr_weight = falling_ovr_weight
+        self.ovr_positive_weight = ovr_positive_weight
+
+    def _one_vs_rest_loss(
+        self,
+        logits: torch.Tensor,
+        targets: torch.Tensor,
+        class_index: int,
+    ) -> torch.Tensor:
+        other_logits = torch.cat(
+            (logits[:, :class_index], logits[:, class_index + 1 :]),
+            dim=1,
+        )
+        margin = logits[:, class_index] - torch.logsumexp(other_logits, dim=1)
+        binary_targets = (targets == class_index).to(dtype=logits.dtype)
+        return F.binary_cross_entropy_with_logits(
+            margin,
+            binary_targets,
+            pos_weight=logits.new_tensor(self.ovr_positive_weight),
+        )
 
     def forward(self, logits: torch.Tensor, targets: torch.Tensor) -> torch.Tensor:
         losses = F.cross_entropy(
@@ -201,7 +253,32 @@ class ClassificationLoss(nn.Module):
                 1, targets.unsqueeze(1)
             ).squeeze(1)
             losses = losses * (1.0 - target_probabilities).pow(self.focal_gamma)
-        return losses.mean()
+        if self.bending_hard_negative_weight > 1.0:
+            predicted_bending = logits.detach().argmax(dim=1) == CLASS_NAMES.index(
+                "bending"
+            )
+            hard_negatives = predicted_bending & (
+                targets != CLASS_NAMES.index("bending")
+            )
+            losses = losses * torch.where(
+                hard_negatives,
+                self.bending_hard_negative_weight,
+                1.0,
+            )
+        loss = losses.mean()
+        if self.bending_ovr_weight > 0.0:
+            loss = loss + self.bending_ovr_weight * self._one_vs_rest_loss(
+                logits,
+                targets,
+                CLASS_NAMES.index("bending"),
+            )
+        if self.falling_ovr_weight > 0.0:
+            loss = loss + self.falling_ovr_weight * self._one_vs_rest_loss(
+                logits,
+                targets,
+                CLASS_NAMES.index("falling"),
+            )
+        return loss
 
 
 def mixup_batch(
@@ -230,9 +307,19 @@ def class_metric(metrics: Dict[str, object], class_name: str) -> Dict[str, objec
 def checkpoint_selection_score(
     metrics: Dict[str, object],
     falling_recall_weight: float,
+    bending_f1_weight: float = 0.0,
 ) -> float:
     falling_recall = float(class_metric(metrics, "falling")["recall"])
-    return float(metrics["macro_f1"]) + falling_recall_weight * falling_recall
+    bending_f1 = (
+        float(class_metric(metrics, "bending")["f1"])
+        if bending_f1_weight > 0.0
+        else 0.0
+    )
+    return (
+        float(metrics["macro_f1"])
+        + falling_recall_weight * falling_recall
+        + bending_f1_weight * bending_f1
+    )
 
 
 def backbone_features(model: nn.Module) -> nn.Module:
@@ -343,7 +430,38 @@ def build_parser() -> argparse.ArgumentParser:
         choices=("none", "inverse-sqrt", "inverse-frequency"),
         default="none",
     )
+    parser.add_argument(
+        "--class-weight-multipliers",
+        type=float,
+        nargs=len(CLASS_NAMES),
+        metavar=tuple(name.upper() for name in CLASS_NAMES),
+        help="Optional positive per-class loss multipliers in CLASS_NAMES order",
+    )
     parser.add_argument("--focal-gamma", type=float, default=0.0)
+    parser.add_argument(
+        "--bending-hard-negative-weight",
+        type=float,
+        default=1.0,
+        help="Extra loss weight when a non-bending sample is predicted as bending",
+    )
+    parser.add_argument(
+        "--bending-ovr-weight",
+        type=float,
+        default=0.0,
+        help="Auxiliary bending-vs-rest margin loss weight",
+    )
+    parser.add_argument(
+        "--falling-ovr-weight",
+        type=float,
+        default=0.0,
+        help="Auxiliary falling-vs-rest margin loss weight",
+    )
+    parser.add_argument(
+        "--ovr-positive-weight",
+        type=float,
+        default=1.0,
+        help="Positive weight shared by enabled one-vs-rest losses",
+    )
     parser.add_argument("--mixup-alpha", type=float, default=0.0)
     parser.add_argument("--mixup-probability", type=float, default=0.0)
     parser.add_argument(
@@ -362,11 +480,17 @@ def build_parser() -> argparse.ArgumentParser:
         "--selection-falling-recall-weight",
         type=float,
         default=0.0,
-        help="Validation score = macro-F1 + weight * falling recall",
+        help="Weight of falling recall in the validation selection score",
+    )
+    parser.add_argument(
+        "--selection-bending-f1-weight",
+        type=float,
+        default=0.0,
+        help="Weight of bending F1 in the validation selection score",
     )
     parser.add_argument(
         "--augmentation-profile",
-        choices=("standard", "strong"),
+        choices=("pose-preserving", "standard", "strong"),
         default="standard",
     )
     parser.add_argument("--workers", type=int, default=4)
@@ -394,6 +518,12 @@ def build_parser() -> argparse.ArgumentParser:
         type=float,
         default=5.0,
         help="Learning-rate multiplier for trainable edge-branch parameters",
+    )
+    parser.add_argument(
+        "--targeted-auxiliary-head",
+        action=argparse.BooleanOptionalAction,
+        default=False,
+        help="Enable nonlinear bending/falling corrections on shared features",
     )
     parser.add_argument(
         "--deterministic",
@@ -469,6 +599,26 @@ def compute_class_weights(
     return torch.tensor(weights, dtype=torch.float32)
 
 
+def apply_class_weight_multipliers(
+    class_weights: torch.Tensor | None,
+    multipliers: Sequence[float] | None,
+) -> torch.Tensor | None:
+    if multipliers is None:
+        return class_weights
+    if len(multipliers) != len(CLASS_NAMES) or any(value <= 0.0 for value in multipliers):
+        raise ValueError(
+            f"class-weight-multipliers must contain {len(CLASS_NAMES)} positive values"
+        )
+    weights = (
+        torch.ones(len(CLASS_NAMES), dtype=torch.float32)
+        if class_weights is None
+        else class_weights.detach().clone().to(dtype=torch.float32)
+    )
+    weights *= torch.tensor(multipliers, dtype=torch.float32)
+    weights /= weights.mean()
+    return weights
+
+
 def main() -> None:
     args = build_parser().parse_args()
     if args.edge_learning_rate_multiplier <= 0:
@@ -477,6 +627,12 @@ def main() -> None:
         raise ValueError("label-smoothing must be in [0, 1)")
     if args.focal_gamma < 0.0:
         raise ValueError("focal-gamma must be non-negative")
+    if args.bending_hard_negative_weight < 1.0:
+        raise ValueError("bending-hard-negative-weight must be at least one")
+    if args.bending_ovr_weight < 0.0 or args.falling_ovr_weight < 0.0:
+        raise ValueError("one-vs-rest loss weights must be non-negative")
+    if args.ovr_positive_weight <= 0.0:
+        raise ValueError("ovr-positive-weight must be positive")
     if args.mixup_alpha < 0.0:
         raise ValueError("mixup-alpha must be non-negative")
     if not 0.0 <= args.mixup_probability <= 1.0:
@@ -487,6 +643,12 @@ def main() -> None:
         raise ValueError("early-stopping-patience must be non-negative")
     if args.selection_falling_recall_weight < 0.0:
         raise ValueError("selection-falling-recall-weight must be non-negative")
+    if args.selection_bending_f1_weight < 0.0:
+        raise ValueError("selection-bending-f1-weight must be non-negative")
+    if args.class_weight_multipliers is not None and any(
+        value <= 0.0 for value in args.class_weight_multipliers
+    ):
+        raise ValueError("class-weight-multipliers must be positive")
     random.seed(args.seed)
     np.random.seed(args.seed)
     torch.manual_seed(args.seed)
@@ -535,6 +697,7 @@ def main() -> None:
         edge_prior=args.edge_prior,
         edge_fusion=args.edge_fusion,
         backbone_name=args.backbone,
+        targeted_auxiliary_head=args.targeted_auxiliary_head,
     ).to(device)
     parameter_count = sum(parameter.numel() for parameter in model.parameters())
     model_config = describe_model(model)
@@ -549,12 +712,18 @@ def main() -> None:
         "label_smoothing": args.label_smoothing,
         "sampler": args.sampler,
         "loss_weighting": args.loss_weighting,
+        "class_weight_multipliers": args.class_weight_multipliers,
         "focal_gamma": args.focal_gamma,
+        "bending_hard_negative_weight": args.bending_hard_negative_weight,
+        "bending_ovr_weight": args.bending_ovr_weight,
+        "falling_ovr_weight": args.falling_ovr_weight,
+        "ovr_positive_weight": args.ovr_positive_weight,
         "mixup_alpha": args.mixup_alpha,
         "mixup_probability": args.mixup_probability,
         "freeze_backbone_epochs": args.freeze_backbone_epochs,
         "early_stopping_patience": args.early_stopping_patience,
         "selection_falling_recall_weight": args.selection_falling_recall_weight,
+        "selection_bending_f1_weight": args.selection_bending_f1_weight,
         "evaluate_test": args.evaluate_test,
         "augmentation_profile": args.augmentation_profile,
         "workers": args.workers,
@@ -563,14 +732,22 @@ def main() -> None:
         "edge_learning_rate_multiplier": (
             args.edge_learning_rate_multiplier if args.edge_prior else None
         ),
+        "targeted_auxiliary_head": args.targeted_auxiliary_head,
     }
     print(f"model_variant={model_config['variant']}")
     print(f"parameters={parameter_count:,} ({parameter_count / 1e6:.3f}M)")
-    loss_weights = compute_class_weights(datasets["train"].labels, args.loss_weighting)
+    loss_weights = apply_class_weight_multipliers(
+        compute_class_weights(datasets["train"].labels, args.loss_weighting),
+        args.class_weight_multipliers,
+    )
     criterion = ClassificationLoss(
         class_weights=loss_weights,
         label_smoothing=args.label_smoothing,
         focal_gamma=args.focal_gamma,
+        bending_hard_negative_weight=args.bending_hard_negative_weight,
+        bending_ovr_weight=args.bending_ovr_weight,
+        falling_ovr_weight=args.falling_ovr_weight,
+        ovr_positive_weight=args.ovr_positive_weight,
     ).to(device)
     optimizer = torch.optim.AdamW(
         optimizer_parameter_groups(
@@ -607,7 +784,9 @@ def main() -> None:
             val_loss, val_metrics = run_epoch(model, loaders["val"], criterion, device)
         scheduler.step()
         selection_score = checkpoint_selection_score(
-            val_metrics, args.selection_falling_recall_weight
+            val_metrics,
+            args.selection_falling_recall_weight,
+            args.selection_bending_f1_weight,
         )
         record = {
             "epoch": epoch,
@@ -632,6 +811,7 @@ def main() -> None:
             f"val_loss={val_loss:.4f} val_acc={val_metrics['accuracy']:.4f} "
             f"val_f1={val_metrics['macro_f1']:.4f} "
             f"fall_recall={class_metric(val_metrics, 'falling')['recall']:.4f} "
+            f"bending_f1={class_metric(val_metrics, 'bending')['f1']:.4f} "
             f"score={selection_score:.4f} seconds={record['seconds']}"
         )
         save_checkpoint(

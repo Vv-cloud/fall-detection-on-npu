@@ -156,6 +156,14 @@ Macro-F1 降到 63.9589%、`falling` Precision 降到 59.5142%。因此原五分
 `diagnostic_not_formal_source`：未修改正式数据，不能作为 bbox 准确率或
 正式 ROI 证据。
 
+后续分析实验没有改写上述正式链。YOLOv8s Pose 级联只处理 train/validation
+4,105 张，以 0.25 主阈值和零检出时 0.05 回退救回 2 张 falling；其余 2 张
+是确认无人的 standing。基于 `fallguard-roi-v2` 的最接近候选在 validation
+双视图校准后达到 Macro-F1 70.069%、bending Recall/F1
+61.538%/48.485%、falling Recall 75.625%，仍未同时过线。该实验保持
+`analysis_only`、`DO_NOT_PROMOTE`，未读取固定 test，详见
+`docs/evaluation/ROI级联与门禁实验_20260730.md`。
+
 bbox 正式准确率集已经预注册：固定 seed=20260729，从 667 张 test 均匀
 无放回抽取 240 张，并提供不暴露 detector 结果的盲标清单。当前尚未填写
 人工 GT，报告严格为 `awaiting_human_annotation`、`metrics=null`，不能把

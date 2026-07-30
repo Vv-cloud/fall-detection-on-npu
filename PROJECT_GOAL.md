@@ -43,6 +43,11 @@
 - YOLOv8n Pose 人体检测已完成 4,772/4,772 张推理，其中 12 张零检出；
   同片段重采样诊断为 10/12 找到候选、2/12 仍未恢复。该诊断未修改正式
   数据，也不是准确率证据。
+- 后续 YOLOv8s Pose 级联仅在 train/validation 的 4,105 张分析候选上运行，
+  以 0.25 主阈值和零检出时 0.05 回退救回 2 张 falling，剩余 2 张为确认
+  无人的 standing。ROI v2 双视图校准在 validation 达到 Macro-F1 70.069%、
+  bending Recall/F1 61.538%/48.485%、falling Recall 75.625%，仍未同时通过
+  门禁，故未读取固定 test、未覆盖正式模型。该链始终为 `analysis_only`。
 - 240 张 bbox 盲标复核集已经预注册，但人工 GT 尚未填写，
   `metrics=null`，当前不能宣称人体框 Recall、Precision 或 IoU 达标。
 - 真实红外事件集、目标华为 NPU Runtime、无 CPU fallback 的板端 profiler
@@ -57,3 +62,6 @@
 当前提交定位为“可复现的竞赛工程与证据基线”，不是已经达到最终精度和板端
 指标的成品。后续只有在人工 bbox 门禁、ROI 同清单复测、正式事件集、真实
 红外和目标 NPU 实机验收全部完成后，才能把最终发布状态改为 `PASS`。
+
+当前 ROI/级联实验明细见
+`docs/evaluation/ROI级联与门禁实验_20260730.md`。

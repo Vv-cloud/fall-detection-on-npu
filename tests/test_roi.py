@@ -11,7 +11,12 @@ PROJECT_ROOT = Path(__file__).resolve().parents[1]
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
-from fallguard.roi import BBox, ROI_POLICY_VERSION, crop_person_roi
+from fallguard.roi import (
+    BBox,
+    ROI_PADDING_BGR,
+    ROI_POLICY_VERSION,
+    crop_person_roi,
+)
 
 
 class RoiTest(unittest.TestCase):
@@ -34,15 +39,31 @@ class RoiTest(unittest.TestCase):
         bbox = BBox(0.20, 0.10, 0.40, 0.50)
 
         actual = crop_person_roi(frame, bbox, size=64, margin=0.10)
-        expected = cv2.resize(
+        resized = cv2.resize(
             frame[5:65, 32:128],
-            (64, 64),
+            (64, 40),
             interpolation=cv2.INTER_AREA,
         )
+        expected = np.full((64, 64, 3), ROI_PADDING_BGR, dtype=np.uint8)
+        expected[12:52] = resized
 
         np.testing.assert_array_equal(actual, expected)
         self.assertEqual(actual.shape, (64, 64, 3))
-        self.assertEqual(ROI_POLICY_VERSION, "fallguard-roi-v1")
+        self.assertEqual(ROI_POLICY_VERSION, "fallguard-roi-v2")
+
+    def test_letterbox_preserves_wide_body_aspect_ratio(self) -> None:
+        frame = np.full((40, 100, 3), 255, dtype=np.uint8)
+        actual = crop_person_roi(
+            frame,
+            BBox(0.0, 0.0, 1.0, 1.0),
+            size=100,
+            margin=0.0,
+        )
+
+        content = np.any(actual != np.asarray(ROI_PADDING_BGR), axis=2)
+        ys, xs = np.where(content)
+        self.assertEqual((xs.min(), xs.max()), (0, 99))
+        self.assertEqual((ys.min(), ys.max()), (30, 69))
 
     def test_edge_box_is_clipped(self) -> None:
         frame = np.full((50, 80, 3), 127, dtype=np.uint8)

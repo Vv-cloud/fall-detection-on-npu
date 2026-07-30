@@ -20,6 +20,44 @@ MULTISCALE_EDGE_MODEL_VARIANT = "mobilenet_v3_small_sobel_multiscale"
 BACKBONES = ("small", "large")
 EDGE_FUSIONS = ("concat", "dual_stem", "multiscale")
 EDGE_PRIOR_CHANNELS = 3
+TARGETED_AUXILIARY_CLASSES = (1, 4)
+
+
+class TargetedAuxiliaryClassifier(nn.Module):
+    """Add small nonlinear bending/falling corrections to the shared logits."""
+
+    def __init__(
+        self,
+        base: nn.Linear,
+        input_features: int,
+        num_classes: int,
+        hidden_features: int = 128,
+    ) -> None:
+        super().__init__()
+        if num_classes != 5:
+            raise ValueError("targeted auxiliary classifier requires five classes")
+        self.base = base
+        with torch.random.fork_rng(devices=[]):
+            self.auxiliary = nn.Sequential(
+                nn.Linear(input_features, hidden_features),
+                nn.Hardswish(inplace=True),
+                nn.Dropout(p=0.2),
+                nn.Linear(hidden_features, len(TARGETED_AUXILIARY_CLASSES)),
+            )
+        nn.init.zeros_(self.auxiliary[-1].weight)
+        nn.init.zeros_(self.auxiliary[-1].bias)
+        fusion = torch.zeros(
+            len(TARGETED_AUXILIARY_CLASSES),
+            num_classes,
+            dtype=torch.float32,
+        )
+        for row, class_index in enumerate(TARGETED_AUXILIARY_CLASSES):
+            fusion[row, class_index] = 1.0
+        self.register_buffer("fusion", fusion)
+        self.hidden_features = hidden_features
+
+    def forward(self, features: torch.Tensor) -> torch.Tensor:
+        return self.base(features) + self.auxiliary(features) @ self.fusion
 
 
 def _variant(backbone: str, fusion: str | None) -> str:
@@ -276,6 +314,7 @@ def build_model(
     edge_prior: bool = False,
     edge_fusion: str = "dual_stem",
     backbone_name: str = "small",
+    targeted_auxiliary_head: bool = False,
     mean: Sequence[float],
     std: Sequence[float],
 ) -> nn.Module:
@@ -290,8 +329,18 @@ def build_model(
         weights = MobileNet_V3_Large_Weights.DEFAULT if pretrained else None
         backbone = mobilenet_v3_large(weights=weights)
     input_features = backbone.classifier[-1].in_features
-    backbone.classifier[-1] = nn.Linear(input_features, num_classes)
+    final_classifier = nn.Linear(input_features, num_classes)
+    backbone.classifier[-1] = (
+        TargetedAuxiliaryClassifier(
+            final_classifier,
+            input_features,
+            num_classes,
+        )
+        if targeted_auxiliary_head
+        else final_classifier
+    )
     backbone._fallguard_backbone = backbone_name
+    backbone._fallguard_targeted_auxiliary = targeted_auxiliary_head
     if not edge_prior:
         return backbone
     if edge_fusion == "concat":
@@ -306,6 +355,7 @@ def build_model(
             std,
         )
     model._fallguard_backbone = backbone_name
+    model._fallguard_targeted_auxiliary = targeted_auxiliary_head
     return model
 
 
@@ -324,6 +374,9 @@ def describe_model(model: nn.Module) -> dict[str, Any]:
         else None
     )
     backbone_name = getattr(model, "_fallguard_backbone", "small")
+    targeted_auxiliary = bool(
+        getattr(model, "_fallguard_targeted_auxiliary", False)
+    )
     fusion_parameters = 0
     if concat:
         fusion_parameters = 432
@@ -339,7 +392,7 @@ def describe_model(model: nn.Module) -> dict[str, Any]:
         "variant": _variant(
             backbone_name,
             "multiscale" if multiscale else "dual_stem" if dual_stem else "concat" if concat else None,
-        ),
+        ) + ("_targeted_aux" if targeted_auxiliary else ""),
         "input_channels": 3,
         "edge_prior": {
             "enabled": enabled,
@@ -348,6 +401,11 @@ def describe_model(model: nn.Module) -> dict[str, Any]:
             "fusion": fusion,
             "trainable_parameters": 0,
             "fusion_trainable_parameters": fusion_parameters,
+        },
+        "targeted_auxiliary_head": {
+            "enabled": targeted_auxiliary,
+            "classes": ["bending", "falling"] if targeted_auxiliary else [],
+            "hidden_features": 128 if targeted_auxiliary else None,
         },
     }
 
@@ -392,6 +450,17 @@ def checkpoint_edge_fusion(checkpoint: Mapping[str, Any]) -> str:
     if isinstance(edge_prior, Mapping) and edge_prior.get("fusion") == "multiscale":
         return "multiscale"
     return "dual_stem"
+
+
+def checkpoint_uses_targeted_auxiliary(checkpoint: Mapping[str, Any]) -> bool:
+    config = checkpoint.get("model_config")
+    if not isinstance(config, Mapping):
+        return False
+    auxiliary = config.get("targeted_auxiliary_head")
+    if isinstance(auxiliary, Mapping):
+        return auxiliary.get("enabled") is True
+    variant = config.get("variant")
+    return isinstance(variant, str) and variant.endswith("_targeted_aux")
 
 
 def optimizer_parameter_groups(

@@ -304,7 +304,7 @@ class DetectorSessionTests(unittest.TestCase):
 
         self.assertEqual(
             metadata["detector_name"],
-            "ultralytics-yolov8n-pose-onnx",
+            "ultralytics-yolov8-pose-onnx",
         )
         self.assertEqual(metadata["version"], "8.4.102")
         self.assertEqual(metadata["task"], "pose")
@@ -318,6 +318,32 @@ class DetectorSessionTests(unittest.TestCase):
             metadata["custom_metadata"]["untrusted"],
             "__import__('os').system('echo unsafe')",
         )
+
+    def test_zero_detection_uses_lower_fallback_without_second_inference(self) -> None:
+        output = _empty_output()
+        _set_prediction(output, 0, (320, 320, 64, 64, 0.08))
+        session = _FakeSession(output)
+        detector = YoloV8PoseOnnxDetector(
+            session=session,
+            confidence_threshold=0.25,
+            fallback_confidence_threshold=0.05,
+        )
+
+        detections = detector.detect(
+            np.zeros((100, 200, 3), dtype=np.uint8)
+        )
+
+        self.assertEqual(len(detections), 1)
+        self.assertAlmostEqual(detections[0].confidence, 0.08, places=6)
+        self.assertEqual(len(session.calls), 1)
+
+    def test_fallback_threshold_must_be_lower_than_primary(self) -> None:
+        with self.assertRaisesRegex(ValueError, "must be lower"):
+            YoloV8PoseOnnxDetector(
+                session=_FakeSession(_empty_output()),
+                confidence_threshold=0.25,
+                fallback_confidence_threshold=0.25,
+            )
 
     def test_动态输出元数据可由实际输出继续严格校验(self) -> None:
         session = _FakeSession(

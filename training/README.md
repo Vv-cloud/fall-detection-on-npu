@@ -357,7 +357,7 @@ python -m training.prepare_roi_dataset `
 缺失 bbox；同时必须核对 bbox report 及其引用的 detector report，任一报告或
 模型来源被替换都会失败。完成后除 `roi_report.json` 外还会生成
 `roi_preparation_report.json`，供 ROI 准确率复测继续核验证据链。转换器调用
-与应用运行时相同的 `fallguard-roi-v1` 裁剪规则。详细格式和验收要求见
+与应用运行时相同的 `fallguard-roi-v2` 等比例缩放与居中填充规则。详细格式和验收要求见
 `../docs/evaluation/ROI数据对齐规范.md`。
 官方标注缺口、检测输出格式和人工抽查要求见
 `../docs/evaluation/OmniFall人体框标注缺口与格式契约.md`。
@@ -418,3 +418,21 @@ python fall_detection_mvp.py `
 策略报告必须与原始五分类指标分开呈现：它以 Precision、Accuracy 和 Macro-F1
 下降为代价提高 `falling` Recall，不能表述成模型精度提升。策略后指标用于
 正式报警决策，原始 argmax 指标继续用于模型能力和 `MODEL_PASS` 审计。
+
+## 12. bending 训练期时序扩充
+
+只扩充 train 中已标注 bending 片段，validation/test 清单保持不变：
+
+```powershell
+python -m training.expand_bending_training `
+  --source-root data/omnifall `
+  --output-root runtime/experiments/omnifall_temporal_bending4 `
+  --bending-frames-per-segment 4 --workers 8
+```
+
+工具会验证视频划分无交叉，为源图片建立硬链接并从每个 bending 标注区间抽取
+补充帧，输出 `training_derivation_report.json`。补充帧只用于训练多样性，不得
+计为新的独立 support。训练脚本还支持默认关闭的
+`--class-weight-multipliers` 和 `--bending-hard-negative-weight`；它们必须只根据
+validation 选择，不能用 test 调参。本轮结果与拒绝原因见
+`../docs/evaluation/bending时序扩充实验.md`。

@@ -1,0 +1,127 @@
+{
+  "schema_version": "fallguard-roi-gate-experiment-v1",
+  "created_at": "2026-07-30",
+  "selection_scope": "train_validation_only",
+  "fixed_test_evaluated": false,
+  "formal_eligible": false,
+  "promotion_status": "REJECTED_BEFORE_TEST",
+  "detector": {
+    "name": "ultralytics-yolov8s-pose-onnx",
+    "version": "8.4.102",
+    "primary_confidence": 0.25,
+    "zero_detection_fallback_confidence": 0.05,
+    "input_images": 4105,
+    "covered_images": 4103,
+    "missing_images": 2,
+    "missing_rate": 0.00048721,
+    "rescued_falling_images": 2,
+    "detection_csv_sha256": "c8784edf278778fc46ce2addaa7aeb3cd33601d9ad2734c6c60b651d5a007c10",
+    "bbox_csv_sha256": "1521c2c473df40be711b20d5d6ef7b0e4a4d1ad152934b0e2240d4b0fd634d49"
+  },
+  "roi": {
+    "policy": "fallguard-roi-v2",
+    "size": 256,
+    "margin": 0.12,
+    "train_written": 3438,
+    "validation_written": 665,
+    "validation_system_samples": 666,
+    "train_manifest_sha256": "a910f566aab514164293f179624c6312e8e68122bfd963e998b606ca71e7d46c",
+    "validation_manifest_sha256": "baa399c3f71b358f21de9e3e155f76d2eeb0ae898242e5f3bf5b55308a80b1bb"
+  },
+  "model": {
+    "variant": "mobilenet_v3_large_sobel_dual_stem_targeted_aux",
+    "classifier_parameters": 4373143,
+    "classifier_fp32_mb": 16.682,
+    "pipeline_parameters_approx": 15990000,
+    "pipeline_fp32_mb_approx": 64.0,
+    "source_onnx_sha256": "ab948ce63de2b12f8cf66abd1b8c4fee28083b77c91254442c85ecfc755220cb",
+    "dual_view_calibrated_onnx_sha256": "728d428acc98fe6fd3ffe098c05ba1638728aaf8324ccbed4fd32a4aa76af4f8"
+  },
+  "validation_gates": {
+    "accuracy_min": 0.75,
+    "macro_f1_min": 0.70,
+    "bending_recall_min": 0.60,
+    "bending_f1_min": 0.50,
+    "falling_recall_min": 0.80
+  },
+  "candidates": [
+    {
+      "name": "roi_v2_pytorch",
+      "samples": 665,
+      "accuracy": 0.72932,
+      "macro_f1": 0.68568,
+      "bending_recall": 0.50,
+      "bending_f1": 0.46429,
+      "falling_recall": 0.7125,
+      "passes_all_gates": false
+    },
+    {
+      "name": "roi_v2_onnx_dual_view_bias",
+      "samples": 665,
+      "accuracy": 0.74135,
+      "macro_f1": 0.70069,
+      "bending_recall": 0.61538,
+      "bending_f1": 0.48485,
+      "falling_recall": 0.75625,
+      "passes_all_gates": false
+    },
+    {
+      "name": "roi_v2_dual_view_nonfall_rejection",
+      "samples": 665,
+      "accuracy": 0.72632,
+      "macro_f1": 0.68044,
+      "bending_recall": 0.50,
+      "bending_f1": 0.44068,
+      "falling_recall": 0.80,
+      "passes_all_gates": false
+    },
+    {
+      "name": "roi_v2_targeted_fall125_hard_negative2",
+      "samples": 665,
+      "accuracy": 0.67669,
+      "macro_f1": 0.64539,
+      "bending_recall": 0.65385,
+      "bending_f1": 0.48571,
+      "falling_recall": 0.80625,
+      "passes_all_gates": false
+    },
+    {
+      "name": "roi_v2_targeted_ovr015",
+      "samples": 665,
+      "accuracy": 0.68271,
+      "macro_f1": 0.64086,
+      "bending_recall": 0.53846,
+      "bending_f1": 0.41176,
+      "falling_recall": 0.68125,
+      "passes_all_gates": false
+    },
+    {
+      "name": "roi_v3_replicate_padding_rejected",
+      "samples": 665,
+      "accuracy": 0.66466,
+      "macro_f1": 0.62654,
+      "bending_recall": 0.61538,
+      "bending_f1": 0.43243,
+      "falling_recall": 0.71875,
+      "passes_all_gates": false
+    }
+  ],
+  "feasibility_search": {
+    "profiles": [
+      "single",
+      "edge-dual-view",
+      "edge-multiview"
+    ],
+    "random_bias_trials_per_profile": 500000,
+    "random_seed": 20260730,
+    "classwise_nonfall_thresholds_checked": true,
+    "logit_interpolation_checked": true,
+    "feasible_candidate_found": false
+  },
+  "blocked_next_stages": [
+    "fixed_test",
+    "int8",
+    "strict_npu",
+    "formal_model_overwrite"
+  ]
+}

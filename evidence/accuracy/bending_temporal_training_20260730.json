@@ -1,0 +1,132 @@
+{
+  "schema_version": "fallguard-bending-temporal-training-v1",
+  "date": "2026-07-30",
+  "selection_split": "validation",
+  "test_evaluated": false,
+  "status": "REJECTED_BEFORE_TEST",
+  "release_thresholds": {
+    "macro_f1_min": 0.7,
+    "bending_recall_min": 0.6,
+    "bending_f1_min": 0.5,
+    "falling_recall_min": 0.8
+  },
+  "source_dataset": {
+    "preparation_report_sha256": "fe158af534abeda78a73af6bd35bfedfaac7f1ddd0038648ab24f29f4b7cbc47",
+    "train_samples": 3439,
+    "validation_samples": 666,
+    "test_samples": 667,
+    "train_bending_segments": 239,
+    "validation_bending_segments": 26,
+    "test_bending_segments": 27
+  },
+  "training_derivation": {
+    "report_path": "runtime/experiments/bending_gate_20260730/omnifall_temporal_bending4_parallel/training_derivation_report.json",
+    "report_sha256": "8e8a4d6d1855182a683160738dfda0797e2fb4e0dc352a0bfb43fb264fb9be03",
+    "source_bending_segments": 239,
+    "frames_per_bending_segment": 4,
+    "derived_bending_frames": 956,
+    "derived_train_samples": 4156,
+    "supplemental_frames": 717,
+    "validation_manifest_byte_identical": true,
+    "test_manifest_byte_identical": true,
+    "video_split_isolation_verified": true
+  },
+  "candidates": [
+    {
+      "name": "multiscale_sqrt_inverse_seed42",
+      "selection_report_sha256": "da7ad3bfabb5038b28abb937997413a97c60a4da2b7b53fdad0493bf7432f988",
+      "checkpoint_epoch": 2,
+      "accuracy": 0.63814,
+      "macro_f1": 0.59239,
+      "bending_precision": 0.21519,
+      "bending_recall": 0.65385,
+      "bending_f1": 0.32381,
+      "falling_recall": 0.64375
+    },
+    {
+      "name": "multiscale_pose_preserving_seed42",
+      "selection_report_sha256": "62b6bcae75f13487830330d39d9952c33e08c17477ed1a08a9188885e1a2b6a2",
+      "checkpoint_epoch": 3,
+      "accuracy": 0.61862,
+      "macro_f1": 0.58373,
+      "bending_precision": 0.16031,
+      "bending_recall": 0.80769,
+      "bending_f1": 0.26752,
+      "falling_recall": 0.66875
+    },
+    {
+      "name": "multiscale_pose_inverse_sqrt_seed42",
+      "selection_report_sha256": "cd27142484a1b1e2b97409ee0d3d45f157d24ab46006db9c57d3deb358463f83",
+      "checkpoint_epoch": 7,
+      "accuracy": 0.65315,
+      "macro_f1": 0.59327,
+      "bending_precision": 0.21951,
+      "bending_recall": 0.34615,
+      "bending_f1": 0.26866,
+      "falling_recall": 0.6375
+    },
+    {
+      "name": "dual_stem_temporal4_seed42",
+      "selection_report_sha256": "a3c24d31edca837c12e685b6e56d99dc3ff2f54fafaf49311cbacfe5c250b1ed",
+      "checkpoint_epoch": 3,
+      "accuracy": 0.65165,
+      "macro_f1": 0.60451,
+      "bending_precision": 0.20732,
+      "bending_recall": 0.65385,
+      "bending_f1": 0.31481,
+      "falling_recall": 0.66875
+    },
+    {
+      "name": "multiscale_temporal4_seed42",
+      "selection_report_sha256": "4be65c16f4ef3afe9b4d2762465f930ce5867ce3049baa652701d124474027a0",
+      "checkpoint_epoch": 10,
+      "accuracy": 0.67417,
+      "macro_f1": 0.6119,
+      "bending_precision": 0.23077,
+      "bending_recall": 0.34615,
+      "bending_f1": 0.27692,
+      "falling_recall": 0.6875
+    },
+    {
+      "name": "dual_stem_temporal4_boundary_seed42",
+      "selection_report_sha256": "199263755020ba14d36028f767e6d58298a674c366ff9a7764143a53a75fe39d",
+      "checkpoint_epoch": 3,
+      "accuracy": 0.65766,
+      "macro_f1": 0.59376,
+      "bending_precision": 0.15517,
+      "bending_recall": 0.34615,
+      "bending_f1": 0.21429,
+      "falling_recall": 0.8
+    },
+    {
+      "name": "dual_stem_temporal4_hardneg_seed42",
+      "selection_report_sha256": "61a3e112006c666994af0bbacfff436d51f80407a4b5d23bcef2df7d9ed19844",
+      "checkpoint_epoch": 6,
+      "accuracy": 0.65315,
+      "macro_f1": 0.60147,
+      "bending_precision": 0.25,
+      "bending_recall": 0.42308,
+      "bending_f1": 0.31429,
+      "falling_recall": 0.65625
+    }
+  ],
+  "dual_view_validation": {
+    "candidate": "dual_stem_temporal4_seed42",
+    "report_path": "runtime/experiments/bending_gate_20260730/dual_stem_temporal4_seed42/val_dual_view.json",
+    "report_sha256": "b389bf0431956fc7b4b322c8d8ec9abce9c858b573bbb1b58967ebef9f0bb7df",
+    "onnx_sha256": "b60eccf0cbd5893bcc1321447494f0b34e30b7b0b317383551ed7c58ae50c2d7",
+    "accuracy": 0.672673,
+    "macro_f1": 0.618767,
+    "bending_precision": 0.204819,
+    "bending_recall": 0.653846,
+    "bending_f1": 0.311927,
+    "falling_recall": 0.675
+  },
+  "decision": {
+    "promote": false,
+    "run_fixed_test": false,
+    "run_int8": false,
+    "run_npu": false,
+    "reason": "No validation candidate simultaneously met Macro-F1, bending Recall/F1, and falling Recall gates."
+  }
+}

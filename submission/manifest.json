@@ -19,13 +19,13 @@
   "files": [
     {
       "path": "README.md",
-      "size_bytes": 15583,
-      "sha256": "55b5e1150561d5d3d45795f53ae8f548727c3e8c6dc57d227297ca2ba017e6e5"
+      "size_bytes": 16122,
+      "sha256": "e0c2ae9aaff214ef88764a05810045991b404a165dcab270697db64d2f8d5be3"
     },
     {
       "path": "PROJECT_GOAL.md",
-      "size_bytes": 3784,
-      "sha256": "02013b8af6fcf48d062b7b54fecfca984024acfb0b551973b850537027f7af40"
+      "size_bytes": 4317,
+      "sha256": "803d4f5bbe04081a66e743e85c0e2ba26df9af3eead2c51af26d7a55d2f3a63b"
     },
     {
       "path": "app.py",
@@ -49,13 +49,13 @@
     },
     {
       "path": "docs/README.md",
-      "size_bytes": 2412,
-      "sha256": "bef7ebc207ab67b79bb242efad8a809d265ef6a36cc397254d13b6265e9ecd42"
+      "size_bytes": 2804,
+      "sha256": "dd5998fcbfad1312047a21266b3cc05938777422a0488ad09b3c58b3533ed27e"
     },
     {
       "path": "docs/文件结构.md",
-      "size_bytes": 5710,
-      "sha256": "a135a492839b4a5a30a5722e49277f6cf340979b85f30d13467339af1047e484"
+      "size_bytes": 6442,
+      "sha256": "107e6dcd06070fec05e5c5361cec9c96552f82fd2050e0d24ca1cc89b749acf7"
     },
     {
       "path": "docs/原始材料/README.md",
@@ -74,8 +74,8 @@
     },
     {
       "path": "docs/evaluation/ROI数据对齐规范.md",
-      "size_bytes": 4689,
-      "sha256": "25ca3451407df57a5f72d74d5106a3ef2e6ba5e234da9bd2980d8b24b8cf4ebc"
+      "size_bytes": 5052,
+      "sha256": "b17f86e126c51ce4c91b8e815b247ab9eb420acc56a4f90b240a6e3209716ab8"
     },
     {
       "path": "docs/evaluation/分类准确率复测规范.md",
@@ -104,8 +104,8 @@
     },
     {
       "path": "docs/delivery/初赛解题文档.md",
-      "size_bytes": 20884,
-      "sha256": "af6ef8d928ad7c47ea627fd24922d13e62ed8852e4d0f49e361f7f4c9f98e120"
+      "size_bytes": 21171,
+      "sha256": "020ae7a1bc9883326c362ac8a1eefc85924a89a85fa87296d3277ad4d7ce8721"
     },
     {
       "path": "docs/delivery/初赛PPT内容.md",
@@ -123,14 +123,24 @@
       "sha256": "def3a453aee5012c12c80f44eb45a1ab24637feed4fca006de995ab717823580"
     },
     {
+      "path": "docs/evaluation/bending时序扩充实验.md",
+      "size_bytes": 3159,
+      "sha256": "90a20a83ddb70363d08855f7dca13ae3f1e0eb61b728c1df1ea2e5d73d449479"
+    },
+    {
+      "path": "docs/evaluation/ROI级联与门禁实验_20260730.md",
+      "size_bytes": 4244,
+      "sha256": "0ae6b8e9898a85c9283e3c375b4f75c3b4532ff94be408260d7a803a70a88204"
+    },
+    {
       "path": "docs/architecture/短时序特征契约.md",
       "size_bytes": 4011,
       "sha256": "3837ff9a7351dbad54d6411cb11dd41bb55c72d27a3a0df8bd3178a9e6e6d531"
     },
     {
       "path": "docs/architecture/边缘先验分类器.md",
-      "size_bytes": 4088,
-      "sha256": "28eb61fca9a79e2c5bf4dcea27e62f630c273bc453cbea3ef2727345d6d0fe33"
+      "size_bytes": 4688,
+      "sha256": "1b4ccb5ecc1ea3879239826350947d064dd0123e2993e3cbdbf321dc623e55f7"
     },
     {
       "path": "docs/evaluation/OF-Syn可复现准备规范.md",
@@ -149,18 +159,18 @@
     },
     {
       "path": "docs/delivery/文档与代码双线交付目标.md",
-      "size_bytes": 7289,
-      "sha256": "7e58596803be14da5fb7229180db1788a278cdccf8328a7a066a4d0d3462737e"
+      "size_bytes": 7402,
+      "sha256": "63ff8e544f682e813cf52fa04c86b356346a2a5e1b29bbf38f0317688cec4423"
     },
     {
       "path": "docs/delivery/代码验收指标与发布门禁.md",
-      "size_bytes": 15530,
-      "sha256": "f4cf66d61ff15e4d43cb6198ec3949842d771a6e208ba310e3b80493cd8dc2f8"
+      "size_bytes": 17451,
+      "sha256": "ef5ba590f2518890e1d82d3735d7b2f7dcc0872a209abbe3f654cbd7a23ff1b3"
     },
     {
       "path": "docs/delivery/人体检测与ROI阶段记录.md",
-      "size_bytes": 11316,
-      "sha256": "7fd37f24e25630cb7f47bacf257eebe574c4b92a9b57b6a154d5aa33aa2aef42"
+      "size_bytes": 11643,
+      "sha256": "86b4700475a1b442099b842fb42b77199589ddee680641c1e3ef30ca9f6f22a6"
     },
     {
       "path": "evaluation/bbox_accuracy.py",
@@ -253,6 +263,16 @@
       "sha256": "4c40f21b166c7ab22635b0473e03da9c3348022df868ba512a4370793806c1c0"
     },
     {
+      "path": "evidence/accuracy/bending_temporal_training_20260730.json",
+      "size_bytes": 4629,
+      "sha256": "e0cfc1052eceea56f4ea0679a8303ec223a781cb9638ee14995147a26e78d1ec"
+    },
+    {
+      "path": "evidence/accuracy/roi_v2_gate_experiment_20260730.json",
+      "size_bytes": 3750,
+      "sha256": "cf391a947102532eb070b0975d51ca88a73b7bcffd8bb28effe5d132f98c5f3a"
+    },
+    {
       "path": "evidence/npu/amd_vitisai_local_attempt_20260729.json",
       "size_bytes": 2587,
       "sha256": "233ffec692170a95b895e1dc575a7c9e3cbb24b8a312d946c9d0d7a5c5b360c8"
@@ -333,6 +353,11 @@
       "sha256": "5b0358f998d492d7d976cf569d1f6f556aeb10774ae339bd977978664ead888f"
     },
     {
+      "path": "fallguard/roi.py",
+      "size_bytes": 4018,
+      "sha256": "0ce14a9d5b29ebd75cdde5867e0481b4f4844adf1e08ada936ef1db5e82dc49b"
+    },
+    {
       "path": "fallguard/processor.py",
       "size_bytes": 7857,
       "sha256": "dd7e38c9d2c6802a92d27d20183a4f7fb3d4033f2b05c7b430cf6e56c91057e1"
@@ -404,8 +429,18 @@
     },
     {
       "path": "tests/test_classifier_model.py",
-      "size_bytes": 16607,
-      "sha256": "c40673d36e88647c88641e0c3c9844abe64964fc7c76dcda2fd6723bcdbd531b"
+      "size_bytes": 20668,
+      "sha256": "4e77dd2d482d77e557973e74eb166122191b7f4ebf641ada6d4790accc347f57"
+    },
+    {
+      "path": "tests/test_calibrate_logit_bias.py",
+      "size_bytes": 1966,
+      "sha256": "f7a374083119260355a2f992423452c3bd7512da5848a138921490b853a214d1"
+    },
+    {
+      "path": "tests/test_roi.py",
+      "size_bytes": 2866,
+      "sha256": "ba53118127f8ebef85465381726e8418e5834e04e43575ef9118344d2ba7babe"
     },
     {
       "path": "tests/test_nonfall_policy.py",
@@ -434,8 +469,8 @@
     },
     {
       "path": "tests/test_generate_person_detections.py",
-      "size_bytes": 11248,
-      "sha256": "9cd98b926588bb200df9050c685db84e50a094d90edc4381495816ab12e18aab"
+      "size_bytes": 14530,
+      "sha256": "619a9d585a8ca1549f51956c02b94b0cfffab61f04b0fd1d711d706a905af7a1"
     },
     {
       "path": "tests/test_audit_person_detection_resampling.py",
@@ -459,8 +494,8 @@
     },
     {
       "path": "tests/test_omnifall_bbox_manifest.py",
-      "size_bytes": 28216,
-      "sha256": "ae9ebb43f20bf72cb8c80679d9cd7a4e1590dcbe6df0816b26fb2dcfc6816077"
+      "size_bytes": 30116,
+      "sha256": "7656e5bc271d9a14803770964855fd1ad6f87314f0fd2f581f66840d3dd94d7c"
     },
     {
       "path": "tests/test_person_frontend.py",
@@ -474,8 +509,8 @@
     },
     {
       "path": "tests/test_prepare_roi_dataset.py",
-      "size_bytes": 41515,
-      "sha256": "7067ddd6f56c57fd710674e4a28a3bb93839d549c77882465291e2088cfd148a"
+      "size_bytes": 41513,
+      "sha256": "b9293d15d44a86a97f7e98031e937a4f78b0290c0821e67f11dadafc9fceb61c"
     },
     {
       "path": "tests/test_resume_omnifall.py",
@@ -504,23 +539,23 @@
     },
     {
       "path": "tests/test_yolov8_pose_onnx.py",
-      "size_bytes": 12239,
-      "sha256": "f9e2c0feb615ef80e59637676f464b53f24e4dddc8c0fea5f191b8d04e833a5a"
+      "size_bytes": 13230,
+      "sha256": "cd3e650d072496627a120f80c1a1e5c8a56688f43d22d73f85daefa847cb5cc0"
     },
     {
       "path": "training/README.md",
-      "size_bytes": 18260,
-      "sha256": "d18035f1accb8c2cedd0bb8db3f54c000e95538ffc1bdd1a77c8ee19657117d0"
+      "size_bytes": 19101,
+      "sha256": "a1b2b82541cab1883919b2a67d8035e0130d7d0a56fe41c58f8634b24ffa95c6"
     },
     {
       "path": "training/classifier_model.py",
-      "size_bytes": 15309,
-      "sha256": "1d2c3b550e93849a023d5ad222576857c0c9696ffc9db9e86a2514bb78e16bf4"
+      "size_bytes": 17940,
+      "sha256": "35929fc046cc7cf040db71333022a761a2d2f9b87708d1c46f8f98d6bc97ab91"
     },
     {
       "path": "training/calibrate_logit_bias.py",
-      "size_bytes": 8915,
-      "sha256": "ff8001bfbffc9a7dd6672198ccbb8755ea70ce19ef224dff05dcd8c0ec7e6e11"
+      "size_bytes": 11237,
+      "sha256": "7cc0b54e0efe1705ad421ac7edec6f32cbd01f9b49197844483bc76caa571b8a"
     },
     {
       "path": "training/calibrate_nonfall_policy.py",
@@ -534,8 +569,13 @@
     },
     {
       "path": "training/export_quantize.py",
-      "size_bytes": 9685,
-      "sha256": "79f856365ea354c1019e38b8b260a2810e226e14e220545dc7ad48ec59f834d2"
+      "size_bytes": 9805,
+      "sha256": "2dc5707ac85cfe3647fdd20423f4e20a1adf62aaea9557711b453fd82fc5d5b6"
+    },
+    {
+      "path": "training/expand_bending_training.py",
+      "size_bytes": 12203,
+      "sha256": "421048a201b2e928b8289f269081c531bf795576514c13a14df82cfe157369e0"
     },
     {
       "path": "training/audit_person_detection_resampling.py",
@@ -559,8 +599,8 @@
     },
     {
       "path": "training/generate_person_detections.py",
-      "size_bytes": 37176,
-      "sha256": "5895b27ab28e752ec58368f847b2169144f734198ae3fb6bab2527903e90e933"
+      "size_bytes": 40182,
+      "sha256": "33224fda15b303415b273625bb2fe7a243375f463c6fe322c70319f14a744df3"
     },
     {
       "path": "training/omnifall_archive.py",
@@ -569,8 +609,8 @@
     },
     {
       "path": "training/omnifall_bbox_manifest.py",
-      "size_bytes": 33136,
-      "sha256": "749a07231d6d4f630c19df289f9ac2daafafc0f5a5f68d11511504acecfb8a66"
+      "size_bytes": 33744,
+      "sha256": "340e735fcf9e335434ffc2d6908f1275e8d1f43ae4faabc8100fb7982e6df7d1"
     },
     {
       "path": "training/prepare_omnifall.py",
@@ -589,13 +629,13 @@
     },
     {
       "path": "training/train_classifier.py",
-      "size_bytes": 26194,
-      "sha256": "810444adf8be9413990b6d01dff7f2a4a15fb08a06a8f3c5c0b9cfb355e379ef"
+      "size_bytes": 33074,
+      "sha256": "f54a67ce3077eafe0413e7bb784f181af70c282ad210ed0ea37ae5bf2ec38879"
     },
     {
       "path": "training/yolov8_pose_onnx.py",
-      "size_bytes": 26776,
-      "sha256": "5ae175c806c136a85af4e94f33a1b07fb1fa34b701ebd556febf572fba798de0"
+      "size_bytes": 27939,
+      "sha256": "88bf2bf18c3660bfdb5396f0e8900a71f2b3d4ce14ea19200b4cf07e506daf26"
     },
     {
       "path": "models/person_yolov8n_pose_v8.4.102/README.md",

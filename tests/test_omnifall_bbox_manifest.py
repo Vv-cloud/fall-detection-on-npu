@@ -431,6 +431,48 @@ class OmniFallDetectorConversionTest(unittest.TestCase):
                 )
             self.assertFalse(fixture["output"].exists())
 
+    def test_analysis_only_allows_bounded_missing_on_formal_source(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="omnifall-bbox-analysis-") as temporary:
+            root = Path(temporary)
+            images = [
+                "train/standing/one.jpg.bin",
+                "train/standing/two.jpg.bin",
+            ]
+            fixture = self.build_formal_fixture(root, images=images)
+            rows = []
+            with fixture["detections"].open(
+                "r", encoding="utf-8", newline=""
+            ) as handle:
+                rows = list(csv.DictReader(handle))[:1]
+            write_csv(fixture["detections"], DETECTION_FIELDS, rows)
+
+            report = convert_detector_manifest(
+                data_root=fixture["data_root"],
+                detector_manifest=fixture["detections"],
+                output_path=fixture["output"],
+                splits=("train",),
+                max_missing_rate=0.5,
+                analysis_only=True,
+            )
+
+            self.assertFalse(report["formal_eligible"])
+            self.assertTrue(report["analysis_only"])
+            self.assertEqual(report["coverage"]["missing_images"], 1)
+            self.assertIsNone(report["detector_report"])
+
+    def test_analysis_only_rejects_formal_detector_report(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="omnifall-bbox-analysis-") as temporary:
+            fixture = self.build_formal_fixture(Path(temporary))
+            with self.assertRaisesRegex(ValueError, "must not provide"):
+                convert_detector_manifest(
+                    data_root=fixture["data_root"],
+                    detector_manifest=fixture["detections"],
+                    detector_report=fixture["detector_report"],
+                    output_path=fixture["output"],
+                    splits=("train",),
+                    analysis_only=True,
+                )
+
     def test_rejects_non_formal_detector_report(self) -> None:
         with tempfile.TemporaryDirectory(prefix="omnifall-bbox-not-formal-") as temporary:
             fixture = self.build_formal_fixture(Path(temporary))

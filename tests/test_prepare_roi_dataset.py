@@ -321,7 +321,7 @@ class PrepareRoiDatasetTest(unittest.TestCase):
             roi = cv2.imread(str(output_root / "frames" / image_name))
             self.assertIsNotNone(roi)
             self.assertEqual(roi.shape, (32, 32, 3))
-            self.assertEqual(report["roi_policy"], "fallguard-roi-v1")
+            self.assertEqual(report["roi_policy"], "fallguard-roi-v2")
             self.assertEqual(report["splits"]["train"]["written"], 1)
 
             with (output_root / "train_manifest.csv").open(
@@ -333,7 +333,7 @@ class PrepareRoiDatasetTest(unittest.TestCase):
             self.assertEqual(output_row["roi_track_id"], "large")
             self.assertEqual(output_row["roi_bbox_w"], "0.5")
             self.assertEqual(output_row["roi_size"], "32")
-            self.assertEqual(output_row["roi_policy"], "fallguard-roi-v1")
+            self.assertEqual(output_row["roi_policy"], "fallguard-roi-v2")
             self.assertEqual(
                 output_row["roi_bbox_manifest_sha256"],
                 self._sha256(bbox_manifest),

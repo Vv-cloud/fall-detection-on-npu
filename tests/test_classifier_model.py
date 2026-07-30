@@ -14,6 +14,7 @@ from PIL import Image
 
 from fall_detection_mvp import preprocess_review_roi, review_inference_views
 from training.calibrate_logit_bias import calibration_score, optimize_bias
+from training.expand_bending_training import supplemental_ratios
 
 from training.classifier_model import (
     EDGE_PRIOR_CHANNELS,
@@ -25,6 +26,7 @@ from training.classifier_model import (
     checkpoint_backbone,
     checkpoint_edge_fusion,
     checkpoint_uses_edge_prior,
+    checkpoint_uses_targeted_auxiliary,
     describe_model,
 )
 from training.train_classifier import (
@@ -33,6 +35,7 @@ from training.train_classifier import (
     IMAGENET_STD,
     build_model,
     checkpoint_selection_score,
+    apply_class_weight_multipliers,
     compute_class_weights,
     make_transforms,
     mixup_batch,
@@ -43,6 +46,50 @@ PROJECT_ROOT = Path(__file__).resolve().parents[1]
 
 
 class SobelEdgePriorTests(unittest.TestCase):
+    def test_custom_class_weight_multipliers_are_normalized(self) -> None:
+        weights = apply_class_weight_multipliers(None, (1.0, 0.6, 1.0, 1.0, 1.2))
+
+        assert weights is not None
+        self.assertAlmostEqual(float(weights.mean()), 1.0, places=6)
+        self.assertLess(float(weights[1]), float(weights[0]))
+        self.assertGreater(float(weights[4]), float(weights[0]))
+
+    def test_bending_hard_negative_weight_penalizes_false_positive(self) -> None:
+        logits = torch.tensor([[0.0, 2.0, 0.0, 0.0, 0.0]])
+        target = torch.tensor([0])
+
+        plain = ClassificationLoss()(logits, target)
+        weighted = ClassificationLoss(bending_hard_negative_weight=2.5)(
+            logits, target
+        )
+
+        self.assertAlmostEqual(float(weighted / plain), 2.5, places=5)
+
+    def test_one_vs_rest_auxiliary_losses_add_class_specific_gradients(self) -> None:
+        logits = torch.zeros((2, 5), requires_grad=True)
+        targets = torch.tensor([1, 4])
+        plain = ClassificationLoss()(logits, targets)
+        auxiliary = ClassificationLoss(
+            bending_ovr_weight=0.5,
+            falling_ovr_weight=0.5,
+            ovr_positive_weight=4.0,
+        )(logits, targets)
+
+        self.assertGreater(float(auxiliary), float(plain))
+        auxiliary.backward()
+        self.assertLess(float(logits.grad[0, 1]), 0.0)
+        self.assertLess(float(logits.grad[1, 4]), 0.0)
+
+    def test_temporal_bending_ratios_cover_segment_without_duplicate(self) -> None:
+        ratios = supplemental_ratios(0.6, 4)
+
+        self.assertEqual(len(ratios), 3)
+        self.assertEqual(len(set(ratios)), 3)
+        self.assertTrue(all(0.0 < ratio < 1.0 for ratio in ratios))
+        self.assertTrue(any(ratio < 0.3 for ratio in ratios))
+        self.assertTrue(any(ratio > 0.7 for ratio in ratios))
+        self.assertTrue(all(abs(ratio - 0.6) > 0.05 for ratio in ratios))
+
     def setUp(self) -> None:
         self.prior = SobelEdgePrior(IMAGENET_MEAN, IMAGENET_STD)
 
@@ -101,6 +148,12 @@ class SobelEdgePriorTests(unittest.TestCase):
 
 
 class ClassifierTrainingStrategyTests(unittest.TestCase):
+    def test_pose_preserving_augmentation_keeps_expected_shape(self) -> None:
+        train_transform, eval_transform = make_transforms(64, "pose-preserving")
+        image = Image.new("RGB", (160, 90), color=(80, 120, 160))
+        self.assertEqual(tuple(train_transform(image).shape), (3, 64, 64))
+        self.assertEqual(tuple(eval_transform(image).shape), (3, 64, 64))
+
     def test_inverse_sqrt_weights_are_normalized_and_favor_minority(self) -> None:
         weights = compute_class_weights(
             [0, 0, 0, 0, 1, 2, 2, 3, 3, 4, 4], "inverse-sqrt"
@@ -138,6 +191,20 @@ class ClassifierTrainingStrategyTests(unittest.TestCase):
             ],
         }
         self.assertAlmostEqual(checkpoint_selection_score(metrics, 0.25), 0.8)
+
+    def test_checkpoint_selection_can_reward_bending_f1(self) -> None:
+        metrics = {
+            "macro_f1": 0.6,
+            "classes": [
+                {
+                    "class": name,
+                    "recall": 0.8 if name == "falling" else 0.5,
+                    "f1": 0.7 if name == "bending" else 0.5,
+                }
+                for name in ("standing", "bending", "sitting", "lying", "falling")
+            ],
+        }
+        self.assertAlmostEqual(checkpoint_selection_score(metrics, 0.25, 0.5), 1.15)
 
     def test_bias_calibration_improves_minority_recall_objective(self) -> None:
         logits = np.array(
@@ -267,6 +334,35 @@ class EdgePriorMobileNetV3Tests(unittest.TestCase):
         config = describe_model(model)
         self.assertEqual(config["backbone"], "large")
         self.assertEqual(checkpoint_backbone({"model_config": config}), "large")
+
+    def test_targeted_auxiliary_head_is_lightweight_and_checkpoint_bound(self) -> None:
+        baseline = build_model(
+            5,
+            pretrained=False,
+            edge_prior=True,
+            backbone_name="large",
+        ).eval()
+        targeted = build_model(
+            5,
+            pretrained=False,
+            edge_prior=True,
+            backbone_name="large",
+            targeted_auxiliary_head=True,
+        ).eval()
+        parameters = sum(item.numel() for item in targeted.parameters())
+        parameter_delta = parameters - sum(
+            item.numel() for item in baseline.parameters()
+        )
+        self.assertLess(parameter_delta, 350_000)
+        self.assertLess(parameters, 20_000_000)
+        self.assertLess(parameters * 4, 80_000_000)
+        output = targeted(torch.randn(2, 3, 64, 64))
+        self.assertEqual(tuple(output.shape), (2, 5))
+        config = describe_model(targeted)
+        self.assertTrue(config["targeted_auxiliary_head"]["enabled"])
+        self.assertTrue(
+            checkpoint_uses_targeted_auxiliary({"model_config": config})
+        )
 
     def test_multiscale_fusion_is_lightweight_trainable_and_described(self) -> None:
         baseline = build_model(5, pretrained=False, backbone_name="large")

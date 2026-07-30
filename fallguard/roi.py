@@ -7,8 +7,9 @@ import cv2
 import numpy as np
 
 
-ROI_POLICY_VERSION = "fallguard-roi-v1"
+ROI_POLICY_VERSION = "fallguard-roi-v2"
 DEFAULT_ROI_MARGIN = 0.10
+ROI_PADDING_BGR = (104, 116, 124)
 
 
 @dataclass(slots=True)
@@ -92,7 +93,7 @@ def crop_person_roi(
     size: int,
     margin: float = DEFAULT_ROI_MARGIN,
 ) -> np.ndarray:
-    """按统一策略裁剪人体框，并直接缩放为正方形 BGR 图像。"""
+    """Crop a person and letterbox it without changing body aspect ratio."""
 
     if size <= 0:
         raise ValueError("ROI 输出尺寸必须大于 0")
@@ -102,4 +103,26 @@ def crop_person_roi(
         channels = frame.shape[2] if frame.ndim == 3 else 1
         shape = (size, size, channels) if channels > 1 else (size, size)
         return np.zeros(shape, dtype=frame.dtype)
-    return cv2.resize(crop, (size, size), interpolation=cv2.INTER_AREA)
+    crop_height, crop_width = crop.shape[:2]
+    scale = min(size / crop_width, size / crop_height)
+    resized_width = max(1, min(size, int(round(crop_width * scale))))
+    resized_height = max(1, min(size, int(round(crop_height * scale))))
+    interpolation = cv2.INTER_AREA if scale < 1.0 else cv2.INTER_LINEAR
+    resized = cv2.resize(
+        crop,
+        (resized_width, resized_height),
+        interpolation=interpolation,
+    )
+    left = (size - resized_width) // 2
+    top = (size - resized_height) // 2
+    if frame.ndim == 3:
+        channels = frame.shape[2]
+        fill = ROI_PADDING_BGR if channels == 3 else 0
+        canvas = np.full((size, size, channels), fill, dtype=frame.dtype)
+    else:
+        canvas = np.full((size, size), 114, dtype=frame.dtype)
+    canvas[
+        top : top + resized_height,
+        left : left + resized_width,
+    ] = resized
+    return canvas
