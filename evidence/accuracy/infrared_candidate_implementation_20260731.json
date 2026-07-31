@@ -1,0 +1,102 @@
+{
+  "schema_version": "fallguard-infrared-candidate-implementation-v1",
+  "recorded_at": "2026-07-31",
+  "status": "BLOCKED",
+  "candidate_model": {
+    "path": "runtime/experiments/roi_gate_20260730/roi_v2_dual_stem_targeted_seed42/export/fall_classifier_fp32_dual_view_calibrated.onnx",
+    "size_bytes": 17484877,
+    "sha256": "728d428acc98fe6fd3ffe098c05ba1638728aaf8324ccbed4fd32a4aa76af4f8",
+    "promotion_status": "REJECTED_BEFORE_TEST",
+    "validation": {
+      "accuracy": 0.74135,
+      "macro_f1": 0.70069,
+      "bending_recall": 0.61538,
+      "bending_f1": 0.48485,
+      "falling_recall": 0.75625
+    },
+    "failed_original_gates": [
+      "accuracy >= 0.75",
+      "bending F1 >= 0.50",
+      "falling Recall >= 0.80"
+    ]
+  },
+  "formal_model_unchanged": {
+    "path": "models/fall_mobilenetv3_small_v1/fall_classifier_fp32.onnx",
+    "size_bytes": 6101539,
+    "sha256": "73ad72b48d73a464c0edd97cab45dc4a1ddda4a2fb735d7a49cc179a98eb5f8a"
+  },
+  "implementation": {
+    "status": "PASS",
+    "features": [
+      "8-bit monochrome IR preprocessing",
+      "16-bit thermal sensor-range or percentile mapping",
+      "three-channel pseudocolor IR preservation",
+      "real-sensor source report and SHA-256 binding",
+      "RGB/IR event-domain propagation",
+      "1080P frame-level end-to-end latency sampling",
+      "strict NPU and vendor-profiler candidate aggregation"
+    ],
+    "files": [
+      {
+        "path": "fallguard/infrared.py",
+        "sha256": "5aea2932d4ba7c67ced312e349cab30b5320c850aa8cba768c9d66cafeef9885"
+      },
+      {
+        "path": "fallguard/processor.py",
+        "sha256": "7985ddd3c4e2c073414322b40a081c9bbdba2fd61196678a04ec89c4d4e55430"
+      },
+      {
+        "path": "evaluation/run_dataset.py",
+        "sha256": "4fd647735c3cee224d9854525a446621a86953cffd2f897918b5a8ebef2bcbcf"
+      },
+      {
+        "path": "evaluation/evaluate_candidate.py",
+        "sha256": "fe29d2802211b9631f2add37b37a442abca07eb81c207c468888637fc9edfdfc"
+      }
+    ]
+  },
+  "tests": {
+    "status": "PASS",
+    "command": "python -m unittest discover -s tests -p test*.py",
+    "tests_run": 267,
+    "failures": 0,
+    "errors": 0,
+    "elapsed_seconds": 188.212
+  },
+  "real_ir": {
+    "status": "BLOCKED",
+    "workspace_video_files_found": 0,
+    "source_report_found": false,
+    "event_metrics": null,
+    "reason": "No real IR videos, sensor metadata, or event ground truth are present in the workspace."
+  },
+  "video_event_evaluation": {
+    "status": "BLOCKED",
+    "event_ground_truth_found": false,
+    "predictions": null,
+    "overall_metrics": null,
+    "rgb_metrics": null,
+    "ir_metrics": null
+  },
+  "performance": {
+    "status": "BLOCKED",
+    "real_1080p_video_files_found": 0,
+    "warmup_frames": 0,
+    "measured_frames": 0,
+    "end_to_end_p95_ms": null,
+    "npu_peak_storage_bytes": null,
+    "reason": "No real 1080P video was available, and no vendor profiler sample was produced."
+  },
+  "npu": {
+    "status": "BLOCKED",
+    "report": "evidence/npu/amd_vitisai_ir_candidate_strict_20260730.json",
+    "report_sha256": "11adbf9b98d10a7d0eb3897032584f094a9c92ad7ad8b8ecc354464c809a962a",
+    "session_created": false,
+    "warmup_runs": 0,
+    "measured_runs": 0,
+    "primary_error": "Invalid NodeIndex",
+    "latency_claim_allowed": false,
+    "peak_storage_claim_allowed": false
+  },
+  "decision": "The IR-aware implementation is a tested engineering candidate, but the model and release gates remain blocked. It must not replace the formal model or be described as meeting real-IR or NPU performance requirements."
+}

@@ -50,12 +50,17 @@
   门禁，故未读取固定 test、未覆盖正式模型。该链始终为 `analysis_only`。
 - 240 张 bbox 盲标复核集已经预注册，但人工 GT 尚未填写，
   `metrics=null`，当前不能宣称人体框 Recall、Precision 或 IoU 达标。
-- 真实红外事件集、目标华为 NPU Runtime、无 CPU fallback 的板端 profiler
-  仍缺少实机证据，因此 `NPU_PASS` 和最终 `RELEASE_PASS` 均为 `BLOCKED`。
+- 真实 IR 的 8/16 位与伪彩预处理、来源哈希绑定、RGB/IR 分域事件评测和
+  1080P 全链路采样候选已经接入；但真实红外事件集、目标华为 NPU Runtime、
+  无 CPU fallback 的板端 profiler 仍缺少实机证据，因此 IR、`NPU_PASS` 和
+  最终 `RELEASE_PASS` 均为 `BLOCKED`。
 - 本机 AMD Ryzen AI 7 H 350 已能通过 Windows Workload VitisAI EP 枚举为
   `NPU`。修复外部 EP 参数传递后混合会话可运行，但节点级 profiling 显示
   191 个唯一节点全部在 CPU、NPU 节点为 0，严格模式仍失败；该开发机诊断
   不能替代目标华为 NPU 验收。
+- 2026-07-31 使用 ROI v2 双 stem 候选重跑严格 VitisAI，会话在预热前因
+  `Invalid NodeIndex` 于厂商 EP 内原生崩溃，0 次推理；因此端到端 p95 和
+  NPU 峰值存储继续为 `null`，不能引用混合会话历史延迟。
 
 ## 4. 当前交付定位
 

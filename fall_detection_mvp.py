@@ -39,6 +39,7 @@ import numpy as np
 
 from fallguard.roi import BBox, DEFAULT_ROI_MARGIN, crop_person_roi
 from fallguard.temporal_adapter import EventTemporalAdapter
+from fallguard.infrared import InfraredConfig, InfraredFrameAdapter
 
 
 LOG = logging.getLogger("fall-mvp")
@@ -1474,6 +1475,15 @@ def run_video(args: argparse.Namespace) -> int:
     if not capture.isOpened():
         LOG.error("Unable to open source: %s", args.source)
         return 2
+    ir_adapter = None
+    if args.ir:
+        ir_adapter = InfraredFrameAdapter(
+            InfraredConfig(
+                encoding=args.ir_encoding,
+                sensor_min=args.ir_sensor_min,
+                sensor_max=args.ir_sensor_max,
+            )
+        )
 
     pose_backend = create_pose_backend(args.pose_backend)
     review_backend = create_review_backend(
@@ -1500,9 +1510,8 @@ def run_video(args: argparse.Namespace) -> int:
             last_timestamp = timestamp_s
             if args.max_seconds is not None and timestamp_s >= args.max_seconds:
                 break
-            if args.ir:
-                gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
-                frame = cv2.cvtColor(gray, cv2.COLOR_GRAY2BGR)
+            if ir_adapter is not None:
+                frame = ir_adapter.apply(frame)
 
             annotated = engine.process(frame, timestamp_s)
             processed += 1
@@ -1638,7 +1647,19 @@ def build_parser() -> argparse.ArgumentParser:
         "--review-policy",
         help="Validation-selected non-fall rejection policy JSON",
     )
-    parser.add_argument("--ir", action="store_true", help="Convert input to three-channel grayscale")
+    parser.add_argument(
+        "--ir",
+        action="store_true",
+        help="Treat input as a real IR stream and apply the shared IR preprocessing contract",
+    )
+    parser.add_argument(
+        "--ir-encoding",
+        choices=("monochrome", "pseudocolor"),
+        default="monochrome",
+        help="Encoding supplied by the IR sensor or video container",
+    )
+    parser.add_argument("--ir-sensor-min", type=float)
+    parser.add_argument("--ir-sensor-max", type=float)
     parser.add_argument("--no-display", action="store_true", help="Disable the OpenCV preview window")
     parser.add_argument("--output", help="Optional annotated MP4 output path")
     parser.add_argument("--events-dir", default="events", help="Event JSON output directory")

@@ -17,7 +17,7 @@
 |---|---|---|
 | [guides/](guides/) | 安装、使用、构建和 NPU 操作 | [使用手册](guides/使用手册.md)、[项目构建](guides/项目构建.md) |
 | [architecture/](architecture/) | 系统路线、视觉先验、时序特征和人体前端接口 | [竞赛路线](architecture/竞赛路线与实现对照.md)、[边缘先验分类器](architecture/边缘先验分类器.md) |
-| [evaluation/](evaluation/) | 数据准备、复测、消融、事件指标、ROI 和 NPU 验收 | [事件评测](evaluation/事件级评测规范.md)、[边缘先验消融](evaluation/边缘先验消融实验.md)、[NPU 验收](evaluation/NPU严格验收规范.md) |
+| [evaluation/](evaluation/) | 数据准备、复测、消融、事件指标、ROI、红外和 NPU 验收 | [事件评测](evaluation/事件级评测规范.md)、[红外候选评测](evaluation/红外与候选全链路评测.md)、[NPU 验收](evaluation/NPU严格验收规范.md) |
 | [delivery/](delivery/) | 初赛源稿、交付目标、发布门禁和阶段记录 | [初赛解题文档](delivery/初赛解题文档.md) |
 | [history/](history/) | 任务日志、发现记录和早期方案 | [历史说明](history/README.md) |
 | [原始材料/](原始材料/) | 赛题原文及归档边界 | [归档说明](原始材料/README.md) |

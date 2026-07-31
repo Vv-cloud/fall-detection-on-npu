@@ -1,0 +1,67 @@
+{
+  "schema_version": "fallguard-npu-benchmark-v1",
+  "status": "blocked",
+  "recorded_at": "2026-07-30",
+  "scope": "local-development-machine-strict-candidate-retest",
+  "device_name": "AMD Ryzen AI 7 H 350 NPU",
+  "sdk_version": "VitisAI EP 1.8.53.0",
+  "requested_provider": "amd",
+  "selected_provider": "VitisAIExecutionProvider",
+  "cpu_fallback_allowed": false,
+  "available_providers_before_external_registration": [
+    "AzureExecutionProvider",
+    "CPUExecutionProvider"
+  ],
+  "provider_library": {
+    "provider_name": "VitisAIExecutionProvider",
+    "path": "C:/Program Files/WindowsApps/WindowsWorkload.EP.AMD.VitisAI.1.8_1.8.53.0_x64__8wekyb3d8bbwe/ExecutionProvider/onnxruntime_vitisai_ep.dll",
+    "size_bytes": 183161504,
+    "sha256": "3699b22d64e08be7fe7309f04ba9b8b895c9a0245b63ec96026b6876303a2529",
+    "device_enumerated": true
+  },
+  "onnxruntime_version": "1.27.0",
+  "model": {
+    "role": "roi-v2-dual-stem-targeted-calibrated-candidate",
+    "path": "runtime/experiments/roi_gate_20260730/roi_v2_dual_stem_targeted_seed42/export/fall_classifier_fp32_dual_view_calibrated.onnx",
+    "size_bytes": 17484877,
+    "sha256": "728d428acc98fe6fd3ffe098c05ba1638728aaf8324ccbed4fd32a4aa76af4f8"
+  },
+  "requested_execution": {
+    "warmup_runs": 20,
+    "measured_runs": 200,
+    "profile_requested_on_first_attempt": true,
+    "profile_requested_on_second_attempt": false
+  },
+  "observed_execution": {
+    "session_created": false,
+    "warmup_runs": 0,
+    "measured_runs": 0,
+    "session_providers": null,
+    "operator_assignment": null,
+    "end_to_end_p95_ms": null,
+    "npu_peak_storage_bytes": null
+  },
+  "attempts": [
+    {
+      "profile": true,
+      "result": "native_process_exit_during_session_creation",
+      "usable_profile": false,
+      "profile_file_size_bytes": 0
+    },
+    {
+      "profile": false,
+      "elapsed_seconds": 213.1,
+      "result": "native_provider_crash_during_session_creation",
+      "primary_error": "Invalid NodeIndex",
+      "crash_module": "onnxruntime_vitisai_ep.dll"
+    }
+  ],
+  "error_type": "NativeExecutionProviderCrash",
+  "error": "VitisAI failed while compiling the ONNX graph with repeated Invalid NodeIndex errors and exited inside the provider DLL before an ORT session was created.",
+  "acceptance": {
+    "npu_pass": "BLOCKED",
+    "latency_claim_allowed": false,
+    "peak_storage_claim_allowed": false,
+    "reason": "No strict NPU session, warmup, measured inference, operator trace, or vendor memory sample was produced."
+  }
+}

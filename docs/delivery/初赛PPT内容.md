@@ -101,7 +101,7 @@
 - 会话首选 Provider 必须是目标 NPU；
 - 参数、FP32、部署产物分别验收；
 - 1080P 全链路 p95 和厂商 profiler 内存必须实测；
-- 本机 AMD VitisAI EP 已枚举到 NPU，混合会话可运行；但 profiling 显示 191 个唯一节点全部在 CPU、NPU 节点为 0，严格模式失败，状态仍为 `BLOCKED`。
+- 本机 AMD VitisAI EP 已枚举到 NPU，混合会话可运行；但 profiling 显示 191 个唯一节点全部在 CPU、NPU 节点为 0。2026-07-31 严格复测又在预热前因 `Invalid NodeIndex` 原生崩溃，推理次数为 0，状态仍为 `BLOCKED`。
 
 ## 第 13 页：用三步补齐竞赛证据闭环
 

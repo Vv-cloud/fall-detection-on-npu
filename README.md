@@ -7,7 +7,8 @@ FallGuard Edge 是本仓库面向华为专项赛道构建的本地视频分析�
 - 已实现：视频处理、事件缓存、状态机、Web 任务队列、结果视频和事件证据。
 - 初步验证：MobileNetV3-Small 五分类模型、FP32 ONNX 导出、CPU 参考推理。
 - 候选实现：模型内固定 Sobel 边缘先验已接入训练、checkpoint 和 ONNX 导出；Large 多尺度候选配合验证集选出的三视图，在本地探索清单达到 75.5622% Accuracy，但证据不满足正式门禁，因此未替换正式模型。
-- 待验证：真实红外效果、视频事件级指标、目标 NPU 峰值存储和端到端时延。
+- 已实现候选接口：真实 8/16 位 IR 与伪彩输入适配、来源哈希校验、RGB/IR 分域事件评测和 1080P 全链路采样。
+- 待验证：仓库尚无真实红外视频/标注和厂商 profiler，真实红外效果、正式视频事件指标、纯 NPU 峰值存储及可声明的端到端时延仍为 `BLOCKED`。
 
 最终目标、量化门禁和当前边界见[项目目标与当前边界](PROJECT_GOAL.md)，
 竞赛技术路线和现有实现的对应关系见[竞赛路线与实现对照](docs/architecture/竞赛路线与实现对照.md)。
@@ -176,6 +177,8 @@ bbox 正式准确率集已经预注册：固定 seed=20260729，从 667 张 test
 降至 47.526%。本机 AMD 外部 VitisAI EP 的适配参数已修复，混合会话可以
 运行；但 50 次 profiling 中 191 个唯一节点全部在 CPU、NPU 节点为 0，
 严格禁回退也失败，所以这些延迟不属于 NPU 成绩，`NPU_PASS` 仍为 `BLOCKED`。
+2026-07-31 对 ROI v2 双 stem 候选再次严格复测，会话在预热前因 VitisAI
+`Invalid NodeIndex` 原生崩溃；实测推理次数为 0，p95 与峰值存储均为 `null`。
 
 ## 4. NPU 验证
 
@@ -213,6 +216,23 @@ python -m evaluation.npu_acceptance `
 ground truth/predictions 和厂商报告复算关键字段；只有
 `ENGINEERING/MODEL/NPU/QUANTIZATION` 全部通过才返回总 `PASS`。详细字段
 见 [NPU 严格验收规范](docs/evaluation/NPU严格验收规范.md)。
+
+真实红外与完整候选评测使用统一入口。IR 清单必须绑定真实传感器来源报告；
+灰度 RGB 不会被接受为 IR 证据：
+
+```powershell
+python -m evaluation.evaluate_candidate `
+  --manifest runs/candidate/video_manifest.json `
+  --ground-truth runs/candidate/ground_truth.json `
+  --model path/to/candidate.onnx `
+  --classifier-report runs/candidate/classifier.json `
+  --npu-report runs/npu/strict.json `
+  --vendor-profiler runs/npu/profiler.json `
+  --output-dir runs/candidate/result
+```
+
+字段、输入示例和当前阻塞项见
+[红外与候选全链路评测](docs/evaluation/红外与候选全链路评测.md)。
 
 ## 5. 验证工程基线
 

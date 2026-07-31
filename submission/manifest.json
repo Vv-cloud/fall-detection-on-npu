@@ -19,13 +19,13 @@
   "files": [
     {
       "path": "README.md",
-      "size_bytes": 16122,
-      "sha256": "e0c2ae9aaff214ef88764a05810045991b404a165dcab270697db64d2f8d5be3"
+      "size_bytes": 17191,
+      "sha256": "9b20cc8f9ac6136ed0353a93d6abaddbd484c017c122da54972f796227028527"
     },
     {
       "path": "PROJECT_GOAL.md",
-      "size_bytes": 4317,
-      "sha256": "803d4f5bbe04081a66e743e85c0e2ba26df9af3eead2c51af26d7a55d2f3a63b"
+      "size_bytes": 4721,
+      "sha256": "854cf73966cdae38e3e653d349a38f91106ff92cb024a8a5adb8e225cfb53d7c"
     },
     {
       "path": "app.py",
@@ -49,13 +49,13 @@
     },
     {
       "path": "docs/README.md",
-      "size_bytes": 2804,
-      "sha256": "dd5998fcbfad1312047a21266b3cc05938777422a0488ad09b3c58b3533ed27e"
+      "size_bytes": 2818,
+      "sha256": "9e664e6758876e2e815dd29548b27a535bcc7de6e89b05d330730d66d006a306"
     },
     {
       "path": "docs/文件结构.md",
-      "size_bytes": 6442,
-      "sha256": "107e6dcd06070fec05e5c5361cec9c96552f82fd2050e0d24ca1cc89b749acf7"
+      "size_bytes": 6565,
+      "sha256": "733d21440e7bb11be92079ee966c2b4c267f0ab3c6f1af18220b35587f695402"
     },
     {
       "path": "docs/原始材料/README.md",
@@ -84,8 +84,13 @@
     },
     {
       "path": "docs/evaluation/NPU严格验收规范.md",
-      "size_bytes": 5635,
-      "sha256": "67c5e289aba654e7077acabac37d0cda0679ff74b1f2cdc397790afa641e9351"
+      "size_bytes": 5927,
+      "sha256": "3b36dde1a7b37e9269d70c15d301594cce1d931d2b9c57f529d747188d1f1d54"
+    },
+    {
+      "path": "docs/evaluation/红外与候选全链路评测.md",
+      "size_bytes": 3556,
+      "sha256": "0d35af78ec5555c7de5798467fc190cc2ed10e7218128e590ec8ef7c45c594e5"
     },
     {
       "path": "docs/guides/NPU多平台测试.md",
@@ -94,8 +99,8 @@
     },
     {
       "path": "docs/guides/使用手册.md",
-      "size_bytes": 6331,
-      "sha256": "e785055c502e37b830719320761088890bb7ad4ebb71e969bf19326dc407ba13"
+      "size_bytes": 6632,
+      "sha256": "7a3b46c7f87aa3030990e4e50f3203ecd8616724e4573c25f3688f3905a6a438"
     },
     {
       "path": "docs/guides/项目构建.md",
@@ -104,13 +109,13 @@
     },
     {
       "path": "docs/delivery/初赛解题文档.md",
-      "size_bytes": 21171,
-      "sha256": "020ae7a1bc9883326c362ac8a1eefc85924a89a85fa87296d3277ad4d7ce8721"
+      "size_bytes": 21505,
+      "sha256": "ec63614904109de8c53abcd1707c467285f308cb35df781babadad0f7253c826"
     },
     {
       "path": "docs/delivery/初赛PPT内容.md",
-      "size_bytes": 5699,
-      "sha256": "a53ae03d4862afbd3890c133943629fe92395669640785cb22c149c4740a78be"
+      "size_bytes": 5775,
+      "sha256": "af19c837cc854c7018698ed7c1cd50019797484c0d3f6d1544ca41a7f22ac84a"
     },
     {
       "path": "docs/evaluation/外部真实数据压力测试.md",
@@ -193,6 +198,11 @@
       "sha256": "fcd7f5d192815f86a7553b1f82581c281a7f8df4bc777075650b64cfc73f8b03"
     },
     {
+      "path": "evaluation/evaluate_candidate.py",
+      "size_bytes": 16353,
+      "sha256": "fe29d2802211b9631f2add37b37a442abca07eb81c207c468888637fc9edfdfc"
+    },
+    {
       "path": "evaluation/engineering_evidence_template.json",
       "size_bytes": 333,
       "sha256": "ef82bc6f1b0915d1c76d377d8ceb7d7a18ddab91b0239c6732a33a5a7c7e7b54"
@@ -224,8 +234,8 @@
     },
     {
       "path": "evaluation/run_dataset.py",
-      "size_bytes": 7139,
-      "sha256": "0076aec177732629e2a38745e4cd6dcf49d7776f457ce151cb7d888f0c96b1c6"
+      "size_bytes": 10613,
+      "sha256": "4fd647735c3cee224d9854525a446621a86953cffd2f897918b5a8ebef2bcbcf"
     },
     {
       "path": "evidence/accuracy/le2i_video_level.json",
@@ -273,6 +283,11 @@
       "sha256": "cf391a947102532eb070b0975d51ca88a73b7bcffd8bb28effe5d132f98c5f3a"
     },
     {
+      "path": "evidence/accuracy/infrared_candidate_implementation_20260731.json",
+      "size_bytes": 3592,
+      "sha256": "dd090e04035f14c64611a9712cb1b4c6c3b614e154dca554eaf0518ab263c8f4"
+    },
+    {
       "path": "evidence/npu/amd_vitisai_local_attempt_20260729.json",
       "size_bytes": 2587,
       "sha256": "233ffec692170a95b895e1dc575a7c9e3cbb24b8a312d946c9d0d7a5c5b360c8"
@@ -286,6 +301,11 @@
       "path": "evidence/npu/amd_vitisai_operator_assignment_20260730.json",
       "size_bytes": 2127,
       "sha256": "e4cb7cd3fda5b7ddf806dbbd317f766ad24ed7f81d1ffe0dd3e44206839db6a6"
+    },
+    {
+      "path": "evidence/npu/amd_vitisai_ir_candidate_strict_20260730.json",
+      "size_bytes": 2518,
+      "sha256": "11adbf9b98d10a7d0eb3897032584f094a9c92ad7ad8b8ecc354464c809a962a"
     },
     {
       "path": "evidence/bbox/omnifall_bbox_readiness.json",
@@ -349,8 +369,8 @@
     },
     {
       "path": "fall_detection_mvp.py",
-      "size_bytes": 67072,
-      "sha256": "5b0358f998d492d7d976cf569d1f6f556aeb10774ae339bd977978664ead888f"
+      "size_bytes": 67720,
+      "sha256": "873fc40b7c98fdfa20e64e9730a8d66d5eac53d5aa941ded394159a8687c9e50"
     },
     {
       "path": "fallguard/roi.py",
@@ -358,9 +378,14 @@
       "sha256": "0ce14a9d5b29ebd75cdde5867e0481b4f4844adf1e08ada936ef1db5e82dc49b"
     },
     {
+      "path": "fallguard/infrared.py",
+      "size_bytes": 5788,
+      "sha256": "5aea2932d4ba7c67ced312e349cab30b5320c850aa8cba768c9d66cafeef9885"
+    },
+    {
       "path": "fallguard/processor.py",
-      "size_bytes": 7857,
-      "sha256": "dd7e38c9d2c6802a92d27d20183a4f7fb3d4033f2b05c7b430cf6e56c91057e1"
+      "size_bytes": 11256,
+      "sha256": "7985ddd3c4e2c073414322b40a081c9bbdba2fd61196678a04ec89c4d4e55430"
     },
     {
       "path": "fallguard/person_frontend.py",
@@ -461,6 +486,16 @@
       "path": "tests/test_event_metrics.py",
       "size_bytes": 7633,
       "sha256": "0253ef819f6a454a7c279536c52a7117b2bf53fac725a75ae9d6f1fa7733611a"
+    },
+    {
+      "path": "tests/test_evaluate_candidate.py",
+      "size_bytes": 3605,
+      "sha256": "324135a52edc0784f1d030bb2d7d65bc9f832a364321039ad6e8c22a93bf38a4"
+    },
+    {
+      "path": "tests/test_infrared.py",
+      "size_bytes": 4302,
+      "sha256": "08ea83060f2ed4f4f591bdae72b80f2a010ced50ad5e6ea0ed39eb08754ddaca"
     },
     {
       "path": "tests/test_image_artifacts.py",

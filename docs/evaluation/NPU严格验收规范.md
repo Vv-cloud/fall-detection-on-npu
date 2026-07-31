@@ -12,6 +12,10 @@
 `PASS`。当前仓库没有目标板卡、完整 OF-Syn、真实 IR 与正式事件集证据，
 因此不能把模板审计结果写成已取得 `NPU_PASS`。
 
+`evaluation/evaluate_candidate.py` 是候选数据运行入口：它读取真实 RGB/IR
+视频、生成事件预测，并采集 1080P 全链路 wall-clock 样本。该诊断只有与同一
+模型哈希的严格算子报告和厂商 profiler 同时通过时，才能进入统一发布证据。
+
 参数量会从源 ONNX 的 initializer 独立复算，运行门禁前需安装：
 
 ```powershell
