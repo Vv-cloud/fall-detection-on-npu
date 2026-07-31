@@ -241,7 +241,7 @@ def add_cover(document: Document) -> None:
     values = (
         ("工程底座", "FallGuard Edge"),
         ("文档状态", "OF-Syn full-frame 已复测｜真实 ROI、红外与 NPU 板端待验证"),
-        ("版本日期", "2026-07-29"),
+        ("版本日期", "2026-07-31"),
     )
     for row, values_row in zip(table.rows, values):
         for index, value in enumerate(values_row):

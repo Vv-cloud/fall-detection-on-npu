@@ -228,7 +228,7 @@ function addConstraints(presentation) {
     ["01", "边缘运行", "总参数≤20M；FP32≤80MB；NPU 存储≤20MB。CPU 回退不能冒充 NPU。"],
     ["02", "实时视频", "相机输入≥1080P；赛题要求端侧推理≤100ms，团队额外验收端到端 p95。"],
     ["03", "复杂场景", "弯腰、坐下、躺床、遮挡与多人场景都要进入负样本与事件测试。"],
-    ["04", "弱光扩展", "RGB 为当前主线；IR 仅作为可选模态，未采集真实数据前不宣称收益。"],
+    ["04", "弱光扩展", "RGB 为当前主线；IR 输入契约已实现，未采集真实数据前不宣称收益。"],
   ];
   const positions = [
     [42, 232],
@@ -327,7 +327,7 @@ function addRouteChoice(presentation) {
   const rows = [
     ["单帧外观分类", "保留为候选信号", "已有 ONNX 与历史基线，但不能单独确认事件", COLORS.blueLight, COLORS.blue],
     ["姿态 + 运动时序", "主线强化", "能解释跌倒过程，并降低静态躺卧误报", COLORS.greenLight, COLORS.green],
-    ["RGB / IR 双模态", "条件式扩展", "架构预留；真实 IR 数据缺失前不承诺增益", COLORS.amberLight, COLORS.amber],
+    ["RGB / IR 双模态", "条件式扩展", "输入适配已实现；真实 IR 数据缺失前不承诺增益", COLORS.amberLight, COLORS.amber],
     ["通用 INT8 量化", "当前冻结", "历史准确率下降 37.75 个百分点，不满足质量门槛", COLORS.redLight, COLORS.red],
   ];
   rows.forEach((row, i) => {
@@ -451,7 +451,7 @@ function addRgbIr(presentation) {
     ...pageChrome("RGB 是当前主线，IR 是有条件的增强项", 8),
     t(
       "rgbir-lead",
-      "架构允许双模态；当前仅展示历史 RGB 单帧基线与工程验证，尚无真实 RGB 事件级结论。",
+      "IR 输入适配与来源门禁已经实现；真实 IR 数据缺失，效果与事件级指标仍为 BLOCKED。",
       42,
       158,
       1050,
@@ -477,7 +477,7 @@ function addRgbIr(presentation) {
     t("ir-title", "IR / 热成像", 658, 299, 380, 65, 44, { bold: true }),
     t(
       "ir-body",
-      "✓ 接口与融合位置已预留\n△ 需要真实夜间 / IR 数据\n△ 需要独立划分与消融实验\n× 当前不宣称准确率收益",
+      "✓ 8/16 位与伪彩输入适配已实现\n✓ 真实来源与清单哈希门禁已实现\n△ 缺真实 IR 数据与独立事件评测\n× RGB 派生视频不计入真实 IR 证据",
       658,
       384,
       520,
@@ -676,7 +676,7 @@ function addNpu(presentation) {
     ...pageChrome("NPU 验收采用“证据齐全才通过”", 12),
     t(
       "npu-lead",
-      "本机已枚举 AMD NPU；混合会话可运行，但 profiling 显示全部节点在 CPU，状态仍为 BLOCKED。",
+      "本机已枚举 AMD NPU；混合 profile 全部落在 CPU，严格复测在预热前崩溃，状态仍为 BLOCKED。",
       42,
       151,
       1160,
@@ -689,7 +689,7 @@ function addNpu(presentation) {
     t("npu-status-value", "BLOCKED", 70, 312, 260, 70, 46, { color: COLORS.red, bold: true }),
     t(
       "npu-status-body",
-      "AMD NPU / VitisAI EP 已枚举\n混合会话可运行\n191 个唯一节点全部在 CPU\n严格模式失败，无 NPU 时延",
+      "AMD NPU / VitisAI EP 已枚举\n混合 profile：191 个节点全在 CPU\n严格复测预热前 Invalid NodeIndex 崩溃\n0 次推理；p95 与峰值存储均为空",
       70,
       408,
       270,
@@ -786,12 +786,12 @@ async function main() {
     "[Sources]\n- docs/delivery/初赛解题文档.md，第 2 节\n- models/fall_mobilenetv3_small_v1/export_report.json\n[/Sources]",
     "[Sources]\n- docs/delivery/初赛解题文档.md，第 4.2 节（目标融合）\n[/Sources]",
     "[Sources]\n- docs/delivery/初赛解题文档.md，第 4.3、4.4 节（目标时序）\n[/Sources]",
-    "[Sources]\n- docs/delivery/初赛解题文档.md，第 5 节\n[/Sources]",
+    "[Sources]\n- docs/delivery/初赛解题文档.md，第 5 节\n- docs/evaluation/红外与候选全链路评测.md\n[/Sources]",
     "[Sources]\n- README.md\n- docs/delivery/初赛解题文档.md，第 6.1 节\n[/Sources]",
     "[Sources]\n- models/fall_mobilenetv3_small_v1/test_report.json\n- models/fall_mobilenetv3_small_v1/export_report.json\n- evidence/accuracy/multiscale_edge_prior_exploratory.json\n- evidence/accuracy/le2i_video_level.json\n- https://huggingface.co/datasets/seanphan/le2i-sentinel-frames\n[/Sources]",
     "[Sources]\n- models/fall_mobilenetv3_small_v1/test_report.json\n- models/fall_mobilenetv3_small_v1/export_report.json\n- evidence/accuracy/formal_edge_prior_candidate_20260730.json\n- evidence/accuracy/le2i_video_level.json\n- https://huggingface.co/datasets/seanphan/le2i-sentinel-frames\n[/Sources]",
     "[Sources]\n- docs/evaluation/事件级评测规范.md\n- docs/evaluation/分类准确率复测规范.md\n- docs/evaluation/NPU严格验收规范.md\n[/Sources]",
-    "[Sources]\n- docs/evaluation/NPU严格验收规范.md\n- evidence/npu/amd_vitisai_local_attempt_20260729.json\n- evidence/npu/amd_vitisai_operator_assignment_20260730.json\n[/Sources]",
+    "[Sources]\n- docs/evaluation/NPU严格验收规范.md\n- evidence/npu/amd_vitisai_local_attempt_20260729.json\n- evidence/npu/amd_vitisai_operator_assignment_20260730.json\n- evidence/npu/amd_vitisai_ir_candidate_strict_20260730.json\n[/Sources]",
     "[Sources]\n- docs/delivery/初赛解题文档.md，第 9 节\n[/Sources]",
   ];
   presentation.slides.items.forEach((slide, index) => {
@@ -829,7 +829,7 @@ async function main() {
     path.join(workDir, "sources.txt"),
     [
       "内部工程来源：README.md、docs/delivery/初赛解题文档.md、models/fall_mobilenetv3_small_v1/test_report.json、export_report.json",
-      "候选与 NPU 诊断：evidence/accuracy/formal_edge_prior_candidate_20260730.json、evidence/npu/amd_vitisai_operator_assignment_20260730.json",
+      "IR 与 NPU 诊断：docs/evaluation/红外与候选全链路评测.md、evidence/npu/amd_vitisai_operator_assignment_20260730.json、evidence/npu/amd_vitisai_ir_candidate_strict_20260730.json",
       "外部数据来源：https://huggingface.co/datasets/simplexsigil2/omnifall",
       "版式来源：Codex Grid Layout Library；页面对象使用 @oai/artifact-tool 生成，保持可编辑。",
     ].join("\n"),

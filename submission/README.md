@@ -31,7 +31,9 @@
   `awaiting_human_annotation`、`metrics=null`，不得提前引用 Recall、
   Precision 或 bbox 准确率；
 - 通用 INT8 比对应 FP32 低 37.75 个百分点，当前不作为部署方案；
-- 当前没有真实 IR 独立报告；
+- IR 输入契约已支持 8/16 位和伪彩输入，并校验真实来源报告；当前没有真实 IR
+  数据和独立报告。1080P RGB 的灰度/伪热转换只用于增强或链路回归，不计入
+  真实 IR、IR 分域指标或 1080P IR 证据；
 - 本机 AMD Ryzen AI 7 H 350 已由 Windows Workload VitisAI EP 枚举为 NPU；修复外部 EP 参数传递后混合会话可运行，但 50 次 profiling 中 191 个唯一节点全部在 CPU、NPU 节点为 0，严格模式失败，没有有效 NPU p95 或峰值内存证据，状态保持 `BLOCKED`；
 - 合成视频测试只验证工程链路，不作为模型准确率；
 - Le2i 外部真实数据压力测试使用 130 个视频的三帧摘要和视频级标签。任一帧 argmax 为 falling 时，Accuracy 为 68.46%、Recall 为 66.67%、F1 为 76.30%；该结果不等价于逐帧五分类准确率；
@@ -65,4 +67,6 @@ python submission/build_manifest.py --check
 外部真实视频级压力测试复现命令和标签边界见
 `docs/evaluation/外部真实数据压力测试.md`。
 
-文档视觉渲染需要 LibreOffice；当前开发机未安装该程序，因此本轮只完成 DOCX 结构、标题、分节与无障碍审计。PPTX 已逐页渲染，并通过画布溢出检查。
+最终提交以本目录中的 DOCX、PPTX 和 `manifest.json` 为准；源 Markdown、构建脚本、
+结构化 evidence 和正式模型哈希均由清单绑定。任何未完成门禁保持 `FAIL` 或
+`BLOCKED`，不使用合成 IR、CPU fallback 或估算数字补齐。

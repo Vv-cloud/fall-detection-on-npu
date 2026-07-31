@@ -89,8 +89,8 @@
     },
     {
       "path": "docs/evaluation/红外与候选全链路评测.md",
-      "size_bytes": 3556,
-      "sha256": "0d35af78ec5555c7de5798467fc190cc2ed10e7218128e590ec8ef7c45c594e5"
+      "size_bytes": 3757,
+      "sha256": "81f0339542798896dbed8f8c1b948f4e4b2da14b5ab5ba1cd3042b8826ebaa16"
     },
     {
       "path": "docs/guides/NPU多平台测试.md",
@@ -109,13 +109,13 @@
     },
     {
       "path": "docs/delivery/初赛解题文档.md",
-      "size_bytes": 21505,
-      "sha256": "ec63614904109de8c53abcd1707c467285f308cb35df781babadad0f7253c826"
+      "size_bytes": 21872,
+      "sha256": "14858a83ed0a28af26c7997d404c1ef4b4c7c8e87464a86005be304e586c5370"
     },
     {
       "path": "docs/delivery/初赛PPT内容.md",
-      "size_bytes": 5775,
-      "sha256": "af19c837cc854c7018698ed7c1cd50019797484c0d3f6d1544ca41a7f22ac84a"
+      "size_bytes": 5870,
+      "sha256": "bf61311bc249991b3b0b2600d0d1d4dd8359e736ddebca1e168bdad4ba9af273"
     },
     {
       "path": "docs/evaluation/外部真实数据压力测试.md",
@@ -404,28 +404,28 @@
     },
     {
       "path": "submission/PhaseFall_初赛解题文档.docx",
-      "size_bytes": 51479,
-      "sha256": "dadac942ae836ba224b30b9baa147074775743d2902b3719fd8e99c478784e48"
+      "size_bytes": 51998,
+      "sha256": "919d30f123f8745a6df8d28056e77937b025179821febf1d2b72de4d48f2552b"
     },
     {
       "path": "submission/PhaseFall_初赛答辩.pptx",
-      "size_bytes": 68616,
-      "sha256": "d8d81f1ad29d19b22bab0a40a0d4c87e1a7cc4296d7bc42dd391b46b9f094252"
+      "size_bytes": 68760,
+      "sha256": "9a754bb524130fa6c462708912a6050ef8a5a5ead826e803cd7f6d7973746442"
     },
     {
       "path": "submission/README.md",
-      "size_bytes": 3839,
-      "sha256": "5a603d24c1109f7a3bbf278ae497e1aaea832f4795b4e8b714afff468c3cbd70"
+      "size_bytes": 4129,
+      "sha256": "8c331ec35a95e593d9a28a6b4e315e0b585c180c626b61c5c3b8b755d4f8c91f"
     },
     {
       "path": "submission/build_docx.py",
-      "size_bytes": 16824,
-      "sha256": "4d333a22b7fd58b41ba5b0899c20c727e3d836d8350e610bb7274586e42f7447"
+      "size_bytes": 16823,
+      "sha256": "2d639e02c5af40d6fd1b258a3c3080bdc2e7dda2de9f92ff35fd50b4cb44cc07"
     },
     {
       "path": "submission/build_pptx.mjs",
-      "size_bytes": 31761,
-      "sha256": "ae98ea13e7a62c2edfa1c6278b9455b944a4e38c54f685d02e7e7a84bf4d0104"
+      "size_bytes": 32004,
+      "sha256": "b4f7e8dd010c4f8b61f6137c84a0f7062e0f2958d09e85c01095a80d880e389f"
     },
     {
       "path": "submission/check_consistency.py",
